@@ -4,6 +4,14 @@ import {
   getVerificationEmailTemplate,
   getPasswordResetEmailTemplate,
 } from "./templates/auth-emails"
+import {
+  getQrisReceiptEmailTemplate,
+  type QrisReceiptEmailParams,
+} from "./templates/qris-receipt"
+import {
+  getQrisRenewalReminderTemplate,
+  type QrisRenewalReminderParams,
+} from "./templates/qris-renewal-reminder"
 import { checkCooldown } from "../rate-limit"
 import { RATE_LIMITS } from "../entitlements/config"
 
@@ -87,6 +95,28 @@ export async function sendPasswordResetEmail({
 
   const { subject, html, text } = getPasswordResetEmailTemplate(url, name)
   return sendRawEmail({ to, subject, html, text, url })
+}
+
+/**
+ * Send QRIS Pro payment receipt via Resend (P7-T1).
+ */
+export async function sendQrisReceiptEmail(
+  to: string,
+  params: QrisReceiptEmailParams
+): Promise<SendEmailResult> {
+  const { subject, html, text } = getQrisReceiptEmailTemplate(params)
+  return sendRawEmail({ to, subject, html, text })
+}
+
+/**
+ * Send H-3 Pro subscription renewal reminder via Resend (P7-T2).
+ */
+export async function sendQrisRenewalReminderEmail(
+  to: string,
+  params: QrisRenewalReminderParams
+): Promise<SendEmailResult> {
+  const { subject, html, text } = getQrisRenewalReminderTemplate(params)
+  return sendRawEmail({ to, subject, html, text })
 }
 
 async function sendRawEmail({

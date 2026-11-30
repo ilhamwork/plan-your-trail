@@ -31,6 +31,9 @@ elif [ "$1" = "run-keep-alive" ]; then
 elif [ "$1" = "run-quota-monitor" ]; then
   trigger_cron "/api/cron/quota-monitor" "Quota Monitor"
   exit 0
+elif [ "$1" = "run-subscriptions" ]; then
+  trigger_cron "/api/cron/subscriptions" "Subscriptions Lifecycle & Reminders"
+  exit 0
 fi
 
 echo "========================================="
@@ -53,10 +56,12 @@ trigger_cron "/api/cron/daily-analytics" "Initial Daily Analytics"
 # - Keep-alive every 10 minutes: */10 * * * *
 # - Quota monitor every 6 hours: 0 */6 * * *
 # - Daily analytics every day at 00:05 UTC: 5 0 * * *
+# - Subscriptions lifecycle (H-3 reminders & expiry downgrades) daily at 01:00 UTC: 0 1 * * *
 cat << 'EOF' > /etc/crontabs/root
 */10 * * * * /tmp/runner.sh run-keep-alive
 0 */6 * * * /tmp/runner.sh run-quota-monitor
 5 0 * * * /tmp/runner.sh run-daily-analytics
+0 1 * * * /tmp/runner.sh run-subscriptions
 EOF
 
 echo "Crontab installed successfully:"
