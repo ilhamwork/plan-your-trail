@@ -1,6 +1,7 @@
 "use client"
 
 import { memo, useState, useMemo } from "react"
+import Link from "next/link"
 import {
   Plus,
   MapPin,
@@ -12,11 +13,12 @@ import {
   Download,
   Lock,
   Flag,
+  Clock,
 } from "lucide-react"
 import type { Waypoint, TrackPoint } from "@/lib/types"
 import { downloadGPX } from "@/lib/gpx-export"
 import { formatKm, formatKmLabel } from "@/lib/format"
-import { useEntitlements } from "@/lib/entitlements"
+import { useEntitlements, PRO_LAUNCHED } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
 import { trackEvent } from "@/lib/analytics/events"
 import { joinWaitlistAction } from "@/app/actions/waitlist"
@@ -219,7 +221,7 @@ export const WaypointPanel = memo(function WaypointPanel({
                 : t("waypointPanel.subtitle")}
             </p>
           </div>
-          
+
           {canManageWaypoints && !hideDownload && (
             <div className="mt-4">
               <button
@@ -257,24 +259,33 @@ export const WaypointPanel = memo(function WaypointPanel({
                       {t("waypointPanel.limitReached", { max: maxCustom ?? 3 })}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleJoinProWaitlist}
-                    disabled={isJoiningWaitlist || isJoinedWaitlist}
-                    className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1B4332] px-3 py-1.5 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326] disabled:opacity-60"
-                  >
-                    {isJoinedWaitlist ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        <span>{t("waypointPanel.waitlistJoined")}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Flag className="h-3.5 w-3.5 text-amber-300" />
-                        <span>{t("waypointPanel.waitlistJoin")}</span>
-                      </>
-                    )}
-                  </button>
+                  {PRO_LAUNCHED ? (
+                    <Link
+                      href="/pricing"
+                      className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1B4332] px-3 py-1.5 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326]"
+                    >
+                      <span>{t("pricing.upgradeCtaShort")}</span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleJoinProWaitlist}
+                      disabled={isJoiningWaitlist || isJoinedWaitlist}
+                      className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1B4332] px-3 py-1.5 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326] disabled:opacity-60"
+                    >
+                      {isJoinedWaitlist ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>{t("waypointPanel.waitlistJoined")}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Flag className="h-3.5 w-3.5 text-amber-300" />
+                          <span>{t("waypointPanel.waitlistJoin")}</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -417,19 +428,27 @@ export const WaypointPanel = memo(function WaypointPanel({
                 key={wp.id}
                 className="flex items-center justify-between gap-3 py-3"
               >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <MapPin
-                    className="h-5 w-5 shrink-0 text-[#2D3436] stroke-[1.75]"
-                    aria-hidden="true"
-                  />
-                  <span className="truncate text-[15px] font-normal text-[#2D3436]">
-                    {wp.name}
-                  </span>
-                  {wp.isFromGpx && (
-                    <span className="rounded-md bg-[#F1EDE8] px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
-                      GPX
+                <div className="flex min-w-0 flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <MapPin
+                      className="h-4 w-4 shrink-0 text-[#2D3436] stroke-[1.75]"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-[15px] font-normal text-[#2D3436]">
+                      {wp.name}
                     </span>
-                  )}
+                    {wp.isFromGpx && (
+                      <span className="rounded-md bg-[#F1EDE8] px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+                        GPX
+                      </span>
+                    )}
+                    {wp.isCop !== false && (wp.isCop || wp.cutoffTime) && (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-amber-200 tabular-nums">
+                        <Clock className="h-3 w-3 text-amber-700" />
+                        COP{wp.cutoffTime ? ` ${wp.cutoffTime}` : ""}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2 tabular-nums">

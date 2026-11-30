@@ -1,16 +1,57 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { Timer } from "lucide-react"
+import { useState, useMemo, useRef } from "react"
+import {
+  Timer,
+  HeartPulse,
+  ChevronDown,
+  Mountain,
+  AlertTriangle,
+  CheckCircle2,
+  MinusCircle,
+  FileDown,
+  Loader2,
+} from "lucide-react"
 
 import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
-import type { RouteStats } from "@/lib/types"
+import type { RouteStats, TrackPoint, Waypoint } from "@/lib/types"
+import {
+  estimateFinishTime,
+  type EffortLevel,
+  type HeartRateInput,
+  type RunnerLevel,
+} from "@/lib/pace/finish-time"
+import { formatDurationCompact, formatSignedBuffer } from "@/lib/pace/cutoff"
+import { CutoffEstimator } from "./CutoffEstimator"
 
-interface PaceEstimatorProps {
+export interface PaceEstimatorProps {
   stats: RouteStats
+  trackPoints?: TrackPoint[]
+  waypoints?: Waypoint[]
+  runnerLevel?: RunnerLevel
+  onRunnerLevelChange?: (level: RunnerLevel) => void
+  effortLevel?: EffortLevel
+  onEffortLevelChange?: (effort: EffortLevel) => void
+  hrInput?: HeartRateInput
+  onHrInputChange?: (next: HeartRateInput) => void
+  raceCotMinutes?: number | null
+  // Integrated Pro Checkpoint & COP/COT schedule props (single unified estimator)
+  raceDate?: string
+  startTime?: string
+  defaultStopMinutes?: number
+  onDefaultStopMinutesChange?: (mins: number) => void
+  onUpdateWaypointMeta?: (
+    id: string,
+    meta: { isCop?: boolean; cutoffTime?: string; stopMinutes?: number }
+  ) => void
+  onExportPdf?: () => void
+  isExportingPdf?: boolean
 }
 
+/**
+ * Legacy macro helpers retained for backwards-compatible unit tests.
+ */
 export function calculateFinishTime(
   distanceKm: number,
   elevationGainM: number,
@@ -54,62 +95,94 @@ export function calculateRequiredPace(
   return { paceMin, paceSec, totalPaceMinutes }
 }
 
-type EstimatorMode = "pace" | "finish_time"
+function parseOptionalInt(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const parsed = parseInt(trimmed, 10)
+  return Number.isNaN(parsed) ? null : parsed
+}
 
-export function PaceEstimator({ stats }: PaceEstimatorProps) {
+export function PaceEstimator({
+  stats,
+  trackPoints = [],
+  waypoints = [],
+  runnerLevel: controlledLevel,
+  onRunnerLevelChange,
+  effortLevel: controlledEffort,
+  onEffortLevelChange,
+  hrInput: controlledHr,
+  onHrInputChange,
+  raceCotMinutes = null,
+  raceDate,
+  startTime,
+  defaultStopMinutes = 5,
+  onDefaultStopMinutesChange,
+  onUpdateWaypointMeta,
+  onExportPdf,
+  isExportingPdf = false,
+}: PaceEstimatorProps) {
   const { can, isLoading: authLoading } = useEntitlements()
   const { t } = useI18n()
   const hasPaceAccess = can("pace_basic")
+  const hasCutoffAccess = can("cutoff_estimator")
+  const canExportPdf = can("export_pdf")
 
-  const distanceKm = stats.totalDistance / 1000
-  const elevationGainM = stats.elevationGain
+  const ageInputRef = useRef<HTMLInputElement>(null)
+  const [showHrPanel, setShowHrPanel] = useState(false)
 
-  const [mode, setMode] = useState<EstimatorMode>("pace")
-  const [paceMin, setPaceMin] = useState<number>(7)
-  const [paceSec, setPaceSec] = useState<number>(30)
+  const [localLevel, setLocalLevel] = useState<RunnerLevel>("intermediate")
+  const [localEffort, setLocalEffort] = useState<EffortLevel>("medium")
+  const [localHr, setLocalHr] = useState<HeartRateInput>({
+    age: null,
+    maxHr: null,
+    restingHr: null,
+  })
 
-  const initialFinish = useMemo(
-    () => calculateFinishTime(distanceKm, elevationGainM, 7, 30, true),
-    [distanceKm, elevationGainM]
-  )
-  const [targetHours, setTargetHours] = useState<number>(initialFinish.hours)
-  const [targetMinutes, setTargetMinutes] = useState<number>(
-    initialFinish.minutes
-  )
+  const runnerLevel = controlledLevel ?? localLevel
+  const effortLevel = controlledEffort ?? localEffort
+  const hrInput = controlledHr ?? localHr
 
-  const finishTime = useMemo(() => {
-    return calculateFinishTime(
-      distanceKm,
-      elevationGainM,
-      paceMin,
-      paceSec,
-      true
-    )
-  }, [distanceKm, elevationGainM, paceMin, paceSec])
-
-  const requiredPace = useMemo(() => {
-    return calculateRequiredPace(
-      distanceKm,
-      elevationGainM,
-      targetHours,
-      targetMinutes,
-      true
-    )
-  }, [distanceKm, elevationGainM, targetHours, targetMinutes])
-
-  const handleModeChange = (nextMode: EstimatorMode) => {
-    if (nextMode === mode) return
-    if (nextMode === "finish_time") {
-      setTargetHours(finishTime.hours)
-      setTargetMinutes(finishTime.minutes)
-    } else if (requiredPace.totalPaceMinutes > 0) {
-      setPaceMin(Math.max(1, requiredPace.paceMin))
-      setPaceSec(requiredPace.paceSec)
-    }
-    setMode(nextMode)
+  const setRunnerLevel = (next: RunnerLevel) => {
+    if (onRunnerLevelChange) onRunnerLevelChange(next)
+    else setLocalLevel(next)
   }
 
-  // Gated State for Anonymous (Flattened teaser card with Example preview)
+  const setEffortLevel = (next: EffortLevel) => {
+    if (onEffortLevelChange) onEffortLevelChange(next)
+    else setLocalEffort(next)
+  }
+
+  const updateHrField = (field: keyof HeartRateInput, value: number | null) => {
+    const next = { ...hrInput, [field]: value }
+    if (onHrInputChange) onHrInputChange(next)
+    else setLocalHr(next)
+  }
+
+  const estimate = useMemo(
+    () =>
+      estimateFinishTime({
+        trackPoints,
+        stats,
+        waypoints,
+        runnerLevel,
+        effortLevel,
+        defaultStopMinutes,
+        hrInput,
+        raceCotMinutes,
+      }),
+    [
+      trackPoints,
+      stats,
+      waypoints,
+      runnerLevel,
+      effortLevel,
+      defaultStopMinutes,
+      hrInput,
+      raceCotMinutes,
+    ]
+  )
+
+  // Gated State for Anonymous (preserves E2E locked title & clean teaser preview)
   if (!authLoading && !hasPaceAccess) {
     return (
       <section
@@ -130,14 +203,13 @@ export function PaceEstimator({ stats }: PaceEstimatorProps) {
           </div>
         </div>
 
-        {/* Illustrative example preview (<= 80px) */}
         <div
           aria-hidden="true"
           className="mt-3.5 flex max-h-20 items-center justify-between gap-2 rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/70 px-3.5 py-2.5"
         >
-          <div className="flex items-center gap-2">
-            <span className="rounded-md bg-white px-2 py-1 text-xs font-bold text-[#1B4332] tabular-nums ring-1 ring-[#E5E7EB]">
-              7:30 /km
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-white px-2 py-1 text-xs font-bold text-[#1B4332] ring-1 ring-[#E5E7EB]">
+              {t("paceCalc.examplePresetBadge")}
             </span>
             <span className="text-xs font-bold text-[#111827] tabular-nums">
               {t("pace.exampleDuration")}
@@ -151,219 +223,519 @@ export function PaceEstimator({ stats }: PaceEstimatorProps) {
     )
   }
 
+  const levelOptions: {
+    value: RunnerLevel
+    label: string
+  }[] = [
+    {
+      value: "beginner",
+      label: t("paceCalc.levelBeginner"),
+    },
+    {
+      value: "intermediate",
+      label: t("paceCalc.levelIntermediate"),
+    },
+    {
+      value: "competitive",
+      label: t("paceCalc.levelCompetitive"),
+    },
+  ]
+
+  const levelDescription =
+    runnerLevel === "beginner"
+      ? t("paceCalc.levelDescBeginner")
+      : runnerLevel === "competitive"
+        ? t("paceCalc.levelDescCompetitive")
+        : t("paceCalc.levelDescIntermediate")
+
+  const effortOptions: {
+    value: EffortLevel
+    label: string
+  }[] = [
+    { value: "low", label: t("paceCalc.effortLow") },
+    { value: "medium", label: t("paceCalc.effortMedium") },
+    { value: "high", label: t("paceCalc.effortHigh") },
+  ]
+
+  const effortDescription =
+    effortLevel === "low"
+      ? t("paceCalc.effortDescLow")
+      : effortLevel === "high"
+        ? t("paceCalc.effortDescHigh")
+        : t("paceCalc.effortDescMedium")
+
+  const hrMethodLabel =
+    estimate.hrGuidance.method === "karvonen_hrr"
+      ? t("paceCalc.hrMethodKarvonen")
+      : estimate.hrGuidance.method === "max_hr_pct"
+        ? t("paceCalc.hrMethodMaxPct")
+        : estimate.hrGuidance.method === "tanaka_age"
+          ? t("paceCalc.hrMethodTanaka")
+          : null
+
+  const hourUnit = t("paceCalc.hoursUnit")
+  const minUnit = t("paceCalc.minutesUnit")
+
+  const handleOpenAndFocusAge = () => {
+    setShowHrPanel(true)
+    window.setTimeout(() => {
+      ageInputRef.current?.focus()
+    }, 50)
+  }
+
+  const cotComp = estimate.cotComparison
+
   return (
     <section aria-label={t("paceCalc.title")} className="py-1">
-      <div>
-        <h3 className="text-xl font-bold tracking-tight text-[#111827]">
-          {t("paceCalc.title")}
-        </h3>
-        <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
-          {t("paceCalc.subtitle")}
-        </p>
-      </div>
-
-      <div className="mt-3 space-y-4">
-        <div
-          role="tablist"
-          aria-label={t("paceCalc.modeAria")}
-          className="inline-flex w-full rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "pace"}
-            onClick={() => handleModeChange("pace")}
-            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
-              mode === "pace"
-                ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
-                : "text-[#4B5563] hover:text-[#111827]"
-            }`}
-          >
-            {t("paceCalc.tabPace")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "finish_time"}
-            onClick={() => handleModeChange("finish_time")}
-            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
-              mode === "finish_time"
-                ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
-                : "text-[#4B5563] hover:text-[#111827]"
-            }`}
-          >
-            {t("paceCalc.tabFinishTime")}
-          </button>
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-xl font-bold tracking-tight text-[#111827]">
+            {t("paceCalc.title")}
+          </h3>
+          <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
+            {t("paceCalc.subtitle")}
+          </p>
         </div>
 
-        {/* Flat single-row style telemetry controls */}
-        <div className="divide-y divide-[#E5E7EB]">
-          {/* Row 1: Target Pace OR Target Finish Time */}
-          {mode === "pace" ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-              <div className="flex items-center gap-3">
+        {canExportPdf && onExportPdf && trackPoints.length > 0 && (
+          <button
+            type="button"
+            onClick={onExportPdf}
+            disabled={isExportingPdf}
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#1B4332] px-3.5 py-2 text-xs font-semibold text-[#FAF6F1] shadow-2xs transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isExportingPdf ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>
+              {isExportingPdf
+                ? t("raceBrief.exportingBtn")
+                : t("cutoff.exportPdfBtn")}
+            </span>
+          </button>
+        )}
+      </div>
+
+      <div className="mt-4 space-y-4">
+        {/* 1. Runner Level Preset (3-segment horizontal row) */}
+        <div>
+          <span className="block text-xs font-semibold text-[#2D3436]">
+            {t("paceCalc.levelLabel")}
+          </span>
+          <div
+            role="radiogroup"
+            aria-label={t("paceCalc.levelLabel")}
+            className="mt-2 grid grid-cols-3 gap-1 rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] p-1"
+          >
+            {levelOptions.map((opt) => {
+              const active = runnerLevel === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setRunnerLevel(opt.value)}
+                  className={`min-h-10 cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+                    active
+                      ? "bg-[#1B4332] text-[#FAF6F1] shadow-2xs"
+                      : "text-[#4B5563] hover:text-[#111827]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-[#4B5563]">
+            {levelDescription}
+          </p>
+        </div>
+
+        {/* 2. Target Effort (Low / Medium / High) */}
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#2D3436]">
+              {t("paceCalc.effortLabel")}
+            </span>
+            <span className="text-[11px] font-semibold text-[#1B4332] tabular-nums">
+              {estimate.hrGuidance.zoneCode}
+            </span>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label={t("paceCalc.effortLabel")}
+            className="mt-2 grid grid-cols-3 gap-1 rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] p-1"
+          >
+            {effortOptions.map((opt) => {
+              const active = effortLevel === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setEffortLevel(opt.value)}
+                  className={`min-h-10 cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+                    active
+                      ? "bg-[#1B4332] text-[#FAF6F1] shadow-2xs"
+                      : "text-[#4B5563] hover:text-[#111827]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <p className="mt-1.5 text-[11px] leading-relaxed text-[#4B5563]">
+            {effortDescription}
+          </p>
+        </div>
+
+        {/* 3. Progressive Heart Rate Calibration (Age, Max HR, Resting HR) */}
+        <div className="rounded-xl border border-[#E5E7EB] bg-white">
+          <button
+            type="button"
+            aria-expanded={showHrPanel}
+            onClick={() => setShowHrPanel((prev) => !prev)}
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+          >
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#2D3436]">
+              <HeartPulse
+                className="h-3.5 w-3.5 shrink-0 text-[#1B4332]"
+                aria-hidden="true"
+              />
+              <span>{t("paceCalc.hrToggleLabel")}</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1.5">
+              {estimate.hrGuidance.avgBpmRange && (
+                <span className="rounded-md bg-[#FAF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1B4332] ring-1 ring-[#1B4332]/15">
+                  {t("paceCalc.hrActiveBadge")}
+                </span>
+              )}
+              <ChevronDown
+                className={`h-4 w-4 text-[#4B5563] transition-transform ${
+                  showHrPanel ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+
+          {showHrPanel && (
+            <div className="border-t border-[#E5E7EB] px-3.5 py-3">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label
-                    htmlFor="pace-min-input"
-                    className="text-sm font-medium text-[#2D3436]"
+                    htmlFor="estimator-age"
+                    className="block text-[11px] font-semibold text-[#374151]"
                   >
-                    {t("paceCalc.avgPaceLabel")}
+                    {t("paceCalc.ageLabel")}
                   </label>
-                  <p className="text-xs text-[#4B5563]">
-                    {t("paceCalc.avgPaceHelper")}
-                  </p>
+                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-[#D1D5DB] bg-white px-2.5 focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                    <input
+                      ref={ageInputRef}
+                      id="estimator-age"
+                      type="number"
+                      min={12}
+                      max={95}
+                      placeholder={t("paceCalc.agePlaceholder")}
+                      value={hrInput.age ?? ""}
+                      onChange={(e) =>
+                        updateHrField("age", parseOptionalInt(e.target.value))
+                      }
+                      className="w-full bg-transparent text-sm font-bold text-[#111827] tabular-nums placeholder:font-normal placeholder:text-[#9CA3AF] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="estimator-max-hr"
+                    className="block text-[11px] font-semibold text-[#374151]"
+                  >
+                    {t("paceCalc.maxHrLabel")}
+                  </label>
+                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-[#D1D5DB] bg-white px-2.5 focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                    <input
+                      id="estimator-max-hr"
+                      type="number"
+                      min={110}
+                      max={230}
+                      placeholder={
+                        estimate.hrGuidance.tanakaMaxHr
+                          ? t("paceCalc.maxHrAutoPlaceholder", {
+                              bpm: estimate.hrGuidance.tanakaMaxHr,
+                            })
+                          : t("paceCalc.maxHrPlaceholder")
+                      }
+                      value={hrInput.maxHr ?? ""}
+                      onChange={(e) =>
+                        updateHrField("maxHr", parseOptionalInt(e.target.value))
+                      }
+                      className="w-full bg-transparent text-sm font-bold text-[#111827] tabular-nums placeholder:text-xs placeholder:font-normal placeholder:text-[#9CA3AF] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="estimator-resting-hr"
+                    className="block text-[11px] font-semibold text-[#374151]"
+                  >
+                    {t("paceCalc.restingHrLabel")}
+                  </label>
+                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-[#D1D5DB] bg-white px-2.5 focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                    <input
+                      id="estimator-resting-hr"
+                      type="number"
+                      min={30}
+                      max={110}
+                      placeholder={t("paceCalc.restingHrPlaceholder")}
+                      value={hrInput.restingHr ?? ""}
+                      onChange={(e) =>
+                        updateHrField(
+                          "restingHr",
+                          parseOptionalInt(e.target.value)
+                        )
+                      }
+                      className="w-full bg-transparent text-sm font-bold text-[#111827] tabular-nums placeholder:font-normal placeholder:text-[#9CA3AF] focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <div className="flex min-h-11 items-center rounded-xl border border-[#D1D5DB] bg-white px-2.5">
-                  <input
-                    id="pace-min-input"
-                    type="number"
-                    min={3}
-                    max={25}
-                    aria-label={t("paceCalc.minAria")}
-                    value={paceMin}
-                    onChange={(e) =>
-                      setPaceMin(Math.max(1, parseInt(e.target.value) || 0))
-                    }
-                    className="w-11 bg-transparent text-center text-sm font-bold text-[#2D3436] tabular-nums focus-visible:outline-2 focus-visible:outline-[#1B4332]"
-                  />
-                  <span className="text-xs font-bold text-[#4B5563]">:</span>
-                  <input
-                    id="pace-sec-input"
-                    type="number"
-                    min={0}
-                    max={59}
-                    step={5}
-                    aria-label={t("paceCalc.secAria")}
-                    value={paceSec.toString().padStart(2, "0")}
-                    onChange={(e) =>
-                      setPaceSec(
-                        Math.min(59, Math.max(0, parseInt(e.target.value) || 0))
-                      )
-                    }
-                    className="w-11 bg-transparent text-center text-sm font-bold text-[#2D3436] tabular-nums focus-visible:outline-2 focus-visible:outline-[#1B4332]"
-                  />
-                </div>
-                <span className="text-xs font-semibold text-[#4B5563]">/km</span>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-              <div>
-                <label
-                  htmlFor="target-hours-input"
-                  className="text-sm font-medium text-[#2D3436]"
-                >
-                  {t("paceCalc.targetFinishLabel")}
-                </label>
-                <p className="text-xs text-[#4B5563]">
-                  {t("paceCalc.targetFinishHelper")}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <div className="flex min-h-11 items-center gap-1 rounded-xl border border-[#D1D5DB] bg-white px-2.5">
-                  <input
-                    id="target-hours-input"
-                    type="number"
-                    min={0}
-                    max={99}
-                    aria-label={t("paceCalc.hoursAria")}
-                    value={targetHours}
-                    onChange={(e) =>
-                      setTargetHours(Math.max(0, parseInt(e.target.value) || 0))
-                    }
-                    className="w-11 bg-transparent text-center text-sm font-bold text-[#2D3436] tabular-nums focus-visible:outline-2 focus-visible:outline-[#1B4332]"
-                  />
-                  <span className="text-xs font-semibold text-[#4B5563]">
-                    {t("paceCalc.hoursUnit")}
-                  </span>
-                  <input
-                    id="target-minutes-input"
-                    type="number"
-                    min={0}
-                    max={59}
-                    aria-label={t("paceCalc.minutesAria")}
-                    value={targetMinutes.toString().padStart(2, "0")}
-                    onChange={(e) =>
-                      setTargetMinutes(
-                        Math.min(59, Math.max(0, parseInt(e.target.value) || 0))
-                      )
-                    }
-                    className="w-11 bg-transparent text-center text-sm font-bold text-[#2D3436] tabular-nums focus-visible:outline-2 focus-visible:outline-[#1B4332]"
-                  />
-                  <span className="text-xs font-semibold text-[#4B5563]">
-                    {t("paceCalc.minutesUnit")}
-                  </span>
-                </div>
-              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-[#4B5563]">
+                {t("paceCalc.hrHelper")}
+              </p>
             </div>
           )}
+        </div>
 
-          {/* Row 2: KM Effort Info (always active) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-            <div>
-              <p className="text-sm font-medium text-[#2D3436]">
-                {t("paceCalc.kmEffortLabel")}
-              </p>
-              <p className="text-xs text-[#4B5563]">
-                {t("paceCalc.kmEffortHelper")}
-              </p>
-            </div>
+        {/* 5. Primary Finish Time, COT Buffer & HR Output Card */}
+        <div className="rounded-2xl border border-[#1B4332]/20 bg-[#FAF6F1] p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-xs font-semibold text-[#374151]">
+              {t("paceCalc.outputLabel")}
+            </span>
+            <span className="text-[11px] font-medium text-[#4B5563] tabular-nums">
+              {t("paceCalc.kmEffortUnit", { val: estimate.kmEffort.toFixed(1) })}
+            </span>
+          </div>
 
-            <p className="text-sm font-bold text-[#2D3436] tabular-nums">
-              {t("paceCalc.kmEffortUnit", {
-                val: (distanceKm + elevationGainM * 0.01).toFixed(1),
+          <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-2xl font-extrabold tracking-tight text-[#1B4332] tabular-nums sm:text-3xl">
+              {formatDurationCompact(estimate.totalMinutes, hourUnit, minUnit)}
+            </p>
+            <p className="text-xs font-semibold text-[#374151] tabular-nums">
+              {t("paceCalc.likelyRangeLabel", {
+                min: formatDurationCompact(
+                  estimate.likelyRangeMinutes.min,
+                  hourUnit,
+                  minUnit
+                ),
+                max: formatDurationCompact(
+                  estimate.likelyRangeMinutes.max,
+                  hourUnit,
+                  minUnit
+                ),
               })}
             </p>
           </div>
 
-          {/* Row 3: Output */}
-          {mode === "pace" ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div>
-                <p className="text-sm font-semibold text-[#2D3436]">
-                  {t("paceCalc.outputLabel")}
-                </p>
-                <p className="text-xs text-[#4B5563] tabular-nums">
-                  {t("paceCalc.outputDetail", {
-                    pace: `${paceMin}:${paceSec.toString().padStart(2, "0")}`,
-                    dist: distanceKm.toFixed(1),
-                    gain: elevationGainM,
+          {/* Moving / Stop / Altitude sub-strip */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-[#4B5563] tabular-nums">
+            <span>
+              {t("paceCalc.movingBreakdown", {
+                moving: formatDurationCompact(
+                  estimate.movingMinutes,
+                  hourUnit,
+                  minUnit
+                ),
+              })}
+            </span>
+            {estimate.stopMinutes > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {t("paceCalc.stopBreakdown", {
+                    stop: formatDurationCompact(
+                      estimate.stopMinutes,
+                      hourUnit,
+                      minUnit
+                    ),
                   })}
-                </p>
+                </span>
+              </>
+            )}
+            {estimate.hasAltitudePenalty && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332] ring-1 ring-[#1B4332]/15">
+                <Mountain className="h-3 w-3" aria-hidden="true" />
+                {t("paceCalc.altitudeFactorBadge", {
+                  ele: estimate.maxElevationM,
+                })}
+              </span>
+            )}
+          </div>
+
+          {/* Buffer to Finish COT Banner (when raceCotMinutes is set) */}
+          {cotComp && (
+            <div
+              className={`mt-3 rounded-xl border px-3 py-2.5 ${
+                cotComp.status === "missed"
+                  ? "border-red-200 bg-red-50/90 text-red-950"
+                  : cotComp.status === "warning" ||
+                      cotComp.status === "caution_range"
+                    ? "border-amber-300/80 bg-amber-50/90 text-amber-950"
+                    : "border-emerald-200 bg-emerald-50/90 text-emerald-950"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  {cotComp.status === "missed" ? (
+                    <MinusCircle
+                      className="h-3.5 w-3.5 shrink-0 text-red-700"
+                      aria-hidden="true"
+                    />
+                  ) : cotComp.status === "warning" ||
+                    cotComp.status === "caution_range" ? (
+                    <AlertTriangle
+                      className="h-3.5 w-3.5 shrink-0 text-amber-700"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CheckCircle2
+                      className="h-3.5 w-3.5 shrink-0 text-emerald-700"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>
+                    {t("paceCalc.cotBufferLabel", {
+                      cot: formatDurationCompact(
+                        cotComp.cotMinutes,
+                        hourUnit,
+                        minUnit
+                      ),
+                    })}
+                  </span>
+                </span>
+
+                <span className="inline-flex items-center gap-1.5 text-sm font-extrabold tabular-nums">
+                  <span>
+                    {formatSignedBuffer(
+                      cotComp.bufferMinutes,
+                      hourUnit,
+                      minUnit
+                    )}
+                  </span>
+                  <span className="rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-bold">
+                    {cotComp.status === "missed"
+                      ? t("paceCalc.cotStatusMissed")
+                      : cotComp.status === "warning"
+                        ? t("paceCalc.cotStatusWarning")
+                        : cotComp.status === "caution_range"
+                          ? t("paceCalc.cotStatusCautionRange")
+                          : t("paceCalc.cotStatusSafe")}
+                  </span>
+                </span>
               </div>
 
-              <p className="text-xl font-extrabold tracking-tight text-[#1B4332] tabular-nums sm:text-2xl">
-                {finishTime.hours > 0 &&
-                  `${finishTime.hours} ${t("paceCalc.hoursUnit")} `}
-                {finishTime.minutes} {t("paceCalc.minutesUnit")}
-              </p>
+              {cotComp.status === "caution_range" && (
+                <p className="mt-1 text-[11px] leading-relaxed font-medium text-amber-900 tabular-nums">
+                  {t("paceCalc.cotCautionDetail", {
+                    over: formatSignedBuffer(
+                      cotComp.worstCaseBufferMinutes,
+                      hourUnit,
+                      minUnit
+                    ),
+                  })}
+                </p>
+              )}
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div>
-                <p className="text-sm font-semibold text-[#2D3436]">
-                  {t("paceCalc.outputPaceLabel")}
-                </p>
-                <p className="text-xs text-[#4B5563] tabular-nums">
-                  {t("paceCalc.outputPaceDetail", {
-                    time: `${targetHours > 0 ? `${targetHours} ${t("paceCalc.hoursUnit")} ` : ""}${targetMinutes} ${t("paceCalc.minutesUnit")}`,
-                    dist: distanceKm.toFixed(1),
-                    gain: elevationGainM,
-                  })}
+          )}
+
+          {/* Target Heart Rate Zone strip */}
+          <div className="mt-3 border-t border-[#1B4332]/15 pt-3">
+            {estimate.hrGuidance.avgBpmRange ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-[#374151]">
+                      {t("paceCalc.targetHrLabel")}
+                    </span>
+                    {hrMethodLabel && (
+                      <span className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#4B5563] ring-1 ring-[#E5E7EB]">
+                        {hrMethodLabel}
+                      </span>
+                    )}
+                  </div>
+                  {estimate.hrGuidance.climbCapBpm && (
+                    <p className="mt-0.5 text-[11px] text-[#4B5563] tabular-nums">
+                      {t("paceCalc.climbCapLabel", {
+                        bpm: estimate.hrGuidance.climbCapBpm,
+                      })}
+                    </p>
+                  )}
+                </div>
+
+                <p className="text-base font-extrabold text-[#1B4332] tabular-nums">
+                  {estimate.hrGuidance.avgBpmRange.min} -{" "}
+                  {estimate.hrGuidance.avgBpmRange.max} bpm
                 </p>
               </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#374151]">
+                  {t("paceCalc.targetHrLabel")}:{" "}
+                  <strong className="font-bold text-[#1B4332]">
+                    {estimate.hrGuidance.zoneCode}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleOpenAndFocusAge}
+                  className="cursor-pointer text-xs font-semibold text-[#1B4332] underline underline-offset-4 hover:text-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                >
+                  {t("paceCalc.setAgeCta")}
+                </button>
+              </div>
+            )}
+          </div>
 
-              <p className="text-xl font-extrabold tracking-tight text-[#1B4332] tabular-nums sm:text-2xl">
-                {requiredPace.paceMin}:
-                {requiredPace.paceSec.toString().padStart(2, "0")} /km
-              </p>
+          {/* High effort ultra warning */}
+          {estimate.highEffortLongRouteWarning && (
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-2 text-[11px] leading-relaxed font-medium text-amber-950">
+              <AlertTriangle
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
+                aria-hidden="true"
+              />
+              <span>{t("paceCalc.highEffortWarning")}</span>
             </div>
           )}
         </div>
+
+        {/* 5. Pro Per-COP & COT Schedule (integrated inside the single estimator) */}
+        {hasCutoffAccess && trackPoints.length > 0 && (
+          <CutoffEstimator
+            embedded
+            waypoints={waypoints}
+            trackPoints={trackPoints}
+            stats={stats}
+            raceDate={raceDate}
+            runnerProfile={{ runnerLevel, effortLevel }}
+            raceCotMinutes={raceCotMinutes}
+            startTime={startTime}
+            defaultStopMinutes={defaultStopMinutes}
+            onDefaultStopMinutesChange={onDefaultStopMinutesChange}
+            onUpdateWaypointMeta={onUpdateWaypointMeta}
+          />
+        )}
       </div>
     </section>
   )

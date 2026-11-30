@@ -14,7 +14,11 @@ export function useWaypoints(
   const [waypoints, setWaypoints] = useState<Waypoint[]>(initialWaypoints)
 
   const handleAddWaypoint = useCallback(
-    (name: string, distanceKm: number) => {
+    (
+      name: string,
+      distanceKm: number,
+      extra?: { cutoffTime?: string; stopMinutes?: number }
+    ) => {
       if (!gpxData) return
       const distMeters = distanceKm * 1000
       const coords = interpolateCoordinatesForDistance(
@@ -27,6 +31,10 @@ export function useWaypoints(
         distance: distMeters,
         isFromGpx: false,
         ...coords,
+        ...(extra?.cutoffTime ? { cutoffTime: extra.cutoffTime } : {}),
+        ...(extra?.stopMinutes !== undefined
+          ? { stopMinutes: extra.stopMinutes }
+          : {}),
       }
       setWaypoints((prev) => [...prev, newWp])
       trackEvent("waypoint_added", { source: "manual" })
@@ -35,7 +43,12 @@ export function useWaypoints(
   )
 
   const handleEditWaypoint = useCallback(
-    (id: string, name: string, distanceKm: number) => {
+    (
+      id: string,
+      name: string,
+      distanceKm: number,
+      extra?: { cutoffTime?: string; stopMinutes?: number }
+    ) => {
       if (!gpxData) return
       const distMeters = distanceKm * 1000
       setWaypoints((prev) =>
@@ -53,6 +66,12 @@ export function useWaypoints(
               name,
               distance: distMeters,
               ...coords,
+              ...(extra !== undefined
+                ? {
+                    cutoffTime: extra.cutoffTime,
+                    stopMinutes: extra.stopMinutes,
+                  }
+                : {}),
             }
           }
           return wp
@@ -61,6 +80,33 @@ export function useWaypoints(
       trackEvent("waypoint_edited", { source: "manual" })
     },
     [gpxData]
+  )
+
+  const handleUpdateWaypointMeta = useCallback(
+    (
+      id: string,
+      meta: { isCop?: boolean; cutoffTime?: string; stopMinutes?: number }
+    ) => {
+      setWaypoints((prev) =>
+        prev.map((wp) => {
+          if (wp.id !== id) return wp
+          const next: Waypoint = { ...wp }
+          if ("isCop" in meta) {
+            next.isCop = Boolean(meta.isCop)
+          }
+          if ("cutoffTime" in meta) {
+            if (meta.cutoffTime) next.cutoffTime = meta.cutoffTime
+            else delete next.cutoffTime
+          }
+          if ("stopMinutes" in meta) {
+            if (meta.stopMinutes !== undefined) next.stopMinutes = meta.stopMinutes
+            else delete next.stopMinutes
+          }
+          return next
+        })
+      )
+    },
+    []
   )
 
   const handleRemoveWaypoint = useCallback((id: string) => {
@@ -83,6 +129,7 @@ export function useWaypoints(
     setWaypoints,
     handleAddWaypoint,
     handleEditWaypoint,
+    handleUpdateWaypointMeta,
     handleRemoveWaypoint,
     sortedWaypoints,
     mergedWaypointSegments,

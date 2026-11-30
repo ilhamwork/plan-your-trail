@@ -14,6 +14,10 @@ export interface Waypoint {
   lon: number;
   ele: number;
   distance: number; // cumulative distance along the track in meters
+  // Race planning metadata (Pro)
+  isCop?: boolean; // whether this waypoint is an official Cut Off Point (COP)
+  cutoffTime?: string; // "HH:MM"
+  stopMinutes?: number; // planned aid station stop duration in minutes
 }
 
 export interface RouteStats {
