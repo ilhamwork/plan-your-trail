@@ -21,6 +21,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css"
 import { ElevationChart } from "./ElevationChart"
 import { useMaplibreMap } from "./map/useMaplibreMap"
+import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
 
 interface MapViewProps {
@@ -74,6 +75,8 @@ export function MapView({
 }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const { t } = useI18n()
+  const { can } = useEntitlements()
+  const useGradientHighlight = can("elevation_gradient_chart")
 
   const [is3D, setIs3D] = useState(false)
   const [isSatellite, setIsSatellite] = useState(false)
@@ -106,6 +109,7 @@ export function MapView({
     isSatellite,
     hoveredPoint: activeHoveredPoint,
     highlightRange,
+    useGradientHighlight,
   })
 
   const handleRecenter = useCallback(() => {

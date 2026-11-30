@@ -1,27 +1,17 @@
 "use client"
 
 import { memo, useMemo } from "react"
-import { TrendingUp, TrendingDown, Minus } from "lucide-react"
-import type { TrackPoint } from "@/lib/types"
+import { TrendingUp, TrendingDown, Minus, Mountain, ArrowDownRight } from "lucide-react"
+import type { SegmentType, TrackPoint } from "@/lib/types"
 import { formatKmLabel, formatElevationLabel } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/context"
-import { TERRAIN_CATEGORY_TOKENS } from "@/lib/terrain-colors"
+import {
+  GRADIENT_ZONE_TOKENS,
+  classifyChartGradient,
+} from "@/lib/terrain-colors"
 
 interface GradientDistributionProps {
   points: TrackPoint[]
-}
-
-/**
- * Classifies a gradient value into three broad terrain types.
- * Thresholds mirror the logic in segment-analysis.ts:
- *   uphill   → gradient > 3%   (includes "uphill" and "climb")
- *   downhill → gradient < -3%  (includes "downhill" and "descent")
- *   flat     → everything in between
- */
-function classify(gradient: number): "uphill" | "flat" | "downhill" {
-  if (gradient > 3) return "uphill"
-  if (gradient < -3) return "downhill"
-  return "flat"
 }
 
 export const GradientDistribution = memo(function GradientDistribution({
@@ -29,23 +19,26 @@ export const GradientDistribution = memo(function GradientDistribution({
 }: GradientDistributionProps) {
   const { t } = useI18n()
 
-  const { uphillDist, flatDist, downhillDist, total } = useMemo(() => {
-    let uphillDist = 0
-    let flatDist = 0
-    let downhillDist = 0
+  const { distances, total } = useMemo(() => {
+    const dists: Record<SegmentType, number> = {
+      climb: 0,
+      uphill: 0,
+      flat: 0,
+      downhill: 0,
+      descent: 0,
+    }
 
     for (let i = 1; i < points.length; i++) {
       const segDist = points[i].distance - points[i - 1].distance
       if (segDist <= 0) continue
 
-      const cat = classify(points[i].gradient)
-      if (cat === "uphill") uphillDist += segDist
-      else if (cat === "downhill") downhillDist += segDist
-      else flatDist += segDist
+      const cat = classifyChartGradient(points[i].gradient)
+      dists[cat] += segDist
     }
 
-    const total = uphillDist + flatDist + downhillDist
-    return { uphillDist, flatDist, downhillDist, total }
+    const totalDist =
+      dists.climb + dists.uphill + dists.flat + dists.downhill + dists.descent
+    return { distances: dists, total: totalDist }
   }, [points])
 
   const pct = (d: number) => (total > 0 ? Math.round((d / total) * 100) : 0)
@@ -54,36 +47,46 @@ export const GradientDistribution = memo(function GradientDistribution({
 
   const categories = [
     {
-      key: "uphill",
+      key: "climb" as const,
+      label: t("gradientDist.climbLabel"),
+      distance: distances.climb,
+      percentage: pct(distances.climb),
+      tokens: GRADIENT_ZONE_TOKENS.climb,
+      icon: Mountain,
+    },
+    {
+      key: "uphill" as const,
       label: t("gradientDist.uphillLabel"),
-      distance: uphillDist,
-      percentage: pct(uphillDist),
-      textColor: TERRAIN_CATEGORY_TOKENS.uphill.text,
-      barColor: TERRAIN_CATEGORY_TOKENS.uphill.barBg,
-      swatchColor: TERRAIN_CATEGORY_TOKENS.uphill.swatchBg,
+      distance: distances.uphill,
+      percentage: pct(distances.uphill),
+      tokens: GRADIENT_ZONE_TOKENS.uphill,
       icon: TrendingUp,
     },
     {
-      key: "flat",
+      key: "flat" as const,
       label: t("gradientDist.flatLabel"),
-      distance: flatDist,
-      percentage: pct(flatDist),
-      textColor: TERRAIN_CATEGORY_TOKENS.flat.text,
-      barColor: TERRAIN_CATEGORY_TOKENS.flat.barBg,
-      swatchColor: TERRAIN_CATEGORY_TOKENS.flat.swatchBg,
+      distance: distances.flat,
+      percentage: pct(distances.flat),
+      tokens: GRADIENT_ZONE_TOKENS.flat,
       icon: Minus,
     },
     {
-      key: "downhill",
+      key: "downhill" as const,
       label: t("gradientDist.downhillLabel"),
-      distance: downhillDist,
-      percentage: pct(downhillDist),
-      textColor: TERRAIN_CATEGORY_TOKENS.downhill.text,
-      barColor: TERRAIN_CATEGORY_TOKENS.downhill.barBg,
-      swatchColor: TERRAIN_CATEGORY_TOKENS.downhill.swatchBg,
+      distance: distances.downhill,
+      percentage: pct(distances.downhill),
+      tokens: GRADIENT_ZONE_TOKENS.downhill,
       icon: TrendingDown,
     },
-  ] as const
+    {
+      key: "descent" as const,
+      label: t("gradientDist.descentLabel"),
+      distance: distances.descent,
+      percentage: pct(distances.descent),
+      tokens: GRADIENT_ZONE_TOKENS.descent,
+      icon: ArrowDownRight,
+    },
+  ]
 
   return (
     <section aria-label={t("gradientDist.title")} className="py-1">
@@ -96,21 +99,21 @@ export const GradientDistribution = memo(function GradientDistribution({
         </p>
       </div>
 
-      {/* Stacked terrain proportion bar */}
+      {/* Stacked 5-zone terrain proportion bar */}
       <div className="mt-4 flex h-4 gap-1 overflow-hidden rounded-full bg-[#E5E7EB] p-0.5">
         {categories.map((cat) =>
           cat.percentage > 0 ? (
             <div
               key={cat.key}
               title={`${cat.label}: ${cat.percentage}%`}
-              className={`${cat.barColor} transition-all duration-500 ease-out first:rounded-l-full last:rounded-r-full`}
+              className={`${cat.tokens.barBg} transition-all duration-500 ease-out first:rounded-l-full last:rounded-r-full`}
               style={{ width: `${cat.percentage}%` }}
             />
           ) : null
         )}
       </div>
 
-      {/* Breakdown list with unified color key dots */}
+      {/* Breakdown list with unified 5-zone color swatches */}
       <ul className="mt-4 divide-y divide-[#E5E7EB]">
         {categories.map((cat) => (
           <li
@@ -119,11 +122,11 @@ export const GradientDistribution = memo(function GradientDistribution({
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${cat.swatchColor}`}
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${cat.tokens.swatchBg}`}
                 aria-hidden="true"
               />
               <cat.icon
-                className={`h-4 w-4 shrink-0 ${cat.textColor}`}
+                className={`h-4 w-4 shrink-0 ${cat.tokens.text}`}
                 aria-hidden="true"
               />
               <span className="truncate text-sm font-medium text-[#374151]">
@@ -135,7 +138,9 @@ export const GradientDistribution = memo(function GradientDistribution({
               <span className="text-xs font-medium text-[#4B5563]">
                 {fmtKm(cat.distance)}
               </span>
-              <span className={`w-12 text-right text-sm font-bold ${cat.textColor}`}>
+              <span
+                className={`w-12 text-right text-sm font-bold ${cat.tokens.text}`}
+              >
                 {cat.percentage}%
               </span>
             </div>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback, RefObject } from "react"
 import type { TrackPoint, Waypoint, HighlightRange } from "@/lib/types"
 import { escapeHtml } from "@/lib/html"
 import { formatKmLabel, formatElevation } from "@/lib/format"
+import { getGradientHexColor } from "@/lib/terrain-colors"
 import { createMarkerSvg3D } from "./markers"
 import { TILE_URLS, ATTRIBUTIONS } from "./map-constants"
 
@@ -17,6 +18,7 @@ interface UseMaplibreMapOptions {
   isSatellite: boolean
   hoveredPoint?: TrackPoint | null
   highlightRange?: HighlightRange | null
+  useGradientHighlight?: boolean
 }
 
 export function useMaplibreMap({
@@ -29,6 +31,7 @@ export function useMaplibreMap({
   isSatellite,
   hoveredPoint,
   highlightRange,
+  useGradientHighlight = false,
 }: UseMaplibreMapOptions) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const maplibreMapRef = useRef<any>(null)
@@ -44,7 +47,6 @@ export function useMaplibreMap({
   const initialIs3DRef = useRef(is3D)
   const prevIs3DRef = useRef(is3D)
   const initialSatelliteRef = useRef(isSatellite)
-  const prevHighlightRangeRef = useRef<HighlightRange | null>(null)
 
   // Initialize MapLibre map (supports both 2D and 3D with 360° rotation)
   useEffect(() => {
@@ -352,16 +354,18 @@ export function useMaplibreMap({
     }
   }, [hoveredPoint, maplibreReady])
 
-  // Segment highlight
+  // Segment highlight (keeps full route viewport without zooming in)
   useEffect(() => {
     const map = maplibreMapRef.current
-    if (!map || !maplibreReady) {
-      prevHighlightRangeRef.current = highlightRange ?? null
-      return
-    }
+    if (!map || !maplibreReady) return
 
     if (map.getLayer("segment-highlight")) {
       map.removeLayer("segment-highlight")
+    }
+    if (map.getLayer("segment-highlight-casing")) {
+      map.removeLayer("segment-highlight-casing")
+    }
+    if (map.getSource("segment-highlight")) {
       map.removeSource("segment-highlight")
     }
 
@@ -370,9 +374,16 @@ export function useMaplibreMap({
         highlightRange.startIndex,
         highlightRange.endIndex + 1
       )
-      if (segPoints.length < 2) {
-        prevHighlightRangeRef.current = highlightRange
-        return
+      if (segPoints.length < 2) return
+
+      // For Pro users, color the highlighted segment line by its gradient zone
+      let highlightColor = "#3B82F6"
+      if (useGradientHighlight) {
+        const startPt = segPoints[0]
+        const endPt = segPoints[segPoints.length - 1]
+        const dist = endPt.distance - startPt.distance
+        const avgGrad = dist > 0 ? ((endPt.ele - startPt.ele) / dist) * 100 : 0
+        highlightColor = getGradientHexColor(avgGrad)
       }
 
       map.addSource("segment-highlight", {
@@ -388,49 +399,30 @@ export function useMaplibreMap({
       })
 
       map.addLayer({
+        id: "segment-highlight-casing",
+        type: "line",
+        source: "segment-highlight",
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": "#FFFFFF",
+          "line-width": 11,
+          "line-opacity": 0.9,
+        },
+      })
+
+      map.addLayer({
         id: "segment-highlight",
         type: "line",
         source: "segment-highlight",
         layout: { "line-join": "round", "line-cap": "round" },
         paint: {
-          "line-color": "#3B82F6",
-          "line-width": 8,
-          "line-opacity": 0.9,
+          "line-color": highlightColor,
+          "line-width": 7.5,
+          "line-opacity": 0.95,
         },
       })
-
-      const lons = segPoints.map((p) => p.lon)
-      const lats = segPoints.map((p) => p.lat)
-      map.fitBounds(
-        [
-          [Math.min(...lons), Math.min(...lats)],
-          [Math.max(...lons), Math.max(...lats)],
-        ],
-        {
-          padding: 50,
-          pitch: is3D ? 60 : 0,
-          bearing: map.getBearing(),
-          duration: 1000,
-        }
-      )
-    } else if (prevHighlightRangeRef.current) {
-      // Zoom back out to full route when segment selection is cleared
-      map.fitBounds(
-        [
-          [bounds[0][1], bounds[0][0]],
-          [bounds[1][1], bounds[1][0]],
-        ],
-        {
-          padding: 50,
-          pitch: is3D ? 60 : 0,
-          bearing: map.getBearing(),
-          duration: 1000,
-        }
-      )
     }
-
-    prevHighlightRangeRef.current = highlightRange ?? null
-  }, [highlightRange, maplibreReady, is3D, bounds])
+  }, [highlightRange, maplibreReady, useGradientHighlight])
 
   const resize = useCallback(() => {
     if (maplibreMapRef.current) {

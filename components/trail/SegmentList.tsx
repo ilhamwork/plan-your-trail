@@ -1,20 +1,35 @@
 "use client"
 
-import { memo, useState } from "react"
+import { memo, useMemo, useState } from "react"
 import Link from "next/link"
-import type { Segment, SegmentType, WaypointSegment, HighlightRange } from "@/lib/types"
-import { ChevronRight, ChevronDown, Info, MapPin, LogIn } from "lucide-react"
+import type {
+  Segment,
+  SegmentType,
+  WaypointSegment,
+  HighlightRange,
+  TrackPoint,
+} from "@/lib/types"
+import {
+  ChevronRight,
+  ChevronDown,
+  Info,
+  MapPin,
+  LogIn,
+  Lock,
+} from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { formatKmLabel } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/context"
 import { useEntitlements } from "@/lib/entitlements"
 import { SEGMENT_PILL_CLASSES } from "@/lib/terrain-colors"
+import { generateSegmentProTip, type SegmentProTip } from "@/lib/segment-tips"
 
 export type SegmentTabType = "waypoints" | "gradient"
 
 interface SegmentListProps {
   segments: Segment[]
   waypointSegments: WaypointSegment[]
+  trackPoints?: TrackPoint[]
   highlightRange?: HighlightRange | null
   activeTab?: SegmentTabType
   onSegmentClick?: (segment: Segment) => void
@@ -25,14 +40,16 @@ interface SegmentListProps {
 export const SegmentList = memo(function SegmentList({
   segments,
   waypointSegments,
+  trackPoints = [],
   highlightRange,
   activeTab,
   onSegmentClick,
   onWaypointSegmentClick,
   onTabChange,
 }: SegmentListProps) {
-  const { t } = useI18n()
-  const { user } = useEntitlements()
+  const { t, locale } = useI18n()
+  const { user, can } = useEntitlements()
+  const hasProTips = can("segment_pro_tips")
   const hasWaypoints = waypointSegments.length > 0
   const [selectedTab, setTab] = useState<SegmentTabType | null>(null)
   const rawTab = activeTab ?? selectedTab
@@ -88,6 +105,22 @@ export const SegmentList = memo(function SegmentList({
     highlightRange !== undefined
       ? (activeMatchedSegment?.id ?? null)
       : localExpandedId
+
+  const tipLocale = locale === "en" ? "en" : "id"
+
+  const waypointTips = useMemo(() => {
+    if (trackPoints.length === 0 || waypointSegments.length === 0) return []
+    return waypointSegments.map((seg, idx) =>
+      generateSegmentProTip(seg, trackPoints, waypointSegments, idx, tipLocale)
+    )
+  }, [waypointSegments, trackPoints, tipLocale])
+
+  const gradientTips = useMemo(() => {
+    if (trackPoints.length === 0 || segments.length === 0) return []
+    return segments.map((seg, idx) =>
+      generateSegmentProTip(seg, trackPoints, segments, idx, tipLocale)
+    )
+  }, [segments, trackPoints, tipLocale])
 
   return (
     <section aria-label={t("segments.title")} className="py-1">
@@ -173,11 +206,15 @@ export const SegmentList = memo(function SegmentList({
       <div className="mt-3 divide-y divide-[#E5E7EB]">
         {tab === "waypoints" ? (
           hasWaypoints ? (
-            waypointSegments.map((seg) => (
+            waypointSegments.map((seg, idx) => (
               <WaypointSegmentRow
                 key={seg.id}
                 segment={seg}
                 expanded={expandedId === seg.id}
+                tip={waypointTips[idx]}
+                canViewTip={hasProTips || idx === 0}
+                isPreview={!hasProTips && idx === 0}
+                isAuthenticated={!!user}
                 onToggle={() =>
                   setLocalExpandedId(expandedId === seg.id ? null : seg.id)
                 }
@@ -222,11 +259,15 @@ export const SegmentList = memo(function SegmentList({
             </div>
           )
         ) : (
-          segments.map((seg) => (
+          segments.map((seg, idx) => (
             <GradientSegmentRow
               key={seg.id}
               segment={seg}
               expanded={expandedId === seg.id}
+              tip={gradientTips[idx]}
+              canViewTip={hasProTips || idx === 0}
+              isPreview={!hasProTips && idx === 0}
+              isAuthenticated={!!user}
               onToggle={() =>
                 setLocalExpandedId(expandedId === seg.id ? null : seg.id)
               }
@@ -257,14 +298,108 @@ function getLocalizedSegmentLabel(
   }
 }
 
+function SegmentProTipBox({
+  tip,
+  canViewTip,
+  isPreview,
+  isAuthenticated,
+}: {
+  tip?: SegmentProTip
+  canViewTip: boolean
+  isPreview: boolean
+  isAuthenticated: boolean
+}) {
+  const { t } = useI18n()
+
+  if (!tip) return null
+
+  if (!canViewTip) {
+    return (
+      <div className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/8 px-3.5 py-3 text-[#FAF6F1]">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <Lock
+            className="mt-0.5 h-4 w-4 shrink-0 text-amber-300"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-[#FAF6F1]">
+              {t("segments.proTipLockedTitle")}
+            </p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[#FAF6F1]/80">
+              {t("segments.proTipLockedDesc")}
+            </p>
+          </div>
+        </div>
+        <Link
+          href={isAuthenticated ? "/pricing" : "/register?returnTo=/pricing"}
+          className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-[#1B4332] transition hover:bg-amber-200"
+        >
+          <span>{t("segments.proTipLockedCta")}</span>
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-4 mb-4 rounded-xl border border-white/15 bg-white/10 p-3.5 text-[#FAF6F1]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold tracking-wide text-amber-200 uppercase">
+            {t("segments.proTipBadge")}
+          </span>
+          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold text-[#FAF6F1]">
+            {tip.tagLabel}
+          </span>
+          {isPreview && (
+            <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+              {t("segments.proTipPreviewBadge")}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 text-[10px] font-medium text-[#FAF6F1]/75 tabular-nums">
+          <span>
+            {t("segments.proTipPeakGrade")}:{" "}
+            {tip.maxGradient > 0 ? `+${tip.maxGradient}%` : `${tip.minGradient}%`}
+          </span>
+          <span>·</span>
+          <span>
+            {t("segments.proTipMaxEle")}: {tip.maxElevation} m
+          </span>
+        </div>
+      </div>
+
+      <p className="mt-2 text-xs font-bold leading-snug text-white">
+        {tip.headline}
+      </p>
+      <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-[#FAF6F1]/90">
+        {tip.bullets.map((b, i) => (
+          <li key={i} className="flex items-start gap-1.5">
+            <span aria-hidden="true" className="mt-1 h-1 w-1 shrink-0 rounded-full bg-amber-300" />
+            <span>{b}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function WaypointSegmentRow({
   segment,
   expanded,
+  tip,
+  canViewTip,
+  isPreview,
+  isAuthenticated,
   onToggle,
   onClick,
 }: {
   segment: WaypointSegment
   expanded: boolean
+  tip?: SegmentProTip
+  canViewTip: boolean
+  isPreview: boolean
+  isAuthenticated: boolean
   onToggle: () => void
   onClick: () => void
 }) {
@@ -352,6 +487,13 @@ function WaypointSegmentRow({
                 value={`${segment.avgGradient}%`}
               />
             </div>
+
+            <SegmentProTipBox
+              tip={tip}
+              canViewTip={canViewTip}
+              isPreview={isPreview}
+              isAuthenticated={isAuthenticated}
+            />
           </motion.div>
         )}
       </AnimatePresence>
@@ -362,11 +504,19 @@ function WaypointSegmentRow({
 function GradientSegmentRow({
   segment,
   expanded,
+  tip,
+  canViewTip,
+  isPreview,
+  isAuthenticated,
   onToggle,
   onClick,
 }: {
   segment: Segment
   expanded: boolean
+  tip?: SegmentProTip
+  canViewTip: boolean
+  isPreview: boolean
+  isAuthenticated: boolean
   onToggle: () => void
   onClick: () => void
 }) {
@@ -456,6 +606,13 @@ function GradientSegmentRow({
                 value={`${segment.avgGradient}%`}
               />
             </div>
+
+            <SegmentProTipBox
+              tip={tip}
+              canViewTip={canViewTip}
+              isPreview={isPreview}
+              isAuthenticated={isAuthenticated}
+            />
           </motion.div>
         )}
       </AnimatePresence>

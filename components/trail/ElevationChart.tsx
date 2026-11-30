@@ -1,17 +1,17 @@
 "use client"
 
-import { memo, useCallback, useMemo, useRef } from "react"
+import { memo, useCallback, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import {
   AreaChart,
   Area,
   XAxis,
   YAxis,
+  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   ReferenceDot,
   ReferenceArea,
-  ReferenceLine,
 } from "recharts"
 import type {
   TrackPoint,
@@ -19,9 +19,14 @@ import type {
   RouteStats,
   HighlightRange,
 } from "@/lib/types"
-import { Lock, ChevronLeft, ChevronRight } from "lucide-react"
+import { Lock, ChevronLeft, ChevronRight, Palette } from "lucide-react"
 import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
+import {
+  GRADIENT_CHART_COLORS,
+  computeSmoothedGradientStops,
+  getGradientHexColor,
+} from "@/lib/terrain-colors"
 
 interface ElevationChartProps {
   trackPoints: TrackPoint[]
@@ -58,10 +63,16 @@ export const ElevationChart = memo(function ElevationChart({
   showSubHeader = true,
 }: ElevationChartProps) {
   const lastHoveredIdxRef = useRef<number | string | null>(null)
-  const { can } = useEntitlements()
+  const { can, user } = useEntitlements()
   const { t, locale } = useI18n()
   const canShowGpxWaypoints = can("waypoint_gpx_chart")
+  const canShowUserWaypoints = can("waypoint_user_chart")
+  const canGradientChart = can("elevation_gradient_chart")
   const numLocale = locale === "id" ? "id-ID" : "en-US"
+
+  // Default to classic single-color chart; Pro users can toggle gradient mode on/off
+  const [gradientModeEnabled, setGradientModeEnabled] = useState(false)
+  const isGradientActive = canGradientChart && gradientModeEnabled
 
   // Downsample points for chart performance and stabilize reference
   const chartData = useMemo(() => {
@@ -75,6 +86,12 @@ export const ElevationChart = memo(function ElevationChart({
         original: point,
       }))
   }, [trackPoints])
+
+  // Smoothed gradient color stops with sharp band transitions (only computed when active)
+  const gradientStops = useMemo(() => {
+    if (!isGradientActive) return []
+    return computeSmoothedGradientStops(trackPoints, 160, 180)
+  }, [trackPoints, isGradientActive])
 
   // Derive fallback route summary if stats prop is not explicitly provided
   const computedSummary = useMemo(() => {
@@ -98,6 +115,21 @@ export const ElevationChart = memo(function ElevationChart({
       elevationGainM: Math.round(gain),
     }
   }, [stats, trackPoints])
+
+  // Compute padded Y-axis domain so peaks & waypoint labels above the curve have breathing room
+  const yDomain = useMemo<[number, number] | ["dataMin", "dataMax"]>(() => {
+    if (chartData.length === 0) return ["dataMin", "dataMax"]
+    let minE = Infinity
+    let maxE = -Infinity
+    for (const d of chartData) {
+      if (d.elevation < minE) minE = d.elevation
+      if (d.elevation > maxE) maxE = d.elevation
+    }
+    const span = Math.max(50, maxE - minE)
+    const lower = Math.max(0, Math.floor((minE - span * 0.08) / 50) * 50)
+    const upper = Math.ceil((maxE + span * 0.22) / 50) * 50
+    return [lower, upper]
+  }, [chartData])
 
   // Derive highlighted segment metrics when a segment is selected
   const highlightedSegmentMetrics = useMemo(() => {
@@ -153,6 +185,48 @@ export const ElevationChart = memo(function ElevationChart({
     [chartData]
   )
 
+  // Filter visible waypoints & mark which labels have enough horizontal spacing to render cleanly
+  const visibleWaypoints = useMemo(() => {
+    const totalKm = computedSummary.totalDistanceKm || 1
+    const minLabelGapKm = totalKm * 0.12 // prevent overlapping labels on dense routes
+    const allowed = waypoints
+      .filter((wp) =>
+        wp.isFromGpx === false ? canShowUserWaypoints : canShowGpxWaypoints
+      )
+      .sort((a, b) => a.distance - b.distance)
+
+    const result: {
+      wp: Waypoint
+      x: number
+      y: number | undefined
+      isCustom: boolean
+      showLabel: boolean
+    }[] = []
+    let lastLabelKm = -Infinity
+    for (const wp of allowed) {
+      const km = wp.distance / 1000
+      const isCustom = wp.isFromGpx === false
+      const showLabel = isCustom || km - lastLabelKm >= minLabelGapKm
+      if (showLabel) {
+        lastLabelKm = km
+      }
+      result.push({
+        wp,
+        x: km,
+        y: getElevationAtDistance(km),
+        isCustom,
+        showLabel,
+      })
+    }
+    return result
+  }, [
+    waypoints,
+    canShowGpxWaypoints,
+    canShowUserWaypoints,
+    computedSummary.totalDistanceKm,
+    getElevationAtDistance,
+  ])
+
   // Determine values displayed in the two primary telemetry columns
   const distanceLabel = hoveredPoint
     ? t("routeChart.distAtPoint")
@@ -177,6 +251,20 @@ export const ElevationChart = memo(function ElevationChart({
     : highlightedSegmentMetrics
       ? `+${highlightedSegmentMetrics.elevationGainM.toLocaleString(numLocale)} m`
       : `+${computedSummary.elevationGainM.toLocaleString(numLocale)} m`
+
+  // Active dot color matches hovered point's slope color when gradient mode is active
+  const activeDotFill =
+    isGradientActive && hoveredPoint
+      ? getGradientHexColor(hoveredPoint.gradient)
+      : "#1B4332"
+
+  const legendItems = [
+    { color: GRADIENT_CHART_COLORS.descent, label: t("routeChart.legendDescent") },
+    { color: GRADIENT_CHART_COLORS.downhill, label: t("routeChart.legendDownhill") },
+    { color: GRADIENT_CHART_COLORS.flat, label: t("routeChart.legendFlat") },
+    { color: GRADIENT_CHART_COLORS.uphill, label: t("routeChart.legendUphill") },
+    { color: GRADIENT_CHART_COLORS.climb, label: t("routeChart.legendClimb") },
+  ]
 
   return (
     <div className={className}>
@@ -204,7 +292,7 @@ export const ElevationChart = memo(function ElevationChart({
                 {distanceValue}
               </p>
             </div>
-            
+
             {showSubHeader && (
               <div className="mt-3 flex items-center justify-center">
                 <div className="inline-flex items-center gap-1 rounded-full border border-[#D1D5DB] bg-white p-0.5 shadow-2xs">
@@ -252,14 +340,14 @@ export const ElevationChart = memo(function ElevationChart({
         </div>
       )}
 
-      <div className="touch-none">
-        <ResponsiveContainer width="100%" height={140}>
+      <div className="mt-1 touch-none">
+        <ResponsiveContainer width="100%" height={180}>
           <AreaChart
             data={chartData}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
             onTouchMove={handleMouseMove}
-            margin={{ top: 14, right: 12, left: -16, bottom: 2 }}
+            margin={{ top: 20, right: 14, left: -8, bottom: 2 }}
           >
             <defs>
               <linearGradient
@@ -269,44 +357,106 @@ export const ElevationChart = memo(function ElevationChart({
                 x2="0"
                 y2="1"
               >
-                <stop offset="15%" stopColor="#1B4332" stopOpacity={0.28} />
-                <stop offset="95%" stopColor="#1B4332" stopOpacity={0.03} />
+                <stop offset="10%" stopColor="#1B4332" stopOpacity={0.26} />
+                <stop offset="95%" stopColor="#1B4332" stopOpacity={0.02} />
               </linearGradient>
+
+              {isGradientActive && gradientStops.length > 0 && (
+                <>
+                  <linearGradient
+                    id="elevationStrokeByGrade"
+                    x1="0"
+                    y1="0"
+                    x2="1"
+                    y2="0"
+                  >
+                    {gradientStops.map((s, idx) => (
+                      <stop
+                        key={`st-${idx}`}
+                        offset={`${s.offsetPct}%`}
+                        stopColor={s.color}
+                        stopOpacity={1}
+                      />
+                    ))}
+                  </linearGradient>
+                  <linearGradient
+                    id="elevationFillByGrade"
+                    x1="0"
+                    y1="0"
+                    x2="1"
+                    y2="0"
+                  >
+                    {gradientStops.map((s, idx) => (
+                      <stop
+                        key={`fl-${idx}`}
+                        offset={`${s.offsetPct}%`}
+                        stopColor={s.color}
+                        stopOpacity={1}
+                      />
+                    ))}
+                  </linearGradient>
+                </>
+              )}
             </defs>
+
+            <CartesianGrid
+              vertical={false}
+              stroke="#E5E7EB"
+              strokeOpacity={0.75}
+            />
 
             <XAxis
               dataKey="distance"
-              tick={{ fontSize: 11, fill: "#4B5563", fontWeight: 500 }}
-              tickFormatter={(v: number) => `${v.toFixed(1)} km`}
+              tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
+              tickFormatter={(v: number) =>
+                `${v >= 20 ? Math.round(v) : v.toFixed(1)} km`
+              }
               axisLine={{ stroke: "#E5E7EB" }}
               tickLine={false}
               type="number"
               domain={["dataMin", "dataMax"]}
-              minTickGap={28}
+              minTickGap={34}
             />
 
             <YAxis
-              tick={{ fontSize: 10, fill: "#4B5563" }}
-              tickFormatter={(v: number) => `${v}m`}
+              tick={{ fontSize: 10, fill: "#6B7280", fontWeight: 500 }}
+              tickFormatter={(v: number) => v.toLocaleString(numLocale)}
               tickLine={false}
               axisLine={false}
-              domain={["dataMin", "dataMax"]}
-              width={48}
+              domain={yDomain}
+              tickCount={5}
+              width={44}
             />
 
             <Tooltip
+              cursor={{
+                stroke: "#6B7280",
+                strokeWidth: 1.25,
+                strokeOpacity: 0.7,
+              }}
               content={({ active, payload }) => {
                 if (!active || !payload?.[0]) return null
                 const data = payload[0].payload
+                const gradeStr = `${data.gradient > 0 ? "+" : ""}${Math.round(data.gradient)}%`
                 return (
-                  <div className="pointer-events-none rounded-lg bg-[#2D3436] px-3 py-2 text-xs text-white shadow-lg tabular-nums">
-                    <p className="font-semibold">{t("elevation.chartTooltipDist")}: {data.distance.toFixed(2)} km</p>
-                    <p>{t("elevation.chartTooltipElev")}: {data.elevation} m</p>
-                    <p>{t("elevation.chartTooltipGrade")}: {data.gradient > 0 ? "+" : ""}{data.gradient.toFixed(1)}%</p>
+                  <div className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-[#111827] px-3 py-1.5 text-xs font-bold text-white shadow-md tabular-nums">
+                    <span>km {data.distance.toFixed(1)}</span>
+                    <span className="text-white/40">·</span>
+                    <span>{data.elevation.toLocaleString(numLocale)} m</span>
+                    <span className="text-white/40">·</span>
+                    <span
+                      style={{
+                        color: isGradientActive
+                          ? getGradientHexColor(data.gradient)
+                          : "#86EFAC",
+                      }}
+                    >
+                      {gradeStr}
+                    </span>
                   </div>
                 )
               }}
-              animationDuration={80}
+              animationDuration={60}
             />
 
             {highlightedSegmentMetrics && (
@@ -314,57 +464,135 @@ export const ElevationChart = memo(function ElevationChart({
                 x1={highlightedSegmentMetrics.startKm}
                 x2={highlightedSegmentMetrics.endKm}
                 fill="#E76F51"
-                fillOpacity={0.22}
+                fillOpacity={0.18}
                 stroke="#E76F51"
-                strokeOpacity={0.5}
+                strokeOpacity={0.45}
               />
             )}
 
             <Area
               type="monotone"
               dataKey="elevation"
-              stroke="#1B4332"
-              strokeWidth={2.5}
-              fill="url(#elevationGradient)"
+              stroke={
+                isGradientActive && gradientStops.length > 0
+                  ? "url(#elevationStrokeByGrade)"
+                  : "#1B4332"
+              }
+              strokeWidth={2.25}
+              fill={
+                isGradientActive && gradientStops.length > 0
+                  ? "url(#elevationFillByGrade)"
+                  : "url(#elevationGradient)"
+              }
+              fillOpacity={1}
+              activeDot={{
+                r: 5,
+                fill: activeDotFill,
+                stroke: "#FFFFFF",
+                strokeWidth: 2,
+              }}
               animationDuration={800}
               isAnimationActive={false}
             />
 
-            {canShowGpxWaypoints &&
-              waypoints.map((wp, i) => {
-                const x = wp.distance / 1000
-
-                return (
-                  <ReferenceLine
-                    key={`line-${wp.id || i}`}
-                    x={x}
-                    stroke="#E76F51"
-                    strokeOpacity={0.45}
-                    strokeDasharray="3 3"
-                  />
-                )
-              })}
-
-            {canShowGpxWaypoints &&
-              waypoints.map((wp, i) => {
-                const x = wp.distance / 1000
-                const y = getElevationAtDistance(x)
-
-                return (
-                  <ReferenceDot
-                    key={wp.id || i}
-                    x={x}
-                    y={y}
-                    r={5}
-                    fill="#E76F51"
-                    stroke="#FFFFFF"
-                    strokeWidth={2}
-                  />
-                )
-              })}
+            {/* Clean circular waypoint nodes directly on the elevation curve */}
+            {visibleWaypoints.map(({ wp, x, y, isCustom, showLabel }, i) => {
+              const labelText =
+                wp.name.length > 18 ? `${wp.name.slice(0, 17)}…` : wp.name
+              return (
+                <ReferenceDot
+                  key={wp.id || `wp-${i}`}
+                  x={x}
+                  y={y}
+                  r={showLabel ? 4.5 : 3}
+                  fill={isCustom ? "#1B4332" : "#2D3436"}
+                  stroke="#FFFFFF"
+                  strokeWidth={1.75}
+                  label={
+                    showLabel
+                      ? {
+                          value: labelText.toUpperCase(),
+                          position: "top",
+                          fill: isCustom ? "#1B4332" : "#1F2937",
+                          fontSize: 9.5,
+                          fontWeight: 700,
+                          offset: 8,
+                        }
+                      : undefined
+                  }
+                />
+              )
+            })}
           </AreaChart>
         </ResponsiveContainer>
       </div>
+
+      {/* Bottom Controls Bar: Gradient Toggle (Pro) + UTMB-style Dash Legend + Hover Hint */}
+      {trackPoints.length > 1 && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#E5E7EB]/70 pt-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {canGradientChart ? (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={gradientModeEnabled}
+                aria-label={t("routeChart.gradientModeAria")}
+                onClick={() => setGradientModeEnabled((v) => !v)}
+                className={`inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[#1B4332] ${
+                  gradientModeEnabled
+                    ? "border-[#1B4332] bg-[#1B4332]/8 text-[#1B4332]"
+                    : "border-[#D1D5DB] bg-white text-[#4B5563] hover:border-[#9CA3AF] hover:text-[#111827]"
+                }`}
+              >
+                <Palette className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>{t("routeChart.gradientModeLabel")}</span>
+                <span
+                  aria-hidden="true"
+                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                    gradientModeEnabled ? "bg-[#1B4332]" : "bg-[#D1D5DB]"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                      gradientModeEnabled ? "translate-x-3.5" : "translate-x-0.5"
+                    }`}
+                  />
+                </span>
+              </button>
+            ) : (
+              <Link
+                href={user ? "/pricing" : "/register?returnTo=/pricing"}
+                className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
+              >
+                <Lock className="h-3 w-3 text-amber-700" aria-hidden="true" />
+                <span>{t("routeChart.gradientModeLocked")}</span>
+              </Link>
+            )}
+
+            {isGradientActive && (
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-medium text-[#4B5563]">
+                {legendItems.map((item) => (
+                  <span
+                    key={item.label}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <span
+                      className="h-1 w-3.5 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                      aria-hidden="true"
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <p className="hidden text-[11px] text-[#6B7280] sm:block">
+            {t("routeChart.hoverHint")}
+          </p>
+        </div>
+      )}
     </div>
   )
 })

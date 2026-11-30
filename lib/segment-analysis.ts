@@ -1,12 +1,9 @@
 import type { TrackPoint, Segment, SegmentType, Waypoint, WaypointSegment } from "./types";
+import { classifyChartGradient } from "./terrain-colors";
 
-// ─── Gradient → Segment type ───────────────────────────────────────
+// ─── Gradient → Segment type (unified 5-zone thresholds: -15 / -5 / +5 / +15) ─
 function getSegmentType(gradient: number): SegmentType {
-  if (gradient > 8) return "climb";
-  if (gradient > 3) return "uphill";
-  if (gradient < -8) return "descent";
-  if (gradient < -3) return "downhill";
-  return "flat";
+  return classifyChartGradient(gradient);
 }
 
 // ─── Segment type labels ───────────────────────────────────────────
