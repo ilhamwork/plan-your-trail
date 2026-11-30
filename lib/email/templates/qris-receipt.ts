@@ -83,7 +83,7 @@ export function getQrisReceiptEmailTemplate({
     </table>
 
     <p style="font-size: 14px; line-height: 22px; color: #374151; margin-bottom: 24px;">
-      Sekarang kamu bisa menggunakan seluruh fitur Pro: estimasi cutoff per pos, prakiraan cuaca per jam, catatan nutrisi &amp; perlengkapan, ekspor Race Brief PDF, tautan publik rute, komparasi rute, upload GPX hingga 20 MB, serta rute dan waypoint tanpa batas.
+      Sekarang kamu bisa menggunakan seluruh fitur Pro: estimasi cutoff per pos, prakiraan cuaca per jam, ekspor Race Brief PDF, tautan publik rute, upload GPX hingga 20 MB, serta rute dan waypoint tanpa batas.
     </p>
 
     <div style="text-align: center; margin: 28px 0;">

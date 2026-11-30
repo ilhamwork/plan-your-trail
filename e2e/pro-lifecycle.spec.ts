@@ -19,13 +19,6 @@ test.describe("P8-T3: Pro Launch, Pricing QRIS & Public Share Flows", () => {
     await expect(page.getByText(/20 MB/i)).toBeVisible()
   })
 
-  test("unauthenticated access to /routes/compare redirects to login", async ({
-    page,
-  }) => {
-    await page.goto("/routes/compare")
-    await expect(page).toHaveURL(/.*\/login.*/)
-  })
-
   test("unauthenticated access to /account/subscription redirects to login", async ({
     page,
   }) => {
