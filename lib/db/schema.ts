@@ -213,6 +213,61 @@ export const auditLog = pgTable("audit_log", {
     .defaultNow(),
 })
 
+export const routeShare = pgTable("route_share", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  routeId: uuid("route_id")
+    .notNull()
+    .references(() => savedRoute.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+// ============================================================================
+// Subscription & QRIS Payment Tables (Tahap 3 / P5-T1)
+// ============================================================================
+
+export const subscription = pgTable("subscription", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  orderId: text("order_id").notNull().unique(),
+  status: text("status").notNull().default("pending"), // 'active' | 'pending' | 'expired'
+  periodStart: timestamp("period_start", { withTimezone: true }),
+  periodEnd: timestamp("period_end", { withTimezone: true }),
+  amount: integer("amount").notNull(),
+  paymentType: text("payment_type").notNull().default("qris"),
+  reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+export const paymentTransaction = pgTable("payment_transaction", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orderId: text("order_id").notNull(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  transactionId: text("transaction_id").unique(),
+  grossAmount: integer("gross_amount").notNull(),
+  transactionStatus: text("transaction_status").notNull(),
+  qrCodeUrl: text("qr_code_url"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  rawPayload: jsonb("raw_payload"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
 // Type exports
 export type User = typeof user.$inferSelect
 export type NewUser = typeof user.$inferInsert
@@ -248,3 +303,12 @@ export type NewInvoice = typeof invoices.$inferInsert
 
 export type AuditLog = typeof auditLog.$inferSelect
 export type NewAuditLog = typeof auditLog.$inferInsert
+
+export type RouteShare = typeof routeShare.$inferSelect
+export type NewRouteShare = typeof routeShare.$inferInsert
+
+export type Subscription = typeof subscription.$inferSelect
+export type NewSubscription = typeof subscription.$inferInsert
+
+export type PaymentTransaction = typeof paymentTransaction.$inferSelect
+export type NewPaymentTransaction = typeof paymentTransaction.$inferInsert

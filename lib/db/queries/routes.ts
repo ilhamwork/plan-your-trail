@@ -1,5 +1,6 @@
-import { and, desc, eq, count } from "drizzle-orm"
+import { and, desc, eq, count, inArray } from "drizzle-orm"
 import { db } from "../client"
+import { TIER_LIMITS } from "../../entitlements/config"
 import {
   savedRoute,
   route,
@@ -119,4 +120,49 @@ export async function deleteRoute(
     .returning({ id: route.id })
 
   return result.length > 0
+}
+
+/**
+ * Owner-scoped lifecycle helper on Pro -> Free downgrade (P8-T2).
+ * Keeps the most recent Free-tier routes (3) visible and marks older ones hidden
+ * without deleting rows or MinIO GPX objects.
+ */
+export async function syncDowngradeRetention(
+  userId: string
+): Promise<{ hiddenCount: number }> {
+  const maxFreeRoutes = TIER_LIMITS.free.maxSavedRoutes
+  const activeRoutes = await db
+    .select({ id: route.id })
+    .from(route)
+    .where(and(eq(route.userId, userId), eq(route.hidden, false)))
+    .orderBy(desc(route.createdAt))
+
+  if (activeRoutes.length <= maxFreeRoutes) {
+    return { hiddenCount: 0 }
+  }
+
+  const idsToHide = activeRoutes.slice(maxFreeRoutes).map((r) => r.id)
+  const updated = await db
+    .update(route)
+    .set({ hidden: true })
+    .where(and(eq(route.userId, userId), inArray(route.id, idsToHide)))
+    .returning({ id: route.id })
+
+  return { hiddenCount: updated.length }
+}
+
+/**
+ * Owner-scoped lifecycle helper on Free -> Pro upgrade/renewal (P8-T2).
+ * Automatically restores all previously archived (hidden) routes for this user.
+ */
+export async function restoreHiddenRoutes(
+  userId: string
+): Promise<{ restoredCount: number }> {
+  const updated = await db
+    .update(route)
+    .set({ hidden: false })
+    .where(and(eq(route.userId, userId), eq(route.hidden, true)))
+    .returning({ id: route.id })
+
+  return { restoredCount: updated.length }
 }

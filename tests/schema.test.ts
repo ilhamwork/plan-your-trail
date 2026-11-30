@@ -19,6 +19,9 @@ describe("lib/db/schema & migrations", () => {
     expect(schema.weatherCache).toBeDefined()
     expect(schema.rateLimit).toBeDefined()
     expect(schema.dailyAnalytics).toBeDefined()
+    expect(schema.routeShare).toBeDefined()
+    expect(schema.subscription).toBeDefined()
+    expect(schema.paymentTransaction).toBeDefined()
   })
 
   it("committed migrations enable RLS on every table without policies and add user_name", () => {
@@ -82,5 +85,33 @@ describe("lib/db/schema & migrations", () => {
 
     expect(thirdMigration).toMatch(/ALTER TABLE "saved_route"\s+ADD COLUMN "user_name" text;/i)
     expect(thirdMigration).toMatch(/ALTER TABLE "route_analysis"\s+ADD COLUMN "user_name" text;/i)
+
+    // Check migration 0005 (route_share)
+    const shareMigration = fs.readFileSync(
+      path.join(drizzleDir, "0005_add_route_share.sql"),
+      "utf8"
+    )
+    expect(shareMigration).toMatch(/CREATE TABLE IF NOT EXISTS "route_share"/i)
+    expect(shareMigration).toMatch(
+      /ALTER TABLE "route_share"\s+ENABLE ROW LEVEL SECURITY;/i
+    )
+    expect(shareMigration.toLowerCase()).not.toContain("create policy")
+
+    // Check migration 0006 (subscription & payment_transaction)
+    const subMigration = fs.readFileSync(
+      path.join(drizzleDir, "0006_add_subscription_and_payment.sql"),
+      "utf8"
+    )
+    expect(subMigration).toMatch(/CREATE TABLE IF NOT EXISTS "subscription"/i)
+    expect(subMigration).toMatch(
+      /CREATE TABLE IF NOT EXISTS "payment_transaction"/i
+    )
+    expect(subMigration).toMatch(
+      /ALTER TABLE "subscription"\s+ENABLE ROW LEVEL SECURITY;/i
+    )
+    expect(subMigration).toMatch(
+      /ALTER TABLE "payment_transaction"\s+ENABLE ROW LEVEL SECURITY;/i
+    )
+    expect(subMigration.toLowerCase()).not.toContain("create policy")
   })
 })
