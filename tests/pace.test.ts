@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest"
 import {
   calculateFinishTime,
   calculateRequiredPace,
-} from "@/components/trail/PaceEstimator"
+} from "@/components/trail/FinishTimeEstimator"
 
 describe("E5-T3: Basic Pace Estimator", () => {
   it("calculates flat finish time correctly without km effort", () => {

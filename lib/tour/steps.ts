@@ -98,10 +98,10 @@ const REGISTERED_ANALYSIS_STEPS: TourStep[] = [
     placement: "top",
   },
   {
-    id: "registered-pace",
-    targetSelector: '[data-tour="pace-estimator"]',
-    titleKey: "tour.registered.analysis.pace.title",
-    descriptionKey: "tour.registered.analysis.pace.desc",
+    id: "registered-finish-time",
+    targetSelector: '[data-tour="finish-time-estimator"]',
+    titleKey: "tour.registered.analysis.finishTime.title",
+    descriptionKey: "tour.registered.analysis.finishTime.desc",
     placement: "top",
   },
   {

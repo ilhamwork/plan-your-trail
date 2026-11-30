@@ -1000,7 +1000,7 @@ const idMessages = {
         },
         locked: {
           title: "Fitur Khusus Akun Gratis",
-          desc: "Estimasi Pace, Kelola Waypoint, Prakiraan Cuaca, dan Simpan Rute terbuka setelah kamu masuk atau mendaftar akun.",
+          desc: "Estimasi Waktu Finish, Kelola Waypoint, Prakiraan Cuaca, dan Simpan Rute terbuka setelah kamu masuk atau mendaftar akun.",
         },
       },
     },
@@ -1016,7 +1016,7 @@ const idMessages = {
           title: "Kelola Waypoint Rute",
           desc: "Tambahkan, ubah, atau hapus titik checkpoint, water station, atau puncak langsung di atas rute GPX kamu.",
         },
-        pace: {
+        finishTime: {
           title: "Estimasi Waktu Finish & Zona HR",
           desc: "Pilih level pelari dan target effort untuk melihat prediksi rentang waktu finish beserta panduan zona detak jantung.",
         },

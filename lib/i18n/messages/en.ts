@@ -1002,7 +1002,7 @@ const enMessages: TranslationSchema = {
         },
         locked: {
           title: "Free Account Features",
-          desc: "Pace Estimator, Waypoint Management, Weather Forecast, and Saving Routes unlock once you log in or sign up.",
+          desc: "Finish Time Estimator, Waypoint Management, Weather Forecast, and Saving Routes unlock once you log in or sign up.",
         },
       },
     },
@@ -1018,7 +1018,7 @@ const enMessages: TranslationSchema = {
           title: "Manage Route Waypoints",
           desc: "Add, edit, or remove checkpoints, water stations, or summits directly along your GPX track.",
         },
-        pace: {
+        finishTime: {
           title: "Finish Time & HR Zone Estimator",
           desc: "Select your runner level and target effort to predict your finish time range and heart rate zone guidance.",
         },

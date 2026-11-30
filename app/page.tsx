@@ -66,9 +66,11 @@ const GradientDistribution = dynamic(
   { ssr: false }
 )
 
-const PaceEstimator = dynamic(
+const FinishTimeEstimator = dynamic(
   () =>
-    import("@/components/trail/PaceEstimator").then((mod) => mod.PaceEstimator),
+    import("@/components/trail/FinishTimeEstimator").then(
+      (mod) => mod.FinishTimeEstimator
+    ),
   { ssr: false }
 )
 
@@ -571,8 +573,8 @@ export default function Home() {
                         </div>
                       )}
 
-                      <div data-tour={user ? "pace-estimator" : undefined}>
-                        <PaceEstimator
+                      <div data-tour={user ? "finish-time-estimator" : undefined}>
+                        <FinishTimeEstimator
                           stats={gpxData.stats}
                           trackPoints={gpxData.trackPoints}
                           waypoints={sortedWaypoints}

@@ -23,10 +23,10 @@ describe("guided tour steps", () => {
     expect(regEmpty.length).toBeGreaterThanOrEqual(2)
     expect(regAnalysis.length).toBeGreaterThanOrEqual(4)
 
-    // Registered analysis includes unlocked features (waypoints, pace, weather)
+    // Registered analysis includes unlocked features (waypoints, finish-time, weather)
     const regIds = regAnalysis.map((s) => s.id)
     expect(regIds).toContain("registered-waypoints")
-    expect(regIds).toContain("registered-pace")
+    expect(regIds).toContain("registered-finish-time")
     expect(regIds).toContain("registered-weather")
 
     // Guest analysis includes locked features summary instead of individual unlocked cards

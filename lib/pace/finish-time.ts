@@ -478,7 +478,7 @@ export function estimateFinishTime(
   let rawMovingMinutes = 0
 
   if (trackPoints.length >= 2) {
-    // Split along the exact same stop nodes as CutoffEstimator so rounded leg sums match!
+    // Split along the exact same stop nodes as calculateCutoffSchedule so rounded leg sums match!
     const sortedWps = [...waypoints]
       .filter((wp) => wp.distance > 50 && wp.distance < distanceM - 100)
       .sort((a, b) => a.distance - b.distance)

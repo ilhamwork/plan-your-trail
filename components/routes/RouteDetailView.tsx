@@ -70,9 +70,11 @@ const WeatherForecast = dynamic(
   { ssr: false }
 )
 
-const PaceEstimator = dynamic(
+const FinishTimeEstimator = dynamic(
   () =>
-    import("@/components/trail/PaceEstimator").then((mod) => mod.PaceEstimator),
+    import("@/components/trail/FinishTimeEstimator").then(
+      (mod) => mod.FinishTimeEstimator
+    ),
   { ssr: false }
 )
 
@@ -570,7 +572,7 @@ export function RouteDetailView({
           {/* Right Sticky Planning Sidebar */}
           <aside className="flex flex-col gap-5 lg:sticky lg:top-20 lg:col-span-5 xl:col-span-4">
             <div className="flex flex-col gap-5 border-t border-[#D1D5DB] pt-6 lg:border-t-0 lg:pt-0">
-              <PaceEstimator
+              <FinishTimeEstimator
                 stats={gpxData.stats}
                 trackPoints={gpxData.trackPoints}
                 waypoints={sortedWaypoints}
