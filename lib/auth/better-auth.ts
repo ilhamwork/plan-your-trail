@@ -1,10 +1,11 @@
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { customSession } from "better-auth/plugins"
 import { db } from "../db"
 import * as schema from "../db/schema"
 import { env } from "../env"
 import { sendVerificationEmail, sendPasswordResetEmail } from "../email/client"
-import { upsertProfile } from "../db/queries/profiles"
+import { getProfile, upsertProfile } from "../db/queries/profiles"
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -107,4 +108,28 @@ export const auth = betterAuth({
       },
     },
   },
+  plugins: [
+    customSession(async ({ user, session }) => {
+      let plan: "free" | "pro" = "free"
+      try {
+        const userProfile = await getProfile(user.id)
+        if (
+          userProfile &&
+          (userProfile.plan === "free" || userProfile.plan === "pro")
+        ) {
+          plan = userProfile.plan
+        }
+      } catch {
+        plan = "free"
+      }
+
+      return {
+        user: {
+          ...user,
+          plan,
+        },
+        session,
+      }
+    }),
+  ],
 })
