@@ -48,6 +48,7 @@ interface MapViewProps {
   isSharing?: boolean
   topLeftSlot?: React.ReactNode
   betweenMapAndChartSlot?: React.ReactNode
+  hideGradientControls?: boolean
 }
 
 export function MapView({
@@ -72,11 +73,13 @@ export function MapView({
   onDismissSaveError,
   topLeftSlot,
   betweenMapAndChartSlot,
+  hideGradientControls = false,
 }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const { t } = useI18n()
   const { can } = useEntitlements()
-  const useGradientHighlight = can("elevation_gradient_chart")
+  const useGradientHighlight =
+    !hideGradientControls && can("elevation_gradient_chart")
 
   const [is3D, setIs3D] = useState(false)
   const [isSatellite, setIsSatellite] = useState(false)
@@ -337,6 +340,7 @@ export function MapView({
               currentSegmentLabel={currentSegmentLabel}
               onHover={handleHover}
               embedded
+              hideGradientControls={hideGradientControls}
             />
           </div>
         </div>

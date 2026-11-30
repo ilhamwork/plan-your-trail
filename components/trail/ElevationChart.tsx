@@ -45,6 +45,7 @@ interface ElevationChartProps {
   embedded?: boolean
   className?: string
   showSubHeader?: boolean
+  hideGradientControls?: boolean
 }
 
 export const ElevationChart = memo(function ElevationChart({
@@ -61,6 +62,7 @@ export const ElevationChart = memo(function ElevationChart({
   currentSegmentLabel,
   className = "",
   showSubHeader = true,
+  hideGradientControls = false,
 }: ElevationChartProps) {
   const lastHoveredIdxRef = useRef<number | string | null>(null)
   const { can, user } = useEntitlements()
@@ -72,7 +74,8 @@ export const ElevationChart = memo(function ElevationChart({
 
   // Default to classic single-color chart; Pro users can toggle gradient mode on/off
   const [gradientModeEnabled, setGradientModeEnabled] = useState(false)
-  const isGradientActive = canGradientChart && gradientModeEnabled
+  const isGradientActive =
+    !hideGradientControls && canGradientChart && gradientModeEnabled
 
   // Downsample points for chart performance and stabilize reference
   const chartData = useMemo(() => {
@@ -529,64 +532,70 @@ export const ElevationChart = memo(function ElevationChart({
 
       {/* Bottom Controls Bar: Gradient Toggle (Pro) + UTMB-style Dash Legend + Hover Hint */}
       {trackPoints.length > 1 && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#E5E7EB]/70 pt-2">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            {canGradientChart ? (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={gradientModeEnabled}
-                aria-label={t("routeChart.gradientModeAria")}
-                onClick={() => setGradientModeEnabled((v) => !v)}
-                className={`inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[#1B4332] ${
-                  gradientModeEnabled
-                    ? "border-[#1B4332] bg-[#1B4332]/8 text-[#1B4332]"
-                    : "border-[#D1D5DB] bg-white text-[#4B5563] hover:border-[#9CA3AF] hover:text-[#111827]"
-                }`}
-              >
-                <Palette className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>{t("routeChart.gradientModeLabel")}</span>
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                    gradientModeEnabled ? "bg-[#1B4332]" : "bg-[#D1D5DB]"
+        <div
+          className={`mt-2 flex flex-wrap items-center gap-2.5 border-t border-[#E5E7EB]/70 pt-2 ${
+            hideGradientControls ? "justify-end" : "justify-between"
+          }`}
+        >
+          {!hideGradientControls && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              {canGradientChart ? (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={gradientModeEnabled}
+                  aria-label={t("routeChart.gradientModeAria")}
+                  onClick={() => setGradientModeEnabled((v) => !v)}
+                  className={`inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[#1B4332] ${
+                    gradientModeEnabled
+                      ? "border-[#1B4332] bg-[#1B4332]/8 text-[#1B4332]"
+                      : "border-[#D1D5DB] bg-white text-[#4B5563] hover:border-[#9CA3AF] hover:text-[#111827]"
                   }`}
                 >
+                  <Palette className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{t("routeChart.gradientModeLabel")}</span>
                   <span
-                    className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
-                      gradientModeEnabled ? "translate-x-3.5" : "translate-x-0.5"
+                    aria-hidden="true"
+                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                      gradientModeEnabled ? "bg-[#1B4332]" : "bg-[#D1D5DB]"
                     }`}
-                  />
-                </span>
-              </button>
-            ) : (
-              <Link
-                href={user ? "/pricing" : "/register?returnTo=/pricing"}
-                className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
-              >
-                <Lock className="h-3 w-3 text-amber-700" aria-hidden="true" />
-                <span>{t("routeChart.gradientModeLocked")}</span>
-              </Link>
-            )}
-
-            {isGradientActive && (
-              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-medium text-[#4B5563]">
-                {legendItems.map((item) => (
-                  <span
-                    key={item.label}
-                    className="inline-flex items-center gap-1.5"
                   >
                     <span
-                      className="h-1 w-3.5 rounded-full"
-                      style={{ backgroundColor: item.color }}
-                      aria-hidden="true"
+                      className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                        gradientModeEnabled ? "translate-x-3.5" : "translate-x-0.5"
+                      }`}
                     />
-                    <span>{item.label}</span>
                   </span>
-                ))}
-              </div>
-            )}
-          </div>
+                </button>
+              ) : (
+                <Link
+                  href={user ? "/pricing" : "/register?returnTo=/pricing"}
+                  className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
+                >
+                  <Lock className="h-3 w-3 text-amber-700" aria-hidden="true" />
+                  <span>{t("routeChart.gradientModeLocked")}</span>
+                </Link>
+              )}
+
+              {isGradientActive && (
+                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-medium text-[#4B5563]">
+                  {legendItems.map((item) => (
+                    <span
+                      key={item.label}
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      <span
+                        className="h-1 w-3.5 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                        aria-hidden="true"
+                      />
+                      <span>{item.label}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <p className="hidden text-[11px] text-[#6B7280] sm:block">
             {t("routeChart.hoverHint")}

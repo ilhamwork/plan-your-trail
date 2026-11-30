@@ -136,6 +136,7 @@ export function PublicRouteView({
         hasPrevSegment={hasPrevSegment}
         hasNextSegment={hasNextSegment}
         currentSegmentLabel={currentSegmentLabel}
+        hideGradientControls
       />
 
       {/* Route Details */}
