@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Search,
   ArrowUpDown,
+  ArrowLeftRight,
   X,
 } from "lucide-react"
 import { RouteCard } from "./RouteCard"
@@ -121,13 +122,24 @@ export function RoutesListClient({
           </div>
         </div>
 
-        <Link
-          href="/"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#1B4332] px-4 text-xs font-semibold text-[#FAF6F1] shadow-2xs transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
-        >
-          <PlusCircle className="h-4 w-4" />
-          <span>{t("routes.uploadBtn")}</span>
-        </Link>
+        <div className="flex items-center gap-2.5">
+          {routes.length >= 2 && (
+            <Link
+              href="/routes/compare"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#1B4332] bg-white px-4 text-xs font-semibold text-[#1B4332] shadow-2xs transition hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("compare.navBtn")}</span>
+            </Link>
+          )}
+          <Link
+            href="/"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#1B4332] px-4 text-xs font-semibold text-[#FAF6F1] shadow-2xs transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+          >
+            <PlusCircle className="h-4 w-4" />
+            <span>{t("routes.uploadBtn")}</span>
+          </Link>
+        </div>
       </div>
 
       {/* 1. Search Activities Bar & Sort Action (AllTrails Pill Input + Sort Icon) */}
