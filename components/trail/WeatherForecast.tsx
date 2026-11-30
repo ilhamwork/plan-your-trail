@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useState, useCallback, useEffect, useRef } from "react"
+import { memo, useState, useCallback, useEffect, useMemo, useRef } from "react"
 import {
   CloudSun,
   Sun,
@@ -10,25 +10,35 @@ import {
   CloudSnow,
   CloudLightning,
   MapPin,
-  Search,
-  X,
+  Calendar,
+  Clock,
+  Droplets,
+  Wind,
+  RefreshCw,
 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
-import { fetchWeatherAction } from "@/app/actions/weather"
-import type { WeatherData } from "@/lib/weather"
-
+import {
+  fetchWeatherAction,
+  fetchHourlyWeatherAction,
+} from "@/app/actions/weather"
+import type { Waypoint } from "@/lib/types"
+import type { WeatherData, HourlyWeatherData } from "@/lib/weather"
+import {
+  computeHourlyCopBadges,
+  computeRaceWeatherWindow,
+  formatCutoffHoursHhMm,
+  isHourSlotInRaceWindow,
+} from "@/lib/weather/window"
 
 interface WeatherForecastProps {
-  center: [number, number] // [lat, lon] — route default
+  center: [number, number] // [lat, lon] — route coordinates
+  raceDate?: string
   initialDate?: string
-}
-
-interface GeoResult {
-  display_name: string
-  lat: string
-  lon: string
+  startTime?: string
+  cutoffHours?: number | null
+  waypoints?: Waypoint[]
 }
 
 // WMO Weather codes → i18n keys
@@ -59,7 +69,13 @@ const WMO_KEY_MAP: Record<number, string> = {
   99: "weatherPanel.wmo.c99",
 }
 
-function WeatherIcon({ code, className = "h-5 w-5" }: { code: number; className?: string }) {
+function WeatherIcon({
+  code,
+  className = "h-5 w-5",
+}: {
+  code: number
+  className?: string
+}) {
   if (code === 0) return <Sun className={className} aria-hidden="true" />
   if (code <= 3) return <CloudSun className={className} aria-hidden="true" />
   if (code <= 48) return <CloudFog className={className} aria-hidden="true" />
@@ -101,40 +117,101 @@ function shortName(display_name: string): string {
   return parts[0]
 }
 
+function formatDayShort(isoDate: string, locale: string): string {
+  if (!isoDate) return ""
+  const parsed = new Date(`${isoDate}T00:00:00`)
+  if (Number.isNaN(parsed.getTime())) return isoDate
+  return parsed.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  })
+}
+
+function formatDateSummary(
+  startDate: string,
+  endDate: string,
+  isMultiDay: boolean,
+  locale: string
+): string {
+  if (!startDate) return ""
+  const loc = locale === "id" ? "id-ID" : "en-US"
+  const s = new Date(`${startDate}T00:00:00`)
+  if (Number.isNaN(s.getTime())) return startDate
+  if (!isMultiDay) {
+    return s.toLocaleDateString(loc, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })
+  }
+  const e = new Date(`${endDate}T00:00:00`)
+  const startFmt = s.toLocaleDateString(loc, { day: "numeric", month: "short" })
+  const endFmt = e.toLocaleDateString(loc, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })
+  return `${startFmt} – ${endFmt}`
+}
+
 export const WeatherForecast = memo(function WeatherForecast({
   center,
+  raceDate,
   initialDate,
+  startTime,
+  cutoffHours,
+  waypoints,
 }: WeatherForecastProps) {
   const [centerLat, centerLon] = center
   const { can, isLoading: authLoading } = useEntitlements()
   const { t, locale } = useI18n()
   const hasWeatherAccess = can("weather_session")
+  const hasHourlyAccess = can("weather_hourly")
 
-  const [date, setDate] = useState(
-    initialDate || new Date().toISOString().split("T")[0]
+  const effectiveDate = useMemo(
+    () => raceDate || initialDate || new Date().toISOString().split("T")[0],
+    [raceDate, initialDate]
   )
 
+  const window = useMemo(
+    () =>
+      computeRaceWeatherWindow(
+        effectiveDate,
+        startTime,
+        cutoffHours,
+        waypoints
+      ),
+    [effectiveDate, startTime, cutoffHours, waypoints]
+  )
+
+  const copBadges = useMemo(
+    () => computeHourlyCopBadges(window.startMinutesFromDay0, waypoints),
+    [window.startMinutesFromDay0, waypoints]
+  )
+
+  const [viewMode, setViewMode] = useState<"session" | "hourly">("session")
+  const didInitHourlyRef = useRef(false)
+
   useEffect(() => {
-    if (initialDate) {
-      setDate(initialDate)
+    if (hasHourlyAccess && !didInitHourlyRef.current) {
+      didInitHourlyRef.current = true
+      setViewMode("hourly")
     }
-  }, [initialDate])
+  }, [hasHourlyAccess])
 
   const [weather, setWeather] = useState<WeatherData | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Location state
-  const [locationQuery, setLocationQuery] = useState("")
-  const [geoResults, setGeoResults] = useState<GeoResult[]>([])
-  const [selectedLocation, setSelectedLocation] = useState<{
-    name: string
-    lat: number
-    lon: number
-  } | null>(null)
-  const [geoLoading, setGeoLoading] = useState(false)
-  const [geoError, setGeoError] = useState<string | null>(null)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [hourlyWeather, setHourlyWeather] = useState<HourlyWeatherData | null>(null)
+  const [hourlyLoading, setHourlyLoading] = useState(false)
+  const [hourlyError, setHourlyError] = useState<string | null>(null)
+
+  // Reverse-geocoded route center display name (read-only)
+  const [resolvedLocationName, setResolvedLocationName] = useState<string | null>(
+    null
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -146,10 +223,9 @@ export const WeatherForecast = memo(function WeatherForecast({
         const data = await res.json()
         if (cancelled) return
         const name = shortName(data.display_name ?? "")
-        setLocationQuery(name)
-        setSelectedLocation({ name, lat: centerLat, lon: centerLon })
+        if (name) setResolvedLocationName(name)
       } catch {
-        // silent
+        // silent fallback to route center label
       }
     }
     reverseGeocode()
@@ -158,79 +234,26 @@ export const WeatherForecast = memo(function WeatherForecast({
     }
   }, [centerLat, centerLon, locale])
 
-  const activeLat = selectedLocation?.lat ?? centerLat
-  const activeLon = selectedLocation?.lon ?? centerLon
-  const activeLocationName = selectedLocation?.name ?? t("weatherPanel.routeCenterName")
-
-
-  const searchLocation = useCallback(async (query: string) => {
-    if (!query.trim()) {
-      setGeoResults([])
-      return
-    }
-    setGeoLoading(true)
-    setGeoError(null)
-    try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`
-      const res = await fetch(url, {
-        headers: { "Accept-Language": locale },
-      })
-      if (!res.ok) throw new Error(t("weatherPanel.geoSearchFailed"))
-      const data: GeoResult[] = await res.json()
-      setGeoResults(data)
-      if (data.length === 0) setGeoError(t("weatherPanel.geoNotFound"))
-    } catch {
-      setGeoError(t("weatherPanel.geoError"))
-    } finally {
-      setGeoLoading(false)
-    }
-  }, [locale, t])
-
-  const handleLocationInput = useCallback(
-    (value: string) => {
-      setLocationQuery(value)
-      setGeoResults([])
-      setGeoError(null)
-      if (debounceRef.current) clearTimeout(debounceRef.current)
-      debounceRef.current = setTimeout(() => searchLocation(value), 500)
-    },
-    [searchLocation]
-  )
-
-  const handleSelectResult = useCallback((result: GeoResult) => {
-    setSelectedLocation({
-      name: shortName(result.display_name),
-      lat: parseFloat(result.lat),
-      lon: parseFloat(result.lon),
-    })
-    setLocationQuery(shortName(result.display_name))
-    setGeoResults([])
-    setWeather(null)
-  }, [])
-
-  const clearLocation = useCallback(() => {
-    setSelectedLocation(null)
-    setLocationQuery("")
-    setGeoResults([])
-    setGeoError(null)
-    setWeather(null)
-  }, [])
+  const activeLocationName =
+    resolvedLocationName || t("weatherPanel.routeCenterName")
 
   const fetchWeather = useCallback(async () => {
-    if (!date || !hasWeatherAccess) return
+    if (!window.startDate || !hasWeatherAccess) return
 
     setLoading(true)
     setError(null)
 
     try {
       const res = await fetchWeatherAction({
-        lat: activeLat,
-        lon: activeLon,
-        date,
+        lat: centerLat,
+        lon: centerLon,
+        date: window.startDate,
+        ...(window.isMultiDay ? { endDate: window.endDate } : {}),
       })
 
       if (!res.ok) {
         setError(res.error.message)
+        setWeather(null)
         return
       }
 
@@ -240,13 +263,76 @@ export const WeatherForecast = memo(function WeatherForecast({
     } finally {
       setLoading(false)
     }
-  }, [date, activeLat, activeLon, hasWeatherAccess, t])
+  }, [
+    window.startDate,
+    window.endDate,
+    window.isMultiDay,
+    centerLat,
+    centerLon,
+    hasWeatherAccess,
+    t,
+  ])
+
+  const fetchHourlyWeather = useCallback(async () => {
+    if (!window.startDate || !hasHourlyAccess) return
+
+    setHourlyLoading(true)
+    setHourlyError(null)
+
+    try {
+      const res = await fetchHourlyWeatherAction({
+        lat: centerLat,
+        lon: centerLon,
+        date: window.startDate,
+        ...(window.isMultiDay ? { endDate: window.endDate } : {}),
+      })
+
+      if (!res.ok) {
+        setHourlyError(res.error.message)
+        setHourlyWeather(null)
+        return
+      }
+
+      setHourlyWeather(res.data)
+    } catch {
+      setHourlyError(t("weatherPanel.loadError"))
+    } finally {
+      setHourlyLoading(false)
+    }
+  }, [
+    window.startDate,
+    window.endDate,
+    window.isMultiDay,
+    centerLat,
+    centerLon,
+    hasHourlyAccess,
+    t,
+  ])
+
+  // Clear cached UI state when date range or coordinates change
+  useEffect(() => {
+    setWeather(null)
+    setHourlyWeather(null)
+  }, [window.startDate, window.endDate, centerLat, centerLon])
 
   useEffect(() => {
-    if (hasWeatherAccess && date && activeLat && activeLon) {
+    if (!authLoading && hasWeatherAccess && (!hasHourlyAccess || viewMode === "session")) {
       fetchWeather()
     }
-  }, [hasWeatherAccess, date, activeLat, activeLon, fetchWeather])
+  }, [authLoading, hasWeatherAccess, hasHourlyAccess, viewMode, fetchWeather])
+
+  useEffect(() => {
+    if (!authLoading && hasHourlyAccess && viewMode === "hourly") {
+      fetchHourlyWeather()
+    }
+  }, [authLoading, hasHourlyAccess, viewMode, fetchHourlyWeather])
+
+  const dayOffsetSuffix =
+    window.endDayOffset > 0
+      ? locale === "id"
+        ? ` (+${window.endDayOffset}h)`
+        : ` (+${window.endDayOffset}d)`
+      : ""
 
   // If user is Anonymous: show Gated State (Flattened teaser card with 4-session preview)
   if (!authLoading && !hasWeatherAccess) {
@@ -275,7 +361,6 @@ export const WeatherForecast = memo(function WeatherForecast({
           </div>
         </div>
 
-        {/* Illustrative 4-session weather preview (<= 80px) */}
         <div
           aria-hidden="true"
           className="mt-3.5 flex max-h-20 items-center justify-between gap-2 rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/70 px-3 py-2"
@@ -306,6 +391,27 @@ export const WeatherForecast = memo(function WeatherForecast({
     )
   }
 
+  const sessionDays =
+    weather?.days && weather.days.length > 0
+      ? weather.days
+      : weather
+        ? [{ date: weather.date, periods: weather.periods }]
+        : []
+
+  const hourlyDays =
+    hourlyWeather?.days && hourlyWeather.days.length > 0
+      ? hourlyWeather.days
+      : hourlyWeather
+        ? [{ date: hourlyWeather.date, hours: hourlyWeather.hours }]
+        : []
+
+  const dateSummary = formatDateSummary(
+    window.startDate,
+    window.endDate,
+    window.isMultiDay,
+    locale
+  )
+
   return (
     <section
       aria-label={t("weatherPanel.title")}
@@ -316,171 +422,357 @@ export const WeatherForecast = memo(function WeatherForecast({
           {t("weatherPanel.title")}
         </h3>
         <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
-          {t("weatherPanel.subtitle")}
+          {window.isMultiDay
+            ? t("weatherPanel.subtitleMultiDay", { days: window.dates.length })
+            : t("weatherPanel.subtitle")}
         </p>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-        <div className="min-w-0">
-          <label
-            htmlFor="weather-location-input"
-            className="mb-1.5 block text-xs font-semibold text-[#4B5563]"
+      {/* Read-only Route Location & Schedule Metadata (driven by Route Info) */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#F1EDE8] px-2.5 py-1 text-xs font-semibold text-[#1B4332]">
+          <MapPin className="h-3 w-3 shrink-0 text-[#1B4332]" aria-hidden="true" />
+          <span className="truncate max-w-[180px]">{activeLocationName}</span>
+        </span>
+
+        {dateSummary && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#2D3436] tabular-nums">
+            <Calendar className="h-3 w-3 shrink-0 text-[#1B4332]" aria-hidden="true" />
+            <span>{dateSummary}</span>
+          </span>
+        )}
+
+        <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#2D3436] tabular-nums">
+          <Clock className="h-3 w-3 shrink-0 text-[#1B4332]" aria-hidden="true" />
+          <span>
+            {window.hasCutoffWindow && window.endClockTime
+              ? t("weatherPanel.raceWindowBadge", {
+                  start: window.startTime,
+                  end: window.endClockTime,
+                  dayOffset: dayOffsetSuffix,
+                  hours: formatCutoffHoursHhMm(window.cutoffHours),
+                })
+              : t("weatherPanel.startOnlyBadge", { start: window.startTime })}
+          </span>
+        </span>
+      </div>
+
+      {/* View Mode Tabs (Session vs Hourly — Pro only) */}
+      {hasHourlyAccess && (
+        <div
+          role="tablist"
+          aria-label={t("hourlyWeather.modeAria")}
+          className="mt-4 inline-flex w-full rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "session"}
+            onClick={() => setViewMode("session")}
+            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+              viewMode === "session"
+                ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
+                : "text-[#4B5563] hover:text-[#111827]"
+            }`}
           >
-            {t("weatherPanel.locationLabel")}
-          </label>
-          <div className="relative">
-            <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2 transition focus-within:border-[#1B4332] focus-within:ring-1 focus-within:ring-[#1B4332]">
-              <MapPin className="h-4 w-4 shrink-0 text-[#4B5563]" />
-              <input
-                id="weather-location-input"
-                type="text"
-                value={locationQuery}
-                onChange={(e) => handleLocationInput(e.target.value)}
-                placeholder={t("weatherPanel.centerPlaceholder", {
-                  lat: center[0].toFixed(3),
-                  lon: center[1].toFixed(3),
-                })}
-                className="min-w-0 flex-1 bg-transparent text-sm text-[#2D3436] outline-none placeholder:text-[#525B66]"
-              />
-              {geoLoading && (
-                <Search className="h-4 w-4 shrink-0 animate-pulse text-[#4B5563]" />
-              )}
-              {selectedLocation && !geoLoading && (
-                <button
-                  type="button"
-                  onClick={clearLocation}
-                  aria-label={t("weatherPanel.clearLocationAria")}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#4B5563] transition hover:bg-[#FAF6F1] hover:text-[#2D3436] focus-visible:outline-2 focus-visible:outline-[#1B4332]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-
-            <AnimatePresence>
-              {geoResults.length > 0 && (
-                <motion.ul
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-lg"
-                >
-                  {geoResults.map((r, i) => (
-                    <li key={i}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectResult(r)}
-                        className="flex min-h-11 w-full items-start gap-2.5 px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B4332]"
-                      >
-                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#E76F51]" />
-                        <span className="line-clamp-2 leading-tight text-[#2D3436]">
-                          {r.display_name}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </motion.ul>
-              )}
-            </AnimatePresence>
-
-            {geoError && !geoLoading && locationQuery && (
-              <p role="alert" className="mt-1.5 text-xs font-medium text-[#B91C1C]">
-                {geoError}
-              </p>
-            )}
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F1EDE8] px-2.5 py-0.5 text-xs font-semibold text-[#1B4332]">
-              <MapPin className="h-3 w-3 text-[#1B4332]" />
-              <span>{activeLocationName}</span>
-            </span>
-            <span className="text-xs text-[#4B5563] tabular-nums">
-              {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
-            </span>
-          </div>
+            {t("hourlyWeather.sessionTabLabel")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "hourly"}
+            onClick={() => setViewMode("hourly")}
+            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+              viewMode === "hourly"
+                ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
+                : "text-[#4B5563] hover:text-[#111827]"
+            }`}
+          >
+            {t("hourlyWeather.tabLabel")}
+          </button>
         </div>
+      )}
 
-        <div className="min-w-0">
-          <label
-            htmlFor="weather-date-input"
-            className="mb-1.5 block text-xs font-semibold text-[#4B5563]"
-          >
-            {t("weatherPanel.dateLabel")}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="weather-date-input"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2 text-sm text-[#2D3436] focus:border-[#1B4332] focus-visible:outline-2 focus-visible:outline-[#1B4332]"
-            />
-            <button
-              type="button"
-              onClick={fetchWeather}
-              disabled={loading || !date}
-              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl bg-[#1B4332] px-4 py-2.5 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] disabled:opacity-50"
+      {viewMode === "session" ? (
+        <>
+          {error && (
+            <div
+              role="alert"
+              className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#B91C1C]"
             >
-              {loading ? t("weatherPanel.loadingBtn") : t("weatherPanel.checkBtn")}
-            </button>
-          </div>
-        </div>
-      </div>
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={fetchWeather}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#B91C1C] ring-1 ring-red-200 hover:bg-red-50"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                <span>{t("weatherPanel.retryBtn")}</span>
+              </button>
+            </div>
+          )}
 
-      {error && (
-        <div role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#B91C1C]">
-          {error}
-        </div>
-      )}
+          {loading && !weather && !error && (
+            <p className="mt-4 text-sm text-[#4B5563]">
+              {t("weatherPanel.loadingFor", { location: activeLocationName })}
+            </p>
+          )}
 
-      {loading && !weather && !error && (
-        <p className="mt-4 text-sm text-[#4B5563]">
-          {t("weatherPanel.loadingFor", { location: activeLocationName })}
-        </p>
-      )}
-
-      <AnimatePresence>
-        {weather && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mt-4 overflow-hidden"
-          >
-            {/* Single-row session weather list matching MetricsPanel style */}
-            {weather.periods && weather.periods.length > 0 && (
-              <ul className="divide-y divide-[#E5E7EB]">
-                {weather.periods.map((p, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-center justify-between gap-4 py-3"
+          <AnimatePresence>
+            {sessionDays.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="mt-4 space-y-4 overflow-hidden"
+              >
+                {sessionDays.map((day, dayIdx) => (
+                  <div
+                    key={day.date}
+                    className={
+                      sessionDays.length > 1
+                        ? "rounded-xl border border-[#E5E7EB] bg-white/80 px-3.5 py-2.5"
+                        : ""
+                    }
                   >
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <WeatherIcon
-                        code={p.weatherCode}
-                        className="h-5 w-5 shrink-0 text-[#2D3436]"
-                      />
-                      <span className="text-[15px] font-medium text-[#2D3436]">
-                        {getPeriodLabel(p.name, t)}
-                      </span>
-                      <span className="truncate text-sm text-[#4B5563]">
-                        {WMO_KEY_MAP[p.weatherCode]
-                          ? t(WMO_KEY_MAP[p.weatherCode])
-                          : t("weatherPanel.clearDefault")}
+                    {sessionDays.length > 1 && (
+                      <div className="mb-1 border-b border-[#E5E7EB] pb-2 text-xs font-bold text-[#1B4332]">
+                        {t("weatherPanel.dayHeader", {
+                          day: dayIdx + 1,
+                          date: formatDayShort(day.date, locale),
+                        })}
+                      </div>
+                    )}
+                    {day.periods && day.periods.length > 0 && (
+                      <ul className="divide-y divide-[#E5E7EB]">
+                        {day.periods.map((p, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-center justify-between gap-4 py-2.5"
+                          >
+                            <div className="flex min-w-0 items-center gap-3.5">
+                              <WeatherIcon
+                                code={p.weatherCode}
+                                className="h-5 w-5 shrink-0 text-[#2D3436]"
+                              />
+                              <span className="text-[15px] font-medium text-[#2D3436]">
+                                {getPeriodLabel(p.name, t)}
+                              </span>
+                              <span className="truncate text-sm text-[#4B5563]">
+                                {WMO_KEY_MAP[p.weatherCode]
+                                  ? t(WMO_KEY_MAP[p.weatherCode])
+                                  : t("weatherPanel.clearDefault")}
+                              </span>
+                            </div>
+
+                            <span className="shrink-0 text-base font-bold text-[#2D3436] tabular-nums">
+                              {Math.round(p.temperature)}°C
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      ) : (
+        <div className="mt-4">
+          {hourlyError && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#B91C1C]"
+            >
+              <span>{hourlyError}</span>
+              <button
+                type="button"
+                onClick={fetchHourlyWeather}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#B91C1C] ring-1 ring-red-200 hover:bg-red-50"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                <span>{t("weatherPanel.retryBtn")}</span>
+              </button>
+            </div>
+          )}
+
+          {hourlyLoading && !hourlyWeather && !hourlyError && (
+            <p className="text-sm text-[#4B5563]">
+              {t("weatherPanel.loadingFor", { location: activeLocationName })}
+            </p>
+          )}
+
+          {hourlyWeather &&
+            hourlyDays.every((d) => d.hours.length === 0) &&
+            !hourlyLoading && (
+              <p className="text-sm text-[#4B5563]">{t("hourlyWeather.noData")}</p>
+            )}
+
+          {hourlyDays.some((d) => d.hours.length > 0) && (
+            <div className="space-y-4">
+              {window.hasCutoffWindow && window.endClockTime && (
+                <div className="flex items-center gap-2 text-xs font-medium text-[#1B4332]">
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#1B4332] ring-2 ring-[#1B4332]/20"
+                  />
+                  <span>
+                    {t("hourlyWeather.raceWindowLegend", {
+                      start: window.startTime,
+                      end: window.endClockTime,
+                      dayOffset: dayOffsetSuffix,
+                    })}
+                  </span>
+                </div>
+              )}
+
+              {hourlyDays.map((day, dayIdx) => (
+                <div key={day.date} className="space-y-2">
+                  {hourlyDays.length > 1 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#1B4332]">
+                        {t("weatherPanel.dayHeader", {
+                          day: dayIdx + 1,
+                          date: formatDayShort(day.date, locale),
+                        })}
                       </span>
                     </div>
+                  )}
 
-                    <span className="shrink-0 text-base font-bold text-[#2D3436] tabular-nums">
-                      {Math.round(p.temperature)}°C
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+                  <div
+                    className="flex items-stretch gap-2 overflow-x-auto pb-2"
+                    aria-label={
+                      hourlyDays.length > 1
+                        ? `${t("hourlyWeather.title")} - ${day.date}`
+                        : t("hourlyWeather.title")
+                    }
+                  >
+                    {day.hours.map((slot) => {
+                      const isRainAlert = slot.precipitationProbability >= 50
+                      const { inWindow, isStartSlot, isEndSlot } =
+                        isHourSlotInRaceWindow(window, dayIdx, slot.hour)
+                      const isFallbackStartSlot =
+                        !window.hasCutoffWindow &&
+                        dayIdx === 0 &&
+                        slot.hour === Math.floor(window.startMinutesFromDay0 / 60)
+
+                      const slotCops = copBadges.filter(
+                        (b) => b.dayIndex === dayIdx && b.hour === slot.hour
+                      )
+
+                      let cardClass = "border-[#E5E7EB] bg-[#FAF6F1]/60"
+                      if (window.hasCutoffWindow) {
+                        if (isEndSlot) {
+                          cardClass =
+                            "border-red-300 bg-red-50/50 ring-1 ring-red-200/80 shadow-2xs"
+                        } else if (slotCops.length > 0) {
+                          cardClass =
+                            "border-orange-300 bg-orange-50/50 ring-1 ring-orange-200/80 shadow-2xs"
+                        } else if (inWindow) {
+                          cardClass =
+                            "border-[#1B4332] bg-[#1B4332]/[0.08] ring-1 ring-[#1B4332]/25 shadow-2xs"
+                        } else {
+                          cardClass = "border-[#E5E7EB]/80 bg-[#F9FAFB] opacity-50"
+                        }
+                      } else if (slotCops.length > 0) {
+                        cardClass =
+                          "border-orange-300 bg-orange-50/50 ring-1 ring-orange-200/80"
+                      } else if (isRainAlert) {
+                        cardClass = "border-amber-300 bg-amber-50/70"
+                      }
+
+                      const showStartBadge = isStartSlot || isFallbackStartSlot
+                      const showCotBadge = isEndSlot
+                      const hasAnyBadge =
+                        showStartBadge || showCotBadge || slotCops.length > 0
+
+                      return (
+                        <div
+                          key={`${day.date}-${slot.hour}`}
+                          data-in-race-window={inWindow ? "true" : "false"}
+                          className={`flex min-w-[78px] shrink-0 flex-col items-center rounded-xl border px-2.5 py-2.5 text-center tabular-nums transition ${cardClass}`}
+                        >
+                          {hasAnyBadge ? (
+                            <div className="mb-1 flex flex-wrap items-center justify-center gap-0.5">
+                              {showStartBadge && (
+                                <span className="rounded-full bg-[#1B4332] px-1.5 py-0.2 text-[9px] font-bold tracking-wide text-[#FAF6F1]">
+                                  {t("hourlyWeather.startTag")}
+                                </span>
+                              )}
+                              {slotCops.map((cop) => (
+                                <span
+                                  key={cop.copNumber}
+                                  title={t("hourlyWeather.copTooltip", {
+                                    num: cop.copNumber,
+                                    name: cop.waypointName,
+                                    time: cop.cutoffClockTime,
+                                  })}
+                                  className="rounded-full bg-orange-500 px-1.5 py-0.2 text-[9px] font-bold tracking-wide text-white"
+                                >
+                                  {t("hourlyWeather.copTag", {
+                                    num: cop.copNumber,
+                                  })}
+                                </span>
+                              ))}
+                              {showCotBadge && (
+                                <span className="rounded-full bg-red-600 px-1.5 py-0.2 text-[9px] font-bold tracking-wide text-white">
+                                  {t("hourlyWeather.cotTag")}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="mb-1 h-[14px]" aria-hidden="true" />
+                          )}
+
+                          <span
+                            className={`text-[11px] font-semibold ${
+                              inWindow ? "text-[#1B4332]" : "text-[#4B5563]"
+                            }`}
+                          >
+                            {slot.hour.toString().padStart(2, "0")}:00
+                          </span>
+
+                          <WeatherIcon
+                            code={slot.weatherCode}
+                            className={`my-1.5 h-4 w-4 ${
+                              isRainAlert ? "text-amber-700" : "text-[#1B4332]"
+                            }`}
+                          />
+
+                          <span className="text-xs font-bold text-[#111827]">
+                            {slot.temperature}°C
+                          </span>
+
+                          <span
+                            className={`mt-1 inline-flex items-center gap-0.5 text-[10px] font-medium ${
+                              isRainAlert
+                                ? "rounded-full bg-amber-100 px-1.5 text-amber-900"
+                                : "text-[#4B5563]"
+                            }`}
+                            title={t("hourlyWeather.rainLabel")}
+                          >
+                            <Droplets className="h-2.5 w-2.5" aria-hidden="true" />
+                            {slot.precipitationProbability}%
+                          </span>
+
+                          <span
+                            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-[#6B7280]"
+                            title={t("hourlyWeather.windLabel")}
+                          >
+                            <Wind className="h-2.5 w-2.5" aria-hidden="true" />
+                            {slot.windSpeed}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   )
 })
