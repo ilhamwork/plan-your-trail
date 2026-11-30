@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   X,
@@ -18,7 +19,7 @@ import { toPng } from "html-to-image"
 import { ShareCard } from "./ShareCard"
 import type { GPXData } from "@/lib/types"
 import { useI18n } from "@/lib/i18n/context"
-import { useEntitlements } from "@/lib/entitlements"
+import { useEntitlements, PRO_LAUNCHED } from "@/lib/entitlements"
 import {
   createRouteShareLinkAction,
   getRouteShareLinkAction,
@@ -31,6 +32,8 @@ interface ShareModalProps {
   onClose: () => void
   route: GPXData | null
   routeId?: string
+  onSaveRoute?: () => void
+  isSavingRoute?: boolean
   raceName: string
   userName: string
   raceDate: string
@@ -41,6 +44,8 @@ export function ShareModal({
   onClose,
   route,
   routeId,
+  onSaveRoute,
+  isSavingRoute = false,
   raceName,
   userName,
   raceDate,
@@ -59,7 +64,11 @@ export function ShareModal({
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    if (!isOpen || !routeId || !canShareLink) return
+    if (!routeId) {
+      setShareLink(null)
+      return
+    }
+    if (!isOpen || !canShareLink) return
     let cancelled = false
     setLinkError(null)
     setIsLoadingLink(true)
@@ -302,26 +311,26 @@ export function ShareModal({
                   )}
                 </div>
 
-                {/* Public Share Link Section (Pro, saved routes only) */}
-                {routeId && (
-                  <div className="border-t border-gray-100 pt-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-sm font-bold text-[#111827]">
-                        <Link2 className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
-                        <span>{t("shareLink.title")}</span>
-                      </div>
-                      {!canShareLink && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                          PRO
-                        </span>
-                      )}
+                {/* Public Share Link Section (Pro) */}
+                <div className="border-t border-gray-100 pt-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-sm font-bold text-[#111827]">
+                      <Link2 className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
+                      <span>{t("shareLink.title")}</span>
                     </div>
-                    <p className="mt-1 text-xs text-[#4B5563]">
-                      {t("shareLink.desc")}
-                    </p>
+                    {!canShareLink && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                        <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                        PRO
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-[#4B5563]">
+                    {t("shareLink.desc")}
+                  </p>
 
-                    {canShareLink ? (
+                  {canShareLink ? (
+                    routeId ? (
                       <div className="mt-3 space-y-2">
                         {shareLink ? (
                           <>
@@ -383,12 +392,43 @@ export function ShareModal({
                         )}
                       </div>
                     ) : (
-                      <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                        {t("shareLink.proLockedNote")}
-                      </p>
-                    )}
-                  </div>
-                )}
+                      <div className="mt-3 space-y-2.5 rounded-xl border border-[#E5E7EB] bg-[#FAF6F1] p-3">
+                        <p className="text-xs text-[#4B5563]">
+                          {t("shareLink.saveFirstNote")}
+                        </p>
+                        {onSaveRoute && (
+                          <button
+                            type="button"
+                            onClick={onSaveRoute}
+                            disabled={isSavingRoute}
+                            className="inline-flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#1B4332] px-4 text-xs font-semibold text-white transition hover:bg-[#143326] disabled:opacity-50"
+                          >
+                            {isSavingRoute && (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            )}
+                            <span>
+                              {isSavingRoute
+                                ? t("shareLink.savingRouteBtn")
+                                : t("shareLink.saveRouteBtn")}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    )
+                  ) : (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+                      <span>{t("shareLink.proLockedNote")}</span>
+                      {PRO_LAUNCHED && (
+                        <Link
+                          href="/pricing"
+                          className="font-bold text-[#1B4332] underline underline-offset-2 hover:text-[#143326]"
+                        >
+                          {t("pricing.upgradeCtaShort")}
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 {/* Hidden Card for Exporting */}
                 <div className="fixed top-[-99999px] left-[-99999px] overflow-hidden">

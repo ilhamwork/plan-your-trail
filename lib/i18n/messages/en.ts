@@ -525,6 +525,7 @@ const enMessages: TranslationSchema = {
     ctaBtn: "Try Free on PlanYourTrail",
   },
   shareLink: {
+    actionBtn: "Share Link",
     title: "Public Route Link",
     desc: "Share a view-only link with friends or race crew without requiring login.",
     urlAria: "Public route URL",
@@ -532,6 +533,9 @@ const enMessages: TranslationSchema = {
     copied: "Copied",
     revoke: "Revoke public link",
     createBtn: "Create Public Link",
+    saveFirstNote: "Save this route first to generate a public share link.",
+    saveRouteBtn: "Save Route Now",
+    savingRouteBtn: "Saving...",
     proLockedNote: "Public route share links are available for Pro users.",
   },
   compare: {

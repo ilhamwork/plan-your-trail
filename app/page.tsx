@@ -10,7 +10,7 @@ import { calculateHeartRateGuidance } from "@/lib/pace/finish-time"
 import { downloadRacePlanPdf } from "@/lib/pdf/race-plan-pdf"
 import { useGPXParser } from "@/lib/use-gpx-parser"
 import { useHighlightRange } from "@/lib/use-highlight-range"
-import { FileDown, Loader2, Pencil } from "lucide-react"
+import { FileDown, Link2, Loader2, Pencil } from "lucide-react"
 import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
 
 import { Header } from "@/components/trail/Header"
@@ -466,6 +466,16 @@ export default function Home() {
 
                             <button
                               type="button"
+                              onClick={handleShare}
+                              className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#1B4332] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px"
+                              title={t("shareLink.title")}
+                            >
+                              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t("shareLink.actionBtn")}</span>
+                            </button>
+
+                            <button
+                              type="button"
                               onClick={openEditDetailsModal}
                               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#2D3436] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] hover:text-[#1B4332] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px"
                               title={t("routeDetail.editDetailsAria")}
@@ -677,6 +687,9 @@ export default function Home() {
           isOpen={showShareModal}
           onClose={() => setShowShareModal(false)}
           route={gpxData}
+          routeId={savedRouteId ?? undefined}
+          onSaveRoute={handleSaveRoute}
+          isSavingRoute={isSaving}
           raceName={routeDetails.raceName}
           userName={sessionRunnerName}
           raceDate={routeDetails.raceDate}

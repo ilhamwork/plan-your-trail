@@ -523,6 +523,7 @@ const idMessages = {
     ctaBtn: "Coba Gratis di PlanYourTrail",
   },
   shareLink: {
+    actionBtn: "Tautan Publik",
     title: "Tautan Publik Rute",
     desc: "Bagikan tautan view-only ke teman lari atau kru tanpa perlu login.",
     urlAria: "Tautan publik rute",
@@ -530,6 +531,9 @@ const idMessages = {
     copied: "Tersalin",
     revoke: "Cabut tautan publik",
     createBtn: "Buat Tautan Publik",
+    saveFirstNote: "Simpan rute terlebih dahulu untuk membuat tautan publik.",
+    saveRouteBtn: "Simpan Rute Sekarang",
+    savingRouteBtn: "Menyimpan...",
     proLockedNote: "Fitur tautan publik tersedia untuk pengguna Pro.",
   },
   compare: {

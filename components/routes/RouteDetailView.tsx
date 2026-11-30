@@ -16,6 +16,7 @@ import {
   Loader2,
   RotateCcw,
   FileDown,
+  Link2,
 } from "lucide-react"
 
 import type { GPXData, TrackPoint, Segment, WaypointSegment } from "@/lib/types"
@@ -507,6 +508,16 @@ export function RouteDetailView({
                         </span>
                       </button>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => setShowShareModal(true)}
+                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#1B4332] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px"
+                      title={t("shareLink.title")}
+                    >
+                      <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t("shareLink.actionBtn")}</span>
+                    </button>
 
                     <button
                       type="button"
