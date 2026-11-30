@@ -5,8 +5,11 @@ import { env } from "../env"
 
 export { schema }
 
-let client: ReturnType<typeof postgres> | null = null
-let dbInstance: PostgresJsDatabase<typeof schema> | null = null
+const globalForDb = globalThis as unknown as {
+  __pytPgClient?: ReturnType<typeof postgres>
+  __pytDbInstance?: PostgresJsDatabase<typeof schema>
+}
+
 let testDb: PostgresJsDatabase<typeof schema> | null = null
 
 export function getDb(): PostgresJsDatabase<typeof schema> {
@@ -14,22 +17,30 @@ export function getDb(): PostgresJsDatabase<typeof schema> {
     return testDb
   }
 
-  if (!dbInstance) {
+  if (!globalForDb.__pytDbInstance) {
     const databaseUrl = env().DATABASE_URL
     if (!databaseUrl) {
       throw new Error("DATABASE_URL is not configured")
     }
 
-    // In transaction pooler mode (e.g. PgBouncer), prepared statements must be disabled
-    client = postgres(databaseUrl, {
-      prepare: false,
-      connect_timeout: 10,
-    })
+    // Reuse a single pool across Next.js HMR / route reloads and keep pool bounds
+    // conservative so session-mode poolers (e.g. Supabase pool_size=15) never exhaust.
+    // In transaction pooler mode (e.g. PgBouncer / port 6543), prepared statements must be disabled.
+    const client =
+      globalForDb.__pytPgClient ??
+      postgres(databaseUrl, {
+        prepare: false,
+        max: 5,
+        idle_timeout: 20,
+        max_lifetime: 60 * 30,
+        connect_timeout: 10,
+      })
 
-    dbInstance = drizzle(client, { schema })
+    globalForDb.__pytPgClient = client
+    globalForDb.__pytDbInstance = drizzle(client, { schema })
   }
 
-  return dbInstance
+  return globalForDb.__pytDbInstance
 }
 
 export function setDbForTesting(
