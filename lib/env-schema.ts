@@ -33,6 +33,11 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
 
+  // Midtrans QRIS Payment Gateway (Tahap 3)
+  MIDTRANS_SERVER_KEY: z.string().optional(),
+  MIDTRANS_CLIENT_KEY: z.string().optional(),
+  MIDTRANS_IS_PRODUCTION: z.string().optional(),
+
   // Logging & Error Tracking (Open source / Self-hosted)
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   GLITCHTIP_DSN: z.string().url().optional(),

@@ -11,12 +11,13 @@ export type Feature =
   | "download_gpx"
   | "waypoint_management"
   | "waypoint_user_chart"
-  | "nutrition_notes"
   | "weather_hourly"
   | "cutoff_estimator"
   | "export_pdf"
   | "share_link"
   | "compare_routes"
+  | "elevation_gradient_chart"
+  | "segment_pro_tips"
 
 let proLaunchedOverride: boolean | null = null
 
@@ -59,12 +60,13 @@ export function can(user: SessionUser | null, feature: Feature): boolean {
       return true
 
     // Pro-only features: locked until Pro launch, then requires pro plan
-    case "nutrition_notes":
     case "weather_hourly":
     case "cutoff_estimator":
     case "export_pdf":
     case "share_link":
     case "compare_routes":
+    case "elevation_gradient_chart":
+    case "segment_pro_tips":
       return proLaunched && isPro
 
     default:

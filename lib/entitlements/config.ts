@@ -5,7 +5,7 @@
 
 const MB = 1024 * 1024
 
-export const PRO_LAUNCHED = false // flip at Pro launch (Tahap 3)
+export const PRO_LAUNCHED = true // Activated at Tahap 3 Pro launch (P8-T1)
 
 export const TIER_LIMITS = {
   anonymous: { maxUploadBytes: 5 * MB, maxSavedRoutes: 0, maxCustomWaypoints: 0 },
@@ -25,6 +25,10 @@ export const RATE_LIMITS = {
   deleteRouteWindowSeconds: 3600,
   downloadGpxPerHour: 30,
   downloadGpxWindowSeconds: 3600,
+  shareLinkPerHour: 20,
+  shareLinkWindowSeconds: 3600,
+  paymentCreatePerHour: 10,
+  paymentCreateWindowSeconds: 3600,
   waitlistPerHour: 10,
   waitlistWindowSeconds: 3600,
   authPerMinute: 15,
@@ -49,4 +53,15 @@ export const OPS_QUOTAS = {
   dbWarnRatio: 0.8,
   resendDailyLimit: 100,
   resendWarnRatio: 0.7,
+} as const
+
+/**
+ * Pro tier flat pricing & QRIS prepaid subscription duration.
+ */
+export const PRO_PRICING = {
+  monthlyAmountIdr: 29_900,
+  durationDays: 30,
+  currency: "IDR",
+  paymentType: "qris",
+  reminderDaysBeforeExpiry: 3,
 } as const

@@ -11,12 +11,13 @@ const ALL_FEATURES: Feature[] = [
   "download_gpx",
   "waypoint_management",
   "waypoint_user_chart",
-  "nutrition_notes",
   "weather_hourly",
   "cutoff_estimator",
   "export_pdf",
   "share_link",
   "compare_routes",
+  "elevation_gradient_chart",
+  "segment_pro_tips",
 ]
 
 const freeUser: SessionUser = {
@@ -68,12 +69,13 @@ describe("E3: Entitlements Access Decision Matrix (AGENTS.md Section 5)", () => 
 
     it("denies Pro-only features", () => {
       const proOnlyFeatures: Feature[] = [
-        "nutrition_notes",
         "weather_hourly",
         "cutoff_estimator",
         "export_pdf",
         "share_link",
         "compare_routes",
+        "elevation_gradient_chart",
+        "segment_pro_tips",
       ]
 
       for (const feature of proOnlyFeatures) {
@@ -108,6 +110,8 @@ describe("E3: Entitlements Access Decision Matrix (AGENTS.md Section 5)", () => 
       expect(can(freeUser, "weather_hourly")).toBe(false)
       expect(can(freeUser, "cutoff_estimator")).toBe(false)
       expect(can(freeUser, "export_pdf")).toBe(false)
+      expect(can(freeUser, "elevation_gradient_chart")).toBe(false)
+      expect(can(freeUser, "segment_pro_tips")).toBe(false)
     })
   })
 
