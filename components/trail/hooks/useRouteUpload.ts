@@ -8,6 +8,7 @@ import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
 import { recordRouteAnalysisAction } from "@/app/actions/analysis"
 import { generateUUID } from "@/lib/utils"
+import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
 
 const EXAMPLE_FILE_NAME = "Rinjani-36K-2026.gpx"
 
@@ -37,7 +38,12 @@ export function useRouteUpload({
   const [routeDetails, setRouteDetails] = useState<RouteDetailsData>({
     raceName: "",
     raceDate: new Date().toISOString().split("T")[0],
+    startTime: DEFAULT_RACE_START_TIME,
+    cutoffHours: null,
   })
+  const [preEditDetails, setPreEditDetails] = useState<RouteDetailsData | null>(
+    null
+  )
   const [tempRoute, setTempRoute] = useState<GPXData | null>(null)
   const [tempFileName, setTempFileName] = useState<string>("")
   const [isSubmittingDetails, setIsSubmittingDetails] = useState(false)
@@ -55,6 +61,7 @@ export function useRouteUpload({
       }))
       onWaypointsLoaded(initialWps)
       setShowDetailsModal(false)
+      setPreEditDetails(null)
       setTempRoute(null)
       setTempFileName("")
       setIsSubmittingDetails(false)
@@ -123,21 +130,26 @@ export function useRouteUpload({
 
         // If example file, skip modal and auto-fill
         if (name === EXAMPLE_FILE_NAME) {
-          const exampleDetails = {
+          const exampleDetails: RouteDetailsData = {
             raceName: "Rinjani 36K",
             raceDate: today,
+            startTime: "05:00",
+            cutoffHours: 15,
           }
           setRouteDetails(exampleDetails)
           await finishUpload(parsed, name)
           return
         }
 
-        // For manual upload, reset fields (except date) and show modal
+        // For manual upload, reset fields (with sensible defaults) and show modal
         setTempRoute(parsed)
         setTempFileName(name)
+        setPreEditDetails(null)
         setRouteDetails({
           raceName: "",
           raceDate: today,
+          startTime: DEFAULT_RACE_START_TIME,
+          cutoffHours: null,
         })
 
         setShowDetailsModal(true)
@@ -164,21 +176,36 @@ export function useRouteUpload({
     ]
   )
 
+  const openEditDetailsModal = useCallback(() => {
+    setPreEditDetails({ ...routeDetails })
+    setShowDetailsModal(true)
+  }, [routeDetails])
+
   const handleDetailsSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault()
       if (tempRoute && tempFileName) {
         await finishUpload(tempRoute, tempFileName)
+        return
       }
+      // Editing existing loaded route details on the analysis page
+      setPreEditDetails(null)
+      setShowDetailsModal(false)
     },
     [tempRoute, tempFileName, finishUpload]
   )
 
   const handleDetailsCancel = useCallback(() => {
+    if (preEditDetails) {
+      setRouteDetails(preEditDetails)
+      setPreEditDetails(null)
+      setShowDetailsModal(false)
+      return
+    }
     setShowDetailsModal(false)
     setTempRoute(null)
     setTempFileName("")
-  }, [])
+  }, [preEditDetails])
 
   return {
     gpxData,
@@ -189,6 +216,7 @@ export function useRouteUpload({
     routeDetails,
     setRouteDetails,
     showDetailsModal,
+    openEditDetailsModal,
     tempRoute,
     tempFileName,
     isSubmittingDetails,

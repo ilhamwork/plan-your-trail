@@ -6,8 +6,12 @@ import { motion, AnimatePresence } from "framer-motion"
 
 import { WaypointPanel } from "@/components/trail/WaypointPanel"
 import type { TrackPoint, Segment, WaypointSegment } from "@/lib/types"
+import { calculateHeartRateGuidance } from "@/lib/pace/finish-time"
+import { downloadRacePlanPdf } from "@/lib/pdf/race-plan-pdf"
 import { useGPXParser } from "@/lib/use-gpx-parser"
 import { useHighlightRange } from "@/lib/use-highlight-range"
+import { FileDown, Loader2, Pencil } from "lucide-react"
+import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
 
 import { Header } from "@/components/trail/Header"
 // import { TierBanner } from "@/components/trail/TierBanner"
@@ -18,6 +22,7 @@ import { EmptyState } from "@/components/trail/EmptyState"
 
 import { useWaypoints } from "@/components/trail/hooks/useWaypoints"
 import { useRunnerSession } from "@/components/trail/hooks/useRunnerSession"
+import { useRunnerEstimatorPrefs } from "@/components/trail/hooks/useRunnerEstimatorPrefs"
 import { useRouteUpload } from "@/components/trail/hooks/useRouteUpload"
 import { usePendingRouteSave } from "@/components/trail/hooks/usePendingRouteSave"
 import { useSegmentNavigation } from "@/components/trail/hooks/useSegmentNavigation"
@@ -108,11 +113,25 @@ const Footer = dynamic(
 )
 
 export default function Home() {
-  const { t } = useI18n()
-  const { user, isLoading: authLoading } = useEntitlements()
+  const { t, locale } = useI18n()
+  const { user, can, isLoading: authLoading } = useEntitlements()
+  const canExportPdf = can("export_pdf")
   const { parse: parseGPX } = useGPXParser()
   const [hoveredPoint, setHoveredPoint] = useState<TrackPoint | null>(null)
   const [showShareModal, setShowShareModal] = useState(false)
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
+
+  // Unified Finish Time Estimator state synced with Pro Checkpoint Schedule & Race Plan PDF
+  const {
+    runnerLevel,
+    setRunnerLevel,
+    effortLevel,
+    setEffortLevel,
+    hrInput,
+    setHrInput,
+    defaultStopMinutes,
+    setDefaultStopMinutes,
+  } = useRunnerEstimatorPrefs()
 
   // Subsystem hooks
   const {
@@ -139,6 +158,7 @@ export default function Home() {
     setWaypoints,
     handleAddWaypoint,
     handleEditWaypoint,
+    handleUpdateWaypointMeta,
     handleRemoveWaypoint,
     sortedWaypoints,
     mergedWaypointSegments,
@@ -158,6 +178,7 @@ export default function Home() {
     routeDetails,
     setRouteDetails,
     showDetailsModal,
+    openEditDetailsModal,
     isSubmittingDetails,
     isParsingGPX,
     handleFileLoaded,
@@ -170,6 +191,14 @@ export default function Home() {
     onWaypointsLoaded: (wps) => setWaypoints(wps),
     onResetInteractions: handleResetInteractions,
   })
+
+  const effectiveStartTime = routeDetails.startTime || DEFAULT_RACE_START_TIME
+  const effectiveCotMinutes =
+    typeof routeDetails.cutoffHours === "number" &&
+    Number.isFinite(routeDetails.cutoffHours) &&
+    routeDetails.cutoffHours > 0
+      ? Math.round(routeDetails.cutoffHours * 60)
+      : null
 
   const {
     isSaving,
@@ -192,6 +221,8 @@ export default function Home() {
       fileName: fileName || "route.gpx",
       raceName: routeDetails.raceName || fileName || t("pendingSave.defaultRouteName"),
       raceDate: routeDetails.raceDate,
+      startTime: effectiveStartTime,
+      cutoffHours: routeDetails.cutoffHours,
       runnerName: sessionRunnerName,
       waypoints,
     })
@@ -199,7 +230,7 @@ export default function Home() {
     if (res?.needsAuth) {
       window.location.href = "/login"
     }
-  }, [savedRouteId, unsaveRoute, rawGpxContent, fileName, routeDetails, sessionRunnerName, waypoints, saveRoute, t])
+  }, [savedRouteId, unsaveRoute, rawGpxContent, fileName, routeDetails, effectiveStartTime, sessionRunnerName, waypoints, saveRoute, t])
 
   // Synchronize gpxData with waypoint hook
   if (tempGpxForWaypoints !== gpxData) {
@@ -219,6 +250,49 @@ export default function Home() {
   const handleShare = useCallback(() => {
     setShowShareModal(true)
   }, [])
+
+  const handleExportPdf = useCallback(async () => {
+    if (!canExportPdf || isExportingPdf || !gpxData || gpxData.trackPoints.length === 0) {
+      return
+    }
+    setIsExportingPdf(true)
+    try {
+      await downloadRacePlanPdf({
+        gpxData,
+        waypoints: sortedWaypoints,
+        raceName:
+          routeDetails.raceName ||
+          (fileName ? fileName.replace(/\.gpx$/i, "") : t("home.defaultRouteName")),
+        runnerName: sessionRunnerName || undefined,
+        raceDate: routeDetails.raceDate || undefined,
+        startTime: effectiveStartTime,
+        runnerProfile: { runnerLevel, effortLevel },
+        hrGuidance: calculateHeartRateGuidance(effortLevel, hrInput),
+        raceCotMinutes: effectiveCotMinutes,
+        defaultStopMinutes,
+        locale: locale === "en" ? "en" : "id",
+      })
+    } finally {
+      setIsExportingPdf(false)
+    }
+  }, [
+    canExportPdf,
+    isExportingPdf,
+    gpxData,
+    sortedWaypoints,
+    routeDetails.raceName,
+    routeDetails.raceDate,
+    fileName,
+    sessionRunnerName,
+    effectiveStartTime,
+    runnerLevel,
+    effortLevel,
+    hrInput,
+    effectiveCotMinutes,
+    defaultStopMinutes,
+    locale,
+    t,
+  ])
 
   const [segmentTab, setSegmentTab] = useState<SegmentTabType | null>(null)
 
@@ -360,9 +434,46 @@ export default function Home() {
                         raceName={routeDetails.raceName}
                         userName={sessionRunnerName}
                         raceDate={routeDetails.raceDate}
+                        startTime={effectiveStartTime}
+                        cutoffHours={routeDetails.cutoffHours}
                         stats={gpxData.stats}
                         waypointCount={sortedWaypoints.length}
                         fileName={fileName}
+                        actionSlot={
+                          <div className="flex flex-wrap items-center gap-2">
+                            {canExportPdf && (
+                              <button
+                                type="button"
+                                onClick={handleExportPdf}
+                                disabled={gpxData.trackPoints.length === 0 || isExportingPdf}
+                                className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#1B4332] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
+                                title={t("raceBrief.exportBtn")}
+                              >
+                                {isExportingPdf ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                <span>
+                                  {isExportingPdf
+                                    ? t("raceBrief.exportingBtn")
+                                    : t("raceBrief.exportBtn")}
+                                </span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={openEditDetailsModal}
+                              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#2D3436] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] hover:text-[#1B4332] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px"
+                              title={t("routeDetail.editDetailsAria")}
+                              aria-label={t("routeDetail.editDetailsAria")}
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t("routeDetail.editBtn")}</span>
+                            </button>
+                          </div>
+                        }
                       />
                     </div>
 
@@ -409,6 +520,7 @@ export default function Home() {
                         key={fileName}
                         segments={gpxData.segments}
                         waypointSegments={mergedWaypointSegments}
+                        trackPoints={gpxData.trackPoints}
                         highlightRange={highlightRange}
                         activeTab={effectiveSegmentTab}
                         onSegmentClick={handleSegmentClick}
@@ -460,7 +572,25 @@ export default function Home() {
                       )}
 
                       <div data-tour={user ? "pace-estimator" : undefined}>
-                        <PaceEstimator stats={gpxData.stats} />
+                        <PaceEstimator
+                          stats={gpxData.stats}
+                          trackPoints={gpxData.trackPoints}
+                          waypoints={sortedWaypoints}
+                          runnerLevel={runnerLevel}
+                          onRunnerLevelChange={setRunnerLevel}
+                          effortLevel={effortLevel}
+                          onEffortLevelChange={setEffortLevel}
+                          hrInput={hrInput}
+                          onHrInputChange={setHrInput}
+                          raceCotMinutes={effectiveCotMinutes}
+                          raceDate={routeDetails.raceDate || undefined}
+                          startTime={effectiveStartTime}
+                          defaultStopMinutes={defaultStopMinutes}
+                          onDefaultStopMinutesChange={setDefaultStopMinutes}
+                          onUpdateWaypointMeta={handleUpdateWaypointMeta}
+                          onExportPdf={handleExportPdf}
+                          isExportingPdf={isExportingPdf}
+                        />
                       </div>
 
                       {/* Waypoint Management when anonymous (stays in locked group with login CTA) */}
@@ -479,7 +609,10 @@ export default function Home() {
                       <div data-tour={user ? "weather-forecast" : undefined}>
                         <WeatherForecast
                           center={gpxData.center}
-                          initialDate={routeDetails.raceDate}
+                          raceDate={routeDetails.raceDate}
+                          startTime={effectiveStartTime}
+                          cutoffHours={routeDetails.cutoffHours}
+                          waypoints={sortedWaypoints}
                         />
                       </div>
 

@@ -14,6 +14,8 @@ export interface PendingRouteData {
   fileName: string
   raceName: string
   raceDate?: string
+  startTime?: string
+  cutoffHours?: number | null
   runnerName?: string
   waypoints?: Waypoint[]
 }
@@ -110,6 +112,8 @@ export function usePendingRouteSave() {
           name: pending!.raceName || pending!.fileName || t("pendingSave.defaultRouteName"),
           gpxContent: pending!.gpxContent,
           raceDate: pending!.raceDate,
+          startTime: pending!.startTime,
+          cutoffHours: pending!.cutoffHours,
           runnerName: pending!.runnerName,
           waypoints: pending!.waypoints,
         })
@@ -154,6 +158,8 @@ export function usePendingRouteSave() {
           name: data.raceName || data.fileName || t("pendingSave.defaultRouteName"),
           gpxContent: data.gpxContent,
           raceDate: data.raceDate,
+          startTime: data.startTime,
+          cutoffHours: data.cutoffHours,
           runnerName: data.runnerName,
           waypoints: data.waypoints,
         })

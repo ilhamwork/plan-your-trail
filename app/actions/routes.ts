@@ -27,11 +27,17 @@ const WaypointInputSchema = z
   .object({
     id: z.string().optional(),
     isFromGpx: z.boolean().optional(),
-    name: z.string(),
+    name: z.string().max(120),
     lat: z.number(),
     lon: z.number(),
     ele: z.number(),
     distance: z.number(),
+    isCop: z.boolean().optional(),
+    cutoffTime: z.string().max(20).optional(),
+    stopMinutes: z.number().min(0).max(180).optional(),
+    // Legacy fields accepted as optional for backward compatibility with older saved routes
+    nutritionNotes: z.string().max(500).optional(),
+    gearNotes: z.string().max(500).optional(),
   })
   .strict()
 
@@ -43,6 +49,12 @@ const SaveRouteInputSchema = z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD")
       .optional(),
+    startTime: z
+      .string()
+      .regex(/^\d{2}:\d{2}$/, "Format waktu start harus HH:MM")
+      .optional()
+      .nullable(),
+    cutoffHours: z.number().positive().max(168).optional().nullable(),
     runnerName: z.string().max(100).optional(),
     waypoints: z.array(WaypointInputSchema).optional(),
   })
@@ -63,6 +75,12 @@ const UpdateRouteInputSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD")
       .optional()
       .nullable(),
+    startTime: z
+      .string()
+      .regex(/^\d{2}:\d{2}$/, "Format waktu start harus HH:MM")
+      .optional()
+      .nullable(),
+    cutoffHours: z.number().positive().max(168).optional().nullable(),
     waypoints: z.array(WaypointInputSchema).optional(),
   })
   .strict()
@@ -252,6 +270,10 @@ export async function saveRouteAction(
     bounds: parsedGpx.bounds,
     center: parsedGpx.center,
     raceDate: parsed.data.raceDate,
+    ...(parsed.data.startTime ? { startTime: parsed.data.startTime } : {}),
+    ...(typeof parsed.data.cutoffHours === "number"
+      ? { cutoffHours: parsed.data.cutoffHours }
+      : {}),
     runnerName: parsed.data.runnerName,
     waypoints: parsed.data.waypoints ?? parsedGpx.waypoints,
   }
@@ -526,6 +548,8 @@ export async function updateRouteAction(
   const updatedMetrics = {
     ...currentMetrics,
     ...(parsed.data.raceDate !== undefined ? { raceDate: parsed.data.raceDate ?? undefined } : {}),
+    ...(parsed.data.startTime !== undefined ? { startTime: parsed.data.startTime ?? undefined } : {}),
+    ...(parsed.data.cutoffHours !== undefined ? { cutoffHours: parsed.data.cutoffHours ?? null } : {}),
     ...(parsed.data.waypoints !== undefined ? { waypoints: parsed.data.waypoints } : {}),
   }
 

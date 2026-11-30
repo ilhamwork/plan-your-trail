@@ -48,6 +48,8 @@ export default async function RouteDetailPage({ params }: RouteDetailPageProps) 
     bounds: [[number, number], [number, number]]
     center: [number, number]
     raceDate?: string
+    startTime?: string
+    cutoffHours?: number | null
     runnerName?: string
     waypoints?: Waypoint[]
   }
@@ -92,6 +94,8 @@ export default async function RouteDetailPage({ params }: RouteDetailPageProps) 
           routeName={savedRoute.name}
           gpxData={gpxData}
           raceDate={metrics.raceDate}
+          startTime={metrics.startTime}
+          cutoffHours={metrics.cutoffHours}
           runnerName={metrics.runnerName || savedRoute.userName || undefined}
           createdAt={
             savedRoute.createdAt

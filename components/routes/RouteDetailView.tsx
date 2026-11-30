@@ -15,11 +15,18 @@ import {
   AlertCircle,
   Loader2,
   RotateCcw,
+  FileDown,
 } from "lucide-react"
 
 import type { GPXData, TrackPoint, Segment, WaypointSegment } from "@/lib/types"
+import type { RouteDetailsData } from "@/components/trail/ModalFormInfo"
+import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
+import { calculateHeartRateGuidance } from "@/lib/pace/finish-time"
+import { downloadRacePlanPdf } from "@/lib/pdf/race-plan-pdf"
+import { useEntitlements } from "@/lib/entitlements"
 import { useHighlightRange } from "@/lib/use-highlight-range"
 import { useWaypoints } from "@/components/trail/hooks/useWaypoints"
+import { useRunnerEstimatorPrefs } from "@/components/trail/hooks/useRunnerEstimatorPrefs"
 import { useSegmentNavigation } from "@/components/trail/hooks/useSegmentNavigation"
 import { HeaderInfo } from "@/components/trail/HeaderInfo"
 import { SegmentList, type SegmentTabType } from "@/components/trail/SegmentList"
@@ -106,6 +113,8 @@ interface RouteDetailViewProps {
   routeName: string
   gpxData: GPXData
   raceDate?: string
+  startTime?: string
+  cutoffHours?: number | null
   runnerName?: string
   createdAt?: string
 }
@@ -115,21 +124,48 @@ export function RouteDetailView({
   routeName,
   gpxData,
   raceDate,
+  startTime: initialStartTime,
+  cutoffHours: initialCutoffHours,
   runnerName,
   createdAt,
 }: RouteDetailViewProps) {
   const router = useRouter()
   const { t, locale } = useI18n()
+  const { can } = useEntitlements()
+  const canExportPdf = can("export_pdf")
   const [hoveredPoint, setHoveredPoint] = useState<TrackPoint | null>(null)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
   const [isEditingDetails, setIsEditingDetails] = useState(false)
 
+  // Unified Finish Time Estimator state synced with Pro Checkpoint Schedule & Race Plan PDF
+  const {
+    runnerLevel,
+    setRunnerLevel,
+    effortLevel,
+    setEffortLevel,
+    hrInput,
+    setHrInput,
+    defaultStopMinutes,
+    setDefaultStopMinutes,
+  } = useRunnerEstimatorPrefs()
+
   // Route details state (editable)
-  const [routeDetails, setRouteDetails] = useState({
+  const [routeDetails, setRouteDetails] = useState<RouteDetailsData>({
     raceName: routeName,
     raceDate: raceDate || "",
+    startTime: initialStartTime || DEFAULT_RACE_START_TIME,
+    cutoffHours: initialCutoffHours ?? null,
   })
+
+  const effectiveStartTime = routeDetails.startTime || DEFAULT_RACE_START_TIME
+  const effectiveCotMinutes =
+    typeof routeDetails.cutoffHours === "number" &&
+    Number.isFinite(routeDetails.cutoffHours) &&
+    routeDetails.cutoffHours > 0
+      ? Math.round(routeDetails.cutoffHours * 60)
+      : null
 
   // Waypoints management state
   const {
@@ -137,10 +173,49 @@ export function RouteDetailView({
     setWaypoints,
     handleAddWaypoint,
     handleEditWaypoint,
+    handleUpdateWaypointMeta,
     handleRemoveWaypoint,
     sortedWaypoints,
     mergedWaypointSegments,
   } = useWaypoints(gpxData, gpxData.waypoints || [])
+
+  const handleExportPdf = useCallback(async () => {
+    if (!canExportPdf || isExportingPdf || gpxData.trackPoints.length === 0) return
+    setIsExportingPdf(true)
+    try {
+      await downloadRacePlanPdf({
+        gpxData,
+        waypoints: sortedWaypoints,
+        raceName: routeDetails.raceName || routeName,
+        runnerName,
+        raceDate: routeDetails.raceDate || undefined,
+        startTime: effectiveStartTime,
+        runnerProfile: { runnerLevel, effortLevel },
+        hrGuidance: calculateHeartRateGuidance(effortLevel, hrInput),
+        raceCotMinutes: effectiveCotMinutes,
+        defaultStopMinutes,
+        locale: locale === "en" ? "en" : "id",
+      })
+    } finally {
+      setIsExportingPdf(false)
+    }
+  }, [
+    canExportPdf,
+    isExportingPdf,
+    gpxData,
+    sortedWaypoints,
+    routeDetails.raceName,
+    routeDetails.raceDate,
+    routeName,
+    runnerName,
+    effectiveStartTime,
+    runnerLevel,
+    effortLevel,
+    hrInput,
+    effectiveCotMinutes,
+    defaultStopMinutes,
+    locale,
+  ])
 
   // Highlight range for segments and points
   const {
@@ -159,9 +234,11 @@ export function RouteDetailView({
   const [savedWaypointsJson, setSavedWaypointsJson] = useState(() =>
     JSON.stringify(gpxData.waypoints || [])
   )
-  const [savedDetails, setSavedDetails] = useState({
+  const [savedDetails, setSavedDetails] = useState<RouteDetailsData>({
     raceName: routeName,
     raceDate: raceDate || "",
+    startTime: initialStartTime || DEFAULT_RACE_START_TIME,
+    cutoffHours: initialCutoffHours ?? null,
   })
 
   const currentWaypointsJson = useMemo(
@@ -172,13 +249,22 @@ export function RouteDetailView({
   const hasUnsavedChanges = useMemo(() => {
     const nameChanged = routeDetails.raceName !== savedDetails.raceName
     const dateChanged = (routeDetails.raceDate || "") !== (savedDetails.raceDate || "")
+    const startChanged =
+      (routeDetails.startTime || DEFAULT_RACE_START_TIME) !==
+      (savedDetails.startTime || DEFAULT_RACE_START_TIME)
+    const cotChanged =
+      (routeDetails.cutoffHours ?? null) !== (savedDetails.cutoffHours ?? null)
     const waypointsChanged = currentWaypointsJson !== savedWaypointsJson
-    return nameChanged || dateChanged || waypointsChanged
+    return nameChanged || dateChanged || startChanged || cotChanged || waypointsChanged
   }, [
     routeDetails.raceName,
     savedDetails.raceName,
     routeDetails.raceDate,
     savedDetails.raceDate,
+    routeDetails.startTime,
+    savedDetails.startTime,
+    routeDetails.cutoffHours,
+    savedDetails.cutoffHours,
     currentWaypointsJson,
     savedWaypointsJson,
   ])
@@ -250,6 +336,8 @@ export function RouteDetailView({
         routeId,
         name: routeDetails.raceName,
         raceDate: routeDetails.raceDate || null,
+        startTime: effectiveStartTime,
+        cutoffHours: routeDetails.cutoffHours ?? null,
         waypoints,
       })
 
@@ -262,6 +350,8 @@ export function RouteDetailView({
       setSavedDetails({
         raceName: routeDetails.raceName,
         raceDate: routeDetails.raceDate || "",
+        startTime: effectiveStartTime,
+        cutoffHours: routeDetails.cutoffHours ?? null,
       })
       setSaveMessage(t("routeDetail.saveSuccess"))
       setTimeout(() => setSaveMessage(null), 4000)
@@ -282,6 +372,8 @@ export function RouteDetailView({
     setRouteDetails({
       raceName: savedDetails.raceName,
       raceDate: savedDetails.raceDate,
+      startTime: savedDetails.startTime || DEFAULT_RACE_START_TIME,
+      cutoffHours: savedDetails.cutoffHours ?? null,
     })
     setSaveError(null)
   }, [savedWaypointsJson, savedDetails, gpxData.waypoints, setWaypoints])
@@ -311,6 +403,7 @@ export function RouteDetailView({
 
   return (
     <div>
+      <div>
       {/* 1. Hero Stage: Route Map + Elevation Chart (No margin, no padding, no card) */}
       {mapProps && (
         <MapView
@@ -362,6 +455,8 @@ export function RouteDetailView({
                 raceName={routeDetails.raceName}
                 userName={runnerName || ""}
                 raceDate={routeDetails.raceDate}
+                startTime={effectiveStartTime}
+                cutoffHours={routeDetails.cutoffHours}
                 stats={gpxData.stats}
                 waypointCount={sortedWaypoints.length}
                 actionSlot={
@@ -389,6 +484,27 @@ export function RouteDetailView({
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t("routeDetail.downloadGpx")}</span>
                     </button>
+
+                    {canExportPdf && (
+                      <button
+                        type="button"
+                        onClick={handleExportPdf}
+                        disabled={gpxData.trackPoints.length === 0 || isExportingPdf}
+                        className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#1B4332] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
+                        title={t("raceBrief.exportBtn")}
+                      >
+                        {isExportingPdf ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>
+                          {isExportingPdf
+                            ? t("raceBrief.exportingBtn")
+                            : t("raceBrief.exportBtn")}
+                        </span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -436,6 +552,7 @@ export function RouteDetailView({
                 key={routeId}
                 segments={gpxData.segments}
                 waypointSegments={mergedWaypointSegments}
+                trackPoints={gpxData.trackPoints}
                 highlightRange={highlightRange}
                 activeTab={effectiveSegmentTab}
                 onSegmentClick={handleSegmentClick}
@@ -453,10 +570,31 @@ export function RouteDetailView({
           {/* Right Sticky Planning Sidebar */}
           <aside className="flex flex-col gap-5 lg:sticky lg:top-20 lg:col-span-5 xl:col-span-4">
             <div className="flex flex-col gap-5 border-t border-[#D1D5DB] pt-6 lg:border-t-0 lg:pt-0">
-              <PaceEstimator stats={gpxData.stats} />
+              <PaceEstimator
+                stats={gpxData.stats}
+                trackPoints={gpxData.trackPoints}
+                waypoints={sortedWaypoints}
+                runnerLevel={runnerLevel}
+                onRunnerLevelChange={setRunnerLevel}
+                effortLevel={effortLevel}
+                onEffortLevelChange={setEffortLevel}
+                hrInput={hrInput}
+                onHrInputChange={setHrInput}
+                raceCotMinutes={effectiveCotMinutes}
+                raceDate={routeDetails.raceDate || undefined}
+                startTime={effectiveStartTime}
+                defaultStopMinutes={defaultStopMinutes}
+                onDefaultStopMinutesChange={setDefaultStopMinutes}
+                onUpdateWaypointMeta={handleUpdateWaypointMeta}
+                onExportPdf={handleExportPdf}
+                isExportingPdf={isExportingPdf}
+              />
               <WeatherForecast
                 center={gpxData.center}
-                initialDate={routeDetails.raceDate || undefined}
+                raceDate={routeDetails.raceDate || undefined}
+                startTime={effectiveStartTime}
+                cutoffHours={routeDetails.cutoffHours}
+                waypoints={sortedWaypoints}
               />
             </div>
 
@@ -531,6 +669,7 @@ export function RouteDetailView({
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}
         route={gpxData}
+        routeId={routeId}
         raceName={routeDetails.raceName}
         userName={runnerName || "Anonymous"}
         raceDate={routeDetails.raceDate}
@@ -546,9 +685,12 @@ export function RouteDetailView({
           setRouteDetails({
             raceName: savedDetails.raceName,
             raceDate: savedDetails.raceDate,
+            startTime: savedDetails.startTime || DEFAULT_RACE_START_TIME,
+            cutoffHours: savedDetails.cutoffHours ?? null,
           })
         }}
       />
+      </div>
     </div>
   )
 }
