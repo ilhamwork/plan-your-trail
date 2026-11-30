@@ -2,16 +2,35 @@
 
 import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { X, Share2, Download, Share } from "lucide-react"
+import {
+  X,
+  Share2,
+  Download,
+  Share,
+  Link2,
+  Copy,
+  Check,
+  Trash2,
+  Lock,
+  Loader2,
+} from "lucide-react"
 import { toPng } from "html-to-image"
 import { ShareCard } from "./ShareCard"
 import type { GPXData } from "@/lib/types"
 import { useI18n } from "@/lib/i18n/context"
+import { useEntitlements } from "@/lib/entitlements"
+import {
+  createRouteShareLinkAction,
+  getRouteShareLinkAction,
+  revokeRouteShareLinkAction,
+  type RouteShareResult,
+} from "@/app/actions/route-share"
 
 interface ShareModalProps {
   isOpen: boolean
   onClose: () => void
   route: GPXData | null
+  routeId?: string
   raceName: string
   userName: string
   raceDate: string
@@ -21,14 +40,94 @@ export function ShareModal({
   isOpen,
   onClose,
   route,
+  routeId,
   raceName,
   userName,
   raceDate,
 }: ShareModalProps) {
   const { t } = useI18n()
+  const { can } = useEntitlements()
+  const canShareLink = can("share_link")
   const [isDownloading, setIsDownloading] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+
+  // Public share link state (Pro)
+  const [shareLink, setShareLink] = useState<RouteShareResult | null>(null)
+  const [isLoadingLink, setIsLoadingLink] = useState(false)
+  const [linkError, setLinkError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen || !routeId || !canShareLink) return
+    let cancelled = false
+    setLinkError(null)
+    setIsLoadingLink(true)
+    getRouteShareLinkAction({ routeId })
+      .then((res) => {
+        if (!cancelled && res.ok) {
+          setShareLink(res.data)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingLink(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, routeId, canShareLink])
+
+  const handleCreateLink = async () => {
+    if (!routeId) return
+    setIsLoadingLink(true)
+    setLinkError(null)
+    try {
+      const res = await createRouteShareLinkAction({ routeId })
+      if (!res.ok) {
+        setLinkError(res.error.message)
+      } else {
+        setShareLink(res.data)
+      }
+    } catch {
+      setLinkError(t("actions.shareError"))
+    } finally {
+      setIsLoadingLink(false)
+    }
+  }
+
+  const handleRevokeLink = async () => {
+    if (!shareLink) return
+    setIsLoadingLink(true)
+    setLinkError(null)
+    try {
+      const res = await revokeRouteShareLinkAction({ shareId: shareLink.shareId })
+      if (!res.ok) {
+        setLinkError(res.error.message)
+      } else {
+        setShareLink(null)
+      }
+    } catch {
+      setLinkError(t("actions.shareError"))
+    } finally {
+      setIsLoadingLink(false)
+    }
+  }
+
+  const fullShareUrl =
+    shareLink && typeof window !== "undefined"
+      ? `${window.location.origin}${shareLink.path}`
+      : shareLink?.path ?? ""
+
+  const handleCopyLink = async () => {
+    if (!fullShareUrl) return
+    try {
+      await navigator.clipboard.writeText(fullShareUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // ignore clipboard errors
+    }
+  }
 
   // Use effect for client-side window detection
   useEffect(() => {
@@ -202,6 +301,94 @@ export function ShareModal({
                     </button>
                   )}
                 </div>
+
+                {/* Public Share Link Section (Pro, saved routes only) */}
+                {routeId && (
+                  <div className="border-t border-gray-100 pt-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-sm font-bold text-[#111827]">
+                        <Link2 className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
+                        <span>{t("shareLink.title")}</span>
+                      </div>
+                      {!canShareLink && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                          PRO
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">
+                      {t("shareLink.desc")}
+                    </p>
+
+                    {canShareLink ? (
+                      <div className="mt-3 space-y-2">
+                        {shareLink ? (
+                          <>
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                readOnly
+                                value={fullShareUrl}
+                                aria-label={t("shareLink.urlAria")}
+                                className="min-h-10 min-w-0 flex-1 rounded-xl border border-[#D1D5DB] bg-[#FAF6F1] px-3 text-xs font-medium text-[#111827]"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleCopyLink}
+                                className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#1B4332] px-3 text-xs font-semibold text-white transition hover:bg-[#143326]"
+                              >
+                                {copied ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5" />
+                                    <span>{t("shareLink.copied")}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3.5 w-3.5" />
+                                    <span>{t("shareLink.copy")}</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleRevokeLink}
+                              disabled={isLoadingLink}
+                              className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#B91C1C] hover:underline disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3 w-3" aria-hidden="true" />
+                              <span>{t("shareLink.revoke")}</span>
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleCreateLink}
+                            disabled={isLoadingLink}
+                            className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#1B4332] bg-white px-4 text-xs font-semibold text-[#1B4332] transition hover:bg-[#FAF6F1] disabled:opacity-50"
+                          >
+                            {isLoadingLink ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Link2 className="h-3.5 w-3.5" />
+                            )}
+                            <span>{t("shareLink.createBtn")}</span>
+                          </button>
+                        )}
+                        {linkError && (
+                          <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                            {linkError}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                        {t("shareLink.proLockedNote")}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {/* Hidden Card for Exporting */}
                 <div className="fixed top-[-99999px] left-[-99999px] overflow-hidden">

@@ -64,8 +64,8 @@ export function ShareCard({
       if (segDist <= 0) continue
 
       const g = points[i].gradient
-      if (g > 3) uphillDist += segDist
-      else if (g < -3) downhillDist += segDist
+      if (g > 5) uphillDist += segDist
+      else if (g < -5) downhillDist += segDist
       else flatDist += segDist
     }
 
@@ -207,14 +207,14 @@ export function ShareCard({
         <div className="flex flex-col items-center space-y-5">
           <div className="flex w-1/2 items-center justify-between gap-12 text-2xl font-bold tracking-tight">
             <div className="flex items-center gap-3">
-              <span className="text-3xl text-[#EF4444]">▲</span>
+              <span className="text-3xl text-[#F97316]">▲</span>
               <span>
                 {t("share.uphill")}{" "}
                 <span className="ml-1">{gradientDistribution.uphill}%</span>
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-3xl text-[#FACC15]">▬</span>
+              <span className="text-3xl text-[#22C55E]">▬</span>
               <span>
                 {t("share.flat")} <span className="ml-1">{gradientDistribution.flat}%</span>
               </span>
@@ -232,11 +232,11 @@ export function ShareCard({
           <div className="flex h-4 w-1/2 justify-center overflow-hidden rounded-full bg-white/10">
             <div
               style={{ width: `${gradientDistribution.uphill}%` }}
-              className="bg-[#EF4444]"
+              className="bg-[#F97316]"
             />
             <div
               style={{ width: `${gradientDistribution.flat}%` }}
-              className="bg-[#FACC15]"
+              className="bg-[#22C55E]"
             />
             <div
               style={{ width: `${gradientDistribution.downhill}%` }}
