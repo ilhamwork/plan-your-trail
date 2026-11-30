@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Check, Loader2, type LucideIcon } from "lucide-react"
 import { trackEvent } from "@/lib/analytics/events"
-import { useEntitlements } from "@/lib/entitlements"
+import { useEntitlements, PRO_LAUNCHED } from "@/lib/entitlements"
 import { joinWaitlistAction } from "@/app/actions/waitlist"
 import { useI18n } from "@/lib/i18n/context"
 
@@ -108,7 +108,14 @@ export function ComingSoonLock({
       {!hideCta && (
         <div className="mt-5">
           {user ? (
-            isJoined ? (
+            PRO_LAUNCHED ? (
+              <Link
+                href="/pricing"
+                className="flex min-h-11 w-full items-center justify-center rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+              >
+                {t("pricing.upgradeCtaShort")}
+              </Link>
+            ) : isJoined ? (
               <div className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-50 px-6 py-2.5 text-sm font-semibold text-emerald-900">
                 <Check className="h-4 w-4" />
                 <span>{t("comingSoon.joined")}</span>

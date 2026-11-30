@@ -86,6 +86,17 @@ export default async function AccountPage() {
                 <ChevronRight className="h-4 w-4" />
               </Link>
 
+              <Link
+                href="/account/subscription"
+                className="flex h-11 w-full items-center justify-between rounded-xl bg-[#1B4332] px-4 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>{t("subscription.manageBtn")}</span>
+                </span>
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+
               <SignOutButton className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#2D3436] bg-white px-4 text-sm font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] disabled:opacity-50">
                 <span>{t("account.signOutBtn")}</span>
               </SignOutButton>

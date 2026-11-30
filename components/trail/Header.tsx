@@ -113,13 +113,26 @@ export function Header() {
                         <Link
                           href="/account"
                           className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
-                            pathname.startsWith("/account")
+                            pathname === "/account"
                               ? "bg-[#1B4332]/10 font-semibold text-[#1B4332]"
                               : "text-[#2D3436] hover:bg-[#FAF6F1]"
                           }`}
                         >
                           <User className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
                           <span>{t("nav.profile")}</span>
+                        </Link>
+                      </DropdownMenuItem>
+
+                      <DropdownMenuItem asChild>
+                        <Link
+                          href="/pricing"
+                          className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                            pathname.startsWith("/pricing") || pathname.startsWith("/account/subscription")
+                              ? "bg-[#1B4332]/10 font-semibold text-[#1B4332]"
+                              : "text-[#2D3436] hover:bg-[#FAF6F1]"
+                          }`}
+                        >
+                          <span>{t("pricing.navLabel")}</span>
                         </Link>
                       </DropdownMenuItem>
 

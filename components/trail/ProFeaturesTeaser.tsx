@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Link from "next/link"
 import {
   Check,
   Clock,
@@ -13,7 +14,7 @@ import {
   Sun,
 } from "lucide-react"
 import type { Waypoint } from "@/lib/types"
-import { useEntitlements } from "@/lib/entitlements"
+import { useEntitlements, PRO_LAUNCHED } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
 import { trackEvent } from "@/lib/analytics/events"
 import { joinWaitlistAction } from "@/app/actions/waitlist"
@@ -221,9 +222,16 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
         </p>
       )}
 
-      {/* Single Early Access Waitlist CTA */}
+      {/* Single Pro Upgrade or Early Access CTA */}
       <div className="mt-6">
-        {isJoined ? (
+        {PRO_LAUNCHED ? (
+          <Link
+            href="/pricing"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+          >
+            <span>{t("pricing.upgradeCtaShort")}</span>
+          </Link>
+        ) : isJoined ? (
           <div className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-50 px-6 py-2.5 text-sm font-semibold text-emerald-900">
             <Check className="h-4 w-4" aria-hidden="true" />
             <span>{t("proTeaser.ctaJoined")}</span>
