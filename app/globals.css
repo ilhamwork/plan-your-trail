@@ -418,3 +418,28 @@
 .maplibregl-ctrl-bottom-right {
     margin-bottom: 28px !important;
 }
+
+/* Lightweight Race Brief A4 Print Media Styles (P3-T1) */
+@page {
+    size: A4 portrait;
+    margin: 12mm;
+}
+
+@media print {
+    html,
+    body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .print-break-inside-avoid {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}
