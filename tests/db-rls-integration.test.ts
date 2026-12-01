@@ -12,7 +12,6 @@ const EXPECTED_TABLES = [
   "session",
   "user",
   "verification",
-  "waitlist",
   "weather_cache",
 ]
 

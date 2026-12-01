@@ -62,7 +62,6 @@ async function handleDailyAnalytics(request: Request) {
           analyses: metrics.analyses.total,
           routesSaved: metrics.routes.totalSaved,
           newUsers: metrics.users.newRegistrations,
-          waitlist: metrics.waitlist.totalJoined,
         },
       },
       "Daily analytics cron completed"

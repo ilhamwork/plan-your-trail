@@ -22,7 +22,6 @@ export const EXPECTED_RESTORE_TABLES = [
   "session",
   "user",
   "verification",
-  "waitlist",
   "weather_cache",
 ]
 

@@ -59,9 +59,8 @@ describe("Daily Analytics Cron & Database Queries", () => {
       // 1. routeAnalysis
       // 2. savedRoute
       // 3. user count
-      // 4. waitlist
-      // 5. feedback count
-      // 6. auditLog count
+      // 4. feedback count
+      // 5. auditLog count
       const mockAnalyses = [
         {
           id: "a1",
@@ -84,18 +83,11 @@ describe("Daily Analytics Cron & Database Queries", () => {
         { id: "r2", hidden: true },
       ]
 
-      const mockWaitlist = [
-        { id: "w1", feature: "weather_hourly" },
-        { id: "w2", feature: "weather_hourly" },
-        { id: "w3", feature: "waypoint_management" },
-      ]
-
       const mockWhere = vi
         .fn()
         .mockResolvedValueOnce(mockAnalyses) // routeAnalysis
         .mockResolvedValueOnce(mockRoutes) // savedRoute
         .mockResolvedValueOnce([{ total: 3 }]) // user count
-        .mockResolvedValueOnce(mockWaitlist) // waitlist
         .mockResolvedValueOnce([{ total: 1 }]) // feedback count
         .mockResolvedValueOnce([{ total: 5 }]) // auditLog count
 
@@ -142,11 +134,6 @@ describe("Daily Analytics Cron & Database Queries", () => {
       expect(body.metrics.routes.activeSaved).toBe(1)
       expect(body.metrics.routes.hiddenSaved).toBe(1)
       expect(body.metrics.users.newRegistrations).toBe(3)
-      expect(body.metrics.waitlist.totalJoined).toBe(3)
-      expect(body.metrics.waitlist.byFeature).toEqual({
-        weather_hourly: 2,
-        waypoint_management: 1,
-      })
       expect(body.metrics.feedback.totalSubmitted).toBe(1)
       expect(body.metrics.audit.totalEvents).toBe(5)
     })
@@ -157,7 +144,6 @@ describe("Daily Analytics Cron & Database Queries", () => {
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ total: 0 }])
-        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ total: 0 }])
         .mockResolvedValueOnce([{ total: 0 }])
 
@@ -239,7 +225,6 @@ describe("Daily Analytics Cron & Database Queries", () => {
         .mockResolvedValueOnce(mockAnalyses)
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ total: 1 }])
-        .mockResolvedValueOnce([{ id: "w1", feature: "export_pdf" }])
         .mockResolvedValueOnce([{ total: 0 }])
         .mockResolvedValueOnce([{ total: 2 }])
 
@@ -254,7 +239,6 @@ describe("Daily Analytics Cron & Database Queries", () => {
       expect(metrics.analyses.total).toBe(1)
       expect(metrics.analyses.authenticated).toBe(1)
       expect(metrics.users.newRegistrations).toBe(1)
-      expect(metrics.waitlist.byFeature.export_pdf).toBe(1)
       expect(metrics.audit.totalEvents).toBe(2)
     })
 
@@ -285,7 +269,6 @@ describe("Daily Analytics Cron & Database Queries", () => {
         },
         routes: { totalSaved: 0, activeSaved: 0, hiddenSaved: 0 },
         users: { newRegistrations: 0 },
-        waitlist: { totalJoined: 0, byFeature: {} },
         feedback: { totalSubmitted: 0 },
         audit: { totalEvents: 0 },
       })

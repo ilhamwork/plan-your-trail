@@ -5,7 +5,6 @@ import {
   routeAnalysis,
   savedRoute,
   user,
-  waitlist,
   feedback,
   auditLog,
   type DailyAnalytics,
@@ -30,10 +29,6 @@ export interface DailyAnalyticsMetrics {
   }
   users: {
     newRegistrations: number
-  }
-  waitlist: {
-    totalJoined: number
-    byFeature: Record<string, number>
   }
   feedback: {
     totalSubmitted: number
@@ -126,26 +121,7 @@ export async function computeDailyMetrics(
     .from(user)
     .where(and(gte(user.createdAt, startOfDay), lt(user.createdAt, endOfDay)))
 
-  // 4. Pro Waitlist Joins
-  const waitlistRows = await db
-    .select({
-      id: waitlist.id,
-      feature: waitlist.feature,
-    })
-    .from(waitlist)
-    .where(
-      and(
-        gte(waitlist.createdAt, startOfDay),
-        lt(waitlist.createdAt, endOfDay)
-      )
-    )
-
-  const waitlistByFeature: Record<string, number> = {}
-  for (const row of waitlistRows) {
-    waitlistByFeature[row.feature] = (waitlistByFeature[row.feature] || 0) + 1
-  }
-
-  // 5. User Feedback (Auxiliary table)
+  // 4. User Feedback (Auxiliary table)
   let feedbackCount = 0
   try {
     const [feedbackCountRow] = await db
@@ -192,10 +168,6 @@ export async function computeDailyMetrics(
     },
     users: {
       newRegistrations: Number(usersCountRow?.total ?? 0),
-    },
-    waitlist: {
-      totalJoined: waitlistRows.length,
-      byFeature: waitlistByFeature,
     },
     feedback: {
       totalSubmitted: feedbackCount,

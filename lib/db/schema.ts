@@ -135,18 +135,6 @@ export const routeAnalysis = pgTable("route_analysis", {
     .defaultNow(),
 })
 
-export const waitlist = pgTable("waitlist", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  feature: text("feature").notNull(), // trigger feature
-  survey: jsonb("survey"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-})
-
 export const weatherCache = pgTable("weather_cache", {
   key: text("key").primaryKey(),
   payload: jsonb("payload").notNull(),
@@ -282,9 +270,6 @@ export type NewRoute = NewSavedRoute
 
 export type RouteAnalysis = typeof routeAnalysis.$inferSelect
 export type NewRouteAnalysis = typeof routeAnalysis.$inferInsert
-
-export type Waitlist = typeof waitlist.$inferSelect
-export type NewWaitlist = typeof waitlist.$inferInsert
 
 export type WeatherCache = typeof weatherCache.$inferSelect
 export type NewWeatherCache = typeof weatherCache.$inferInsert

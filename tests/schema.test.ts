@@ -15,7 +15,6 @@ describe("lib/db/schema & migrations", () => {
     expect(schema.routeAnalysis).toBeDefined()
     expect(schema.savedRoute.userName).toBeDefined()
     expect(schema.routeAnalysis.userName).toBeDefined()
-    expect(schema.waitlist).toBeDefined()
     expect(schema.weatherCache).toBeDefined()
     expect(schema.rateLimit).toBeDefined()
     expect(schema.dailyAnalytics).toBeDefined()
