@@ -153,9 +153,9 @@ export default async function AccountPage() {
               </ul>
             </section>
 
-            {/* Pro Roadmap Section */}
+            {/* Pro Plan Section */}
             <section
-              aria-labelledby="pro-roadmap-heading"
+              aria-labelledby="pro-plan-heading"
               className="border-t border-[#D1D5DB] pt-8"
             >
               <div className="flex items-start gap-4">
@@ -163,17 +163,17 @@ export default async function AccountPage() {
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3
-                      id="pro-roadmap-heading"
+                      id="pro-plan-heading"
                       className="text-base font-bold text-[#2D3436]"
                     >
-                      {t("account.proRoadmapTitle")}
+                      {t("account.proPlanTitle")}
                     </h3>
                     <span className="rounded-full bg-[#F1EDE8] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4332]">
-                      {t("account.proRoadmapBadge")}
+                      {t("account.proPlanBadge")}
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
-                    {t("account.proRoadmapDesc")}
+                    {t("account.proPlanDesc")}
                   </p>
                 </div>
               </div>

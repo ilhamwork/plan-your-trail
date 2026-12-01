@@ -88,7 +88,7 @@ describe("lib/analytics/events", () => {
     })
   })
 
-  it("supports all 9 fixed event names from Section 7", () => {
+  it("supports all 8 fixed event names", () => {
     const fixedEvents: AnalyticsEventName[] = [
       "upload_started",
       "analysis_completed",
@@ -96,7 +96,6 @@ describe("lib/analytics/events", () => {
       "register_clicked",
       "register_completed",
       "route_saved",
-      "waitlist_joined",
       "waypoint_added",
       "waypoint_edited",
     ]
@@ -108,8 +107,6 @@ describe("lib/analytics/events", () => {
         trackEvent(evt, { source: "banner" })
       } else if (evt === "register_completed") {
         trackEvent(evt, { method: "google" })
-      } else if (evt === "waitlist_joined") {
-        trackEvent(evt, { feature: "export_pdf", source: "modal" })
       } else {
         trackEvent(evt, { source: "test" })
       }

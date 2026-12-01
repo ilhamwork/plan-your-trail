@@ -29,8 +29,6 @@ export const RATE_LIMITS = {
   shareLinkWindowSeconds: 3600,
   paymentCreatePerHour: 10,
   paymentCreateWindowSeconds: 3600,
-  waitlistPerHour: 10,
-  waitlistWindowSeconds: 3600,
   authPerMinute: 15,
   authWindowSeconds: 60,
   emailResendCooldownSeconds: 60,

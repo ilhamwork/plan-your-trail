@@ -10,7 +10,6 @@ export type AnalyticsEventName =
   | "register_clicked"
   | "register_completed"
   | "route_saved"
-  | "waitlist_joined"
   | "waypoint_added"
   | "waypoint_edited"
 
@@ -41,10 +40,6 @@ export interface AnalyticsEventPayloads {
   route_saved: {
     source?: string
     routeId?: string
-  }
-  waitlist_joined: {
-    feature: string
-    source?: string
   }
   waypoint_added: {
     source?: string

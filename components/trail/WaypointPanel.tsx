@@ -12,17 +12,15 @@ import {
   Check,
   Download,
   Lock,
-  Flag,
   Clock,
 } from "lucide-react"
 import type { Waypoint, TrackPoint } from "@/lib/types"
 import { downloadGPX } from "@/lib/gpx-export"
 import { formatKm, formatKmLabel } from "@/lib/format"
-import { useEntitlements, PRO_LAUNCHED } from "@/lib/entitlements"
+import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
 import { trackEvent } from "@/lib/analytics/events"
-import { joinWaitlistAction } from "@/app/actions/waitlist"
-import { ComingSoonLock } from "./ComingSoonLock"
+import { ProFeatureLock } from "./ProFeatureLock"
 
 interface WaypointPanelProps {
   totalDistanceKm: number
@@ -55,8 +53,6 @@ export const WaypointPanel = memo(function WaypointPanel({
   const [error, setError] = useState("")
   const [editingId, setEditingId] = useState<string | null>(null)
   const [isDownloading, setIsDownloading] = useState(false)
-  const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false)
-  const [isJoinedWaitlist, setIsJoinedWaitlist] = useState(false)
 
   const isPro = user?.plan === "pro"
   const maxCustom = limits.maxCustomWaypoints
@@ -69,25 +65,6 @@ export const WaypointPanel = memo(function WaypointPanel({
 
   const isLimitReached =
     !isPro && maxCustom !== null && customWaypointsCount >= maxCustom
-
-  const handleJoinProWaitlist = async () => {
-    if (!user || isJoiningWaitlist || isJoinedWaitlist) return
-    setIsJoiningWaitlist(true)
-    try {
-      const res = await joinWaitlistAction({ feature: "waypoint_management" })
-      if (res.ok) {
-        setIsJoinedWaitlist(true)
-        trackEvent("waitlist_joined", {
-          feature: "waypoint_management",
-          source: "waypoint_panel_limit",
-        })
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsJoiningWaitlist(false)
-    }
-  }
 
   const routeName = fileName
     ? fileName.replace(/\.gpx$/i, "")
@@ -259,33 +236,12 @@ export const WaypointPanel = memo(function WaypointPanel({
                       {t("waypointPanel.limitReached", { max: maxCustom ?? 3 })}
                     </span>
                   </div>
-                  {PRO_LAUNCHED ? (
-                    <Link
-                      href="/pricing"
-                      className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1B4332] px-3 py-1.5 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326]"
-                    >
-                      <span>{t("pricing.upgradeCtaShort")}</span>
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleJoinProWaitlist}
-                      disabled={isJoiningWaitlist || isJoinedWaitlist}
-                      className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1B4332] px-3 py-1.5 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326] disabled:opacity-60"
-                    >
-                      {isJoinedWaitlist ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{t("waypointPanel.waitlistJoined")}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Flag className="h-3.5 w-3.5 text-amber-300" />
-                          <span>{t("waypointPanel.waitlistJoin")}</span>
-                        </>
-                      )}
-                    </button>
-                  )}
+                  <Link
+                    href="/pricing"
+                    className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1B4332] px-3 py-1.5 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326]"
+                  >
+                    <span>{t("pricing.upgradeCtaShort")}</span>
+                  </Link>
                 </div>
               </div>
             )}
@@ -382,7 +338,7 @@ export const WaypointPanel = memo(function WaypointPanel({
           </div>
         </>
       ) : (
-        <ComingSoonLock
+        <ProFeatureLock
           feature="waypoint_management"
           title={t("waypoints.lockedTitle")}
           description={t("authWall.waypointDesc")}

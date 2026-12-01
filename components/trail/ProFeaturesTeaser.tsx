@@ -1,23 +1,20 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useEffect } from "react"
 import Link from "next/link"
 import {
-  Check,
   Clock,
   CloudSun,
   CloudRain,
   Droplets,
   Lock,
-  Loader2,
   Flag,
   Sun,
 } from "lucide-react"
 import type { Waypoint } from "@/lib/types"
-import { useEntitlements, PRO_LAUNCHED } from "@/lib/entitlements"
+import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
 import { trackEvent } from "@/lib/analytics/events"
-import { joinWaitlistAction } from "@/app/actions/waitlist"
 
 interface ProFeaturesTeaserProps {
   waypoints?: Waypoint[]
@@ -26,14 +23,11 @@ interface ProFeaturesTeaserProps {
 /**
  * Unified Pro features teaser for logged-in Free users.
  * Combines Cutoff Estimator per Checkpoint and Hourly Weather Forecast
- * into a single section with one Early Access CTA.
+ * into a single section with a Pro upgrade CTA.
  */
 export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
   const { user, can } = useEntitlements()
   const { t } = useI18n()
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isJoined, setIsJoined] = useState(false)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const hasCutoffAccess = can("cutoff_estimator")
   const hasHourlyAccess = can("weather_hourly")
@@ -50,29 +44,6 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
 
   if (!shouldShow) {
     return null
-  }
-
-  const handleJoin = async () => {
-    if (!user || isSubmitting || isJoined) return
-    setIsSubmitting(true)
-    setErrorMsg(null)
-
-    try {
-      const res = await joinWaitlistAction({ feature: "cutoff_estimator" })
-      if (res.ok) {
-        setIsJoined(true)
-        trackEvent("waitlist_joined", {
-          feature: "cutoff_estimator",
-          source: "pro_features_teaser",
-        })
-      } else {
-        setErrorMsg(res.error.message)
-      }
-    } catch {
-      setErrorMsg(t("proTeaser.joinError"))
-    } finally {
-      setIsSubmitting(false)
-    }
   }
 
   return (
@@ -123,8 +94,8 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                       <td className="px-3 py-2.5">
                         {(wp.distance / 1000).toFixed(1)} km
                       </td>
-                      <td className="px-3 py-2.5">{t("proTeaser.comingSoonCell")}</td>
-                      <td className="py-2.5 pl-3">{t("proTeaser.comingSoonCell")}</td>
+                      <td className="px-3 py-2.5">{t("proTeaser.proCell")}</td>
+                      <td className="py-2.5 pl-3">{t("proTeaser.proCell")}</td>
                     </tr>
                   ))}
                   {waypoints.length === 0 && (
@@ -133,8 +104,8 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                         {t("proTeaser.sampleCheckpointCell")}
                       </td>
                       <td className="px-3 py-2.5">12.5 km</td>
-                      <td className="px-3 py-2.5">{t("proTeaser.comingSoonCell")}</td>
-                      <td className="py-2.5 pl-3">{t("proTeaser.comingSoonCell")}</td>
+                      <td className="px-3 py-2.5">{t("proTeaser.proCell")}</td>
+                      <td className="py-2.5 pl-3">{t("proTeaser.proCell")}</td>
                     </tr>
                   )}
                 </tbody>
@@ -216,39 +187,14 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
         )}
       </div>
 
-      {errorMsg && (
-        <p role="alert" className="mt-3 text-xs font-medium text-[#B91C1C]">
-          {errorMsg}
-        </p>
-      )}
-
-      {/* Single Pro Upgrade or Early Access CTA */}
+      {/* Pro Upgrade CTA */}
       <div className="mt-6">
-        {PRO_LAUNCHED ? (
-          <Link
-            href="/pricing"
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
-          >
-            <span>{t("pricing.upgradeCtaShort")}</span>
-          </Link>
-        ) : isJoined ? (
-          <div className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-50 px-6 py-2.5 text-sm font-semibold text-emerald-900">
-            <Check className="h-4 w-4" aria-hidden="true" />
-            <span>{t("proTeaser.ctaJoined")}</span>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={handleJoin}
-            disabled={isSubmitting}
-            className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] disabled:opacity-50"
-          >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>
-              {isSubmitting ? t("proTeaser.ctaJoining") : t("proTeaser.ctaJoin")}
-            </span>
-          </button>
-        )}
+        <Link
+          href="/pricing"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+        >
+          <span>{t("pricing.upgradeCtaShort")}</span>
+        </Link>
       </div>
     </section>
   )
