@@ -55,7 +55,7 @@ describe("Task E6-T1: Upload limits per tier (Client & Server copy)", () => {
     if (!res.ok) {
       expect(res.error.code).toBe("FILE_TOO_LARGE")
       expect(res.error.message).toBe(
-        "File ini lebih dari 10 MB. Daftar early access Pro untuk upload sampai 20 MB."
+        "File ini lebih dari 10 MB. Upgrade ke Pro untuk upload sampai 20 MB."
       )
     }
   })

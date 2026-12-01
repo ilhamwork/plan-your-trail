@@ -99,7 +99,7 @@ describe("app/actions/routes", () => {
     if (!res.ok) {
       expect(res.error.code).toBe("LIMIT_REACHED")
       expect(res.error.message).toBe(
-        "Kamu sudah menyimpan 3 rute. Hapus salah satu rute, atau daftar early access Pro."
+        "Kamu sudah menyimpan 3 rute. Hapus salah satu rute, atau upgrade ke Pro."
       )
     }
   })
