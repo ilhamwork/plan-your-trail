@@ -74,8 +74,9 @@ export const ElevationChart = memo(function ElevationChart({
 
   // Default to classic single-color chart; Pro users can toggle gradient mode on/off
   const [gradientModeEnabled, setGradientModeEnabled] = useState(false)
+  const showGradientControls = !hideGradientControls && Boolean(user)
   const isGradientActive =
-    !hideGradientControls && canGradientChart && gradientModeEnabled
+    showGradientControls && canGradientChart && gradientModeEnabled
 
   // Downsample points for chart performance and stabilize reference
   const chartData = useMemo(() => {
@@ -534,10 +535,10 @@ export const ElevationChart = memo(function ElevationChart({
       {trackPoints.length > 1 && (
         <div
           className={`mt-2 flex flex-wrap items-center gap-2.5 border-t border-[#E5E7EB]/70 pt-2 ${
-            hideGradientControls ? "justify-end" : "justify-between"
+            showGradientControls ? "justify-between" : "justify-end"
           }`}
         >
-          {!hideGradientControls && (
+          {showGradientControls && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               {canGradientChart ? (
                 <button
@@ -569,11 +570,25 @@ export const ElevationChart = memo(function ElevationChart({
                 </button>
               ) : (
                 <Link
-                  href={user ? "/pricing" : "/register?returnTo=/pricing"}
-                  className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
+                  href="/pricing"
+                  title={t("routeChart.gradientModeLockedTitle")}
+                  className="group inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-950 shadow-2xs transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
                 >
-                  <Lock className="h-3 w-3 text-amber-700" aria-hidden="true" />
+                  <span className="flex items-center gap-0.5" aria-hidden="true">
+                    {legendItems.map((item) => (
+                      <span
+                        key={item.label}
+                        className="h-2.5 w-1.5 rounded-xs"
+                        style={{ backgroundColor: item.color }}
+                      />
+                    ))}
+                  </span>
+                  <Lock className="h-3 w-3 shrink-0 text-amber-700" aria-hidden="true" />
                   <span>{t("routeChart.gradientModeLocked")}</span>
+                  <ChevronRight
+                    className="h-3.5 w-3.5 shrink-0 text-amber-800 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </Link>
               )}
 
