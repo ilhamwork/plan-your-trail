@@ -54,12 +54,12 @@ export function can(user: SessionUser | null, feature: Feature): boolean {
     case "waypoint_gpx_chart":
     case "waypoint_user_chart":
     case "waypoint_management":
-    case "pace_basic":
     case "save_route":
     case "download_gpx":
       return true
 
     // Pro-only features: locked until Pro launch, then requires pro plan
+    case "pace_basic":
     case "weather_hourly":
     case "cutoff_estimator":
     case "export_pdf":

@@ -62,13 +62,13 @@ describe("E3: Entitlements Access Decision Matrix (AGENTS.md Section 5)", () => 
       expect(can(freeUser, "waypoint_gpx_chart")).toBe(true)
       expect(can(freeUser, "waypoint_user_chart")).toBe(true)
       expect(can(freeUser, "waypoint_management")).toBe(true)
-      expect(can(freeUser, "pace_basic")).toBe(true)
       expect(can(freeUser, "save_route")).toBe(true)
       expect(can(freeUser, "download_gpx")).toBe(true)
     })
 
     it("denies Pro-only features", () => {
       const proOnlyFeatures: Feature[] = [
+        "pace_basic",
         "weather_hourly",
         "cutoff_estimator",
         "export_pdf",
@@ -101,12 +101,12 @@ describe("E3: Entitlements Access Decision Matrix (AGENTS.md Section 5)", () => 
       expect(can(freeUser, "waypoint_gpx_chart")).toBe(true)
       expect(can(freeUser, "waypoint_user_chart")).toBe(true)
       expect(can(freeUser, "waypoint_management")).toBe(true)
-      expect(can(freeUser, "pace_basic")).toBe(true)
       expect(can(freeUser, "save_route")).toBe(true)
       expect(can(freeUser, "download_gpx")).toBe(true)
     })
 
     it("denies Pro-only features", () => {
+      expect(can(freeUser, "pace_basic")).toBe(false)
       expect(can(freeUser, "weather_hourly")).toBe(false)
       expect(can(freeUser, "cutoff_estimator")).toBe(false)
       expect(can(freeUser, "export_pdf")).toBe(false)
@@ -128,6 +128,7 @@ describe("E3: Entitlements Access Decision Matrix (AGENTS.md Section 5)", () => 
     })
 
     it("keeps unlaunched Pro-only features locked before Pro launch", () => {
+      expect(can(proUser, "pace_basic")).toBe(false)
       expect(can(proUser, "weather_hourly")).toBe(false)
       expect(can(proUser, "export_pdf")).toBe(false)
       expect(can(proUser, "cutoff_estimator")).toBe(false)

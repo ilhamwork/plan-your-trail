@@ -188,7 +188,7 @@ describe("Unified Trail Finish Time & Heart Rate Estimator (3 Levels x 3 Efforts
     expect(finishRow.projectedElapsedTimeMinutes).toBe(summary.totalMinutes)
   })
 
-  it("evaluates overall COT buffer and per-COP buffers with exact parity and tightest-point summary", () => {
+  it("evaluates overall COT buffer and COP buffers with exact parity and tightest-point summary", () => {
     const waypoints: Waypoint[] = [
       {
         id: "cop-1",

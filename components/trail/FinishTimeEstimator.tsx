@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useRef } from "react"
 import {
-  Timer,
   HeartPulse,
   ChevronDown,
   Mountain,
@@ -272,45 +271,10 @@ export function FinishTimeEstimator({
     [cutoffEstimates]
   )
 
-  // Gated State for Anonymous (preserves E2E locked title & clean teaser preview)
-  if (!authLoading && !hasPaceAccess) {
-    return (
-      <section
-        aria-label={t("pace.lockedCutoffTitle")}
-        className="rounded-2xl border border-[#E5E7EB] bg-white p-5"
-      >
-        <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FAF6F1] text-[#1B4332]">
-            <Timer className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-base font-bold leading-snug tracking-tight text-[#111827]">
-              {t("pace.lockedCutoffTitle")}
-            </h3>
-            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#4B5563]">
-              {t("authWall.paceDesc")}
-            </p>
-          </div>
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="mt-3.5 flex max-h-20 items-center justify-between gap-2 rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/70 px-3.5 py-2.5"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-white px-2 py-1 text-xs font-bold text-[#1B4332] ring-1 ring-[#E5E7EB]">
-              {t("paceCalc.examplePresetBadge")}
-            </span>
-            <span className="text-xs font-bold text-[#111827] tabular-nums">
-              {t("pace.exampleDuration")}
-            </span>
-          </div>
-          <span className="shrink-0 rounded-full bg-[#1B4332]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
-            {t("authWall.exampleBadge")}
-          </span>
-        </div>
-      </section>
-    )
+  // Pro-only feature: Guest sees only Free-unlockable features in authWall;
+  // logged-in Free users see the unified ProFeaturesTeaser instead of a duplicate locked card.
+  if (authLoading || !hasPaceAccess) {
+    return null
   }
 
   const levelOptions: {
@@ -821,7 +785,7 @@ export function FinishTimeEstimator({
           )}
         </div>
 
-        {/* 5. Pro Per-COP & COT Schedule */}
+        {/* 5. Pro COP & COT Schedule */}
         {hasCutoffAccess && trackPoints.length > 0 && (
           <div className="border-t border-[#E5E7EB] pt-5">
             <div className="flex flex-wrap items-start justify-between gap-2">

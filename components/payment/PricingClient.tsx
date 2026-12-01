@@ -30,7 +30,6 @@ export function PricingClient({
     t("pricing.freeF2"),
     t("pricing.freeF3"),
     t("pricing.freeF4"),
-    t("pricing.freeF5"),
     t("pricing.freeF6"),
   ]
 
