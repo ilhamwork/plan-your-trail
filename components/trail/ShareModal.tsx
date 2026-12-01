@@ -5,9 +5,6 @@ import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   X,
-  Share2,
-  Download,
-  Share,
   Link2,
   Copy,
   Check,
@@ -15,8 +12,6 @@ import {
   Lock,
   Loader2,
 } from "lucide-react"
-import { toPng } from "html-to-image"
-import { ShareCard } from "./ShareCard"
 import type { GPXData } from "@/lib/types"
 import { useI18n } from "@/lib/i18n/context"
 import { useEntitlements, PRO_LAUNCHED } from "@/lib/entitlements"
@@ -42,20 +37,13 @@ interface ShareModalProps {
 export function ShareModal({
   isOpen,
   onClose,
-  route,
   routeId,
   onSaveRoute,
   isSavingRoute = false,
-  raceName,
-  userName,
-  raceDate,
 }: ShareModalProps) {
   const { t } = useI18n()
   const { can } = useEntitlements()
   const canShareLink = can("share_link")
-  const [isDownloading, setIsDownloading] = useState(false)
-  const [isExporting, setIsExporting] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
 
   // Public share link state (Pro)
   const [shareLink, setShareLink] = useState<RouteShareResult | null>(null)
@@ -138,99 +126,6 @@ export function ShareModal({
     }
   }
 
-  // Use effect for client-side window detection
-  useEffect(() => {
-    const checkIsMobile = () => {
-      // Breakpoint matching project's typical tablet/desktop split
-      setIsMobile(window.innerWidth < 1024)
-    }
-
-    checkIsMobile()
-    window.addEventListener("resize", checkIsMobile)
-    return () => window.removeEventListener("resize", checkIsMobile)
-  }, [])
-
-  const recordShareTelemetry = async () => {
-    // Telemetry hook placeholder
-  }
-
-  const generateImageBlob = async (): Promise<Blob | null> => {
-    const node = document.getElementById("share-card-content")
-    if (!node) {
-      console.error("Capture node not found")
-      return null
-    }
-
-    try {
-      // Small delay to ensure Recharts components are rendered
-      await new Promise((resolve) => setTimeout(resolve, 300))
-
-      const dataUrl = await toPng(node, {
-        quality: 1,
-        pixelRatio: 2, // High resolution for sharing
-        backgroundColor: undefined, // Supports transparency
-        cacheBust: true,
-      })
-
-      const res = await fetch(dataUrl)
-      return await res.blob()
-    } catch (err) {
-      console.error("Error generating image:", err)
-      return null
-    }
-  }
-
-  const handleDownloadImage = async () => {
-    setIsDownloading(true)
-    const blob = await generateImageBlob()
-    if (blob) {
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.download = `PlanYourTrail - ${raceName || "route"}.png`
-      link.href = url
-      link.click()
-      URL.revokeObjectURL(url)
-      // Record telemetry
-      await recordShareTelemetry()
-    }
-    setIsDownloading(false)
-  }
-
-  const handleNativeShare = async () => {
-    if (!navigator.share) {
-      alert(t("share.unsupportedShare"))
-      return
-    }
-
-    setIsExporting(true)
-    const blob = await generateImageBlob()
-    if (blob) {
-      try {
-        const file = new File(
-          [blob],
-          `PlanYourTrail - ${raceName || "route"}.png`,
-          { type: "image/png" }
-        )
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: raceName || t("share.defaultRouteTitle"),
-            text: t("share.shareText"),
-          })
-          // Record telemetry
-          await recordShareTelemetry()
-        } else {
-          alert(t("share.unsupportedFileShare"))
-        }
-      } catch (err) {
-        console.error("Share failed:", err)
-      }
-    }
-    setIsExporting(false)
-  }
-
-  const canNativeShare = typeof navigator !== "undefined" && !!navigator.share
-
   return (
     <AnimatePresence>
       {isOpen && (
@@ -250,8 +145,8 @@ export function ShareModal({
           >
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
               <h3 className="heading-3 flex items-center gap-2 text-[#1B4332]">
-                <Share2 className="h-5 w-5 text-[#2A9D8F]" />
-                {t("share.title")}
+                <Link2 className="h-5 w-5 text-[#2A9D8F]" aria-hidden="true" />
+                {t("shareLink.title")}
               </h3>
               <button
                 onClick={onClose}
@@ -262,57 +157,10 @@ export function ShareModal({
               </button>
             </div>
 
-            <div className="px-6 py-8">
+            <div className="px-6 py-6">
               <div className="space-y-6">
-                <div className="space-y-1 text-center">
-                  <p className="body-medium text-[#4B5563]">
-                    {t("share.readyDesc")}
-                  </p>
-                  <p className="body-sm text-[#6B7280]">
-                    {t("share.tagPrompt")}{" "}
-                    <span className="font-semibold text-[#1B4332]">
-                      @ilhamontrail
-                    </span>{" "}
-                    🏃‍♂️⛰️
-                  </p>
-                </div>
-
-                <div className="flex justify-center gap-3">
-                  {isMobile ? (
-                    // On Mobile/Tablet: Show only Native Share
-                    canNativeShare && (
-                      <button
-                        onClick={handleNativeShare}
-                        disabled={isExporting}
-                        className="group flex w-1/2 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1B4332] py-4 text-sm font-bold text-white transition-all hover:bg-[#2D5A46] active:scale-95 disabled:opacity-50"
-                      >
-                        {isExporting ? (
-                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white" />
-                        ) : (
-                          <Share className="h-4 w-4" />
-                        )}
-                        {t("share.shareToStories")}
-                      </button>
-                    )
-                  ) : (
-                    // On Desktop: Show only Save as Image
-                    <button
-                      onClick={handleDownloadImage}
-                      disabled={isDownloading}
-                      className="group flex w-1/2 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1B4332] py-4 text-sm font-bold text-white transition-all hover:bg-[#2D5A46] active:scale-95 disabled:opacity-50"
-                    >
-                      {isDownloading ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white" />
-                      ) : (
-                        <Download className="h-4 w-4" />
-                      )}
-                      {t("share.saveToDevice")}
-                    </button>
-                  )}
-                </div>
-
                 {/* Public Share Link Section (Pro) */}
-                <div className="border-t border-gray-100 pt-5">
+                <div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-sm font-bold text-[#111827]">
                       <Link2 className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
@@ -427,20 +275,6 @@ export function ShareModal({
                         </Link>
                       )}
                     </div>
-                  )}
-                </div>
-
-                {/* Hidden Card for Exporting */}
-                <div className="fixed top-[-99999px] left-[-99999px] overflow-hidden">
-                  {route && (
-                    <ShareCard
-                      stats={route.stats}
-                      points={route.trackPoints}
-                      raceName={raceName}
-                      userName={userName}
-                      raceDate={raceDate}
-                      shareUrl=""
-                    />
                   )}
                 </div>
               </div>
