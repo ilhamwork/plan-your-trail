@@ -629,7 +629,11 @@ export default function Home() {
                       </div>
 
                       {!authLoading && !user && (
-                        <div className="pt-2 text-center">
+                        <>
+                          <p className="rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#4B5563]">
+                            {t("authWall.alsoIncluded")}
+                          </p>
+                          <div className="pt-1 text-center">
                           <Link
                             href="/login"
                             className="flex min-h-12 w-full items-center justify-center rounded-full bg-[#1B4332] px-6 py-3 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
@@ -645,7 +649,8 @@ export default function Home() {
                               {t("authWall.ctaSecondaryLink")}
                             </Link>
                           </p>
-                        </div>
+                          </div>
+                        </>
                       )}
                     </div>
 

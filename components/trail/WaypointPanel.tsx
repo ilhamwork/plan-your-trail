@@ -348,24 +348,55 @@ export const WaypointPanel = memo(function WaypointPanel({
           variant="inline"
           hideCta
           previewSlot={
-            <div
-              aria-hidden="true"
-              className="mt-3.5 flex max-h-20 items-center justify-between gap-2 rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/70 px-3 py-2.5"
-            >
-              <div className="flex flex-wrap items-center gap-1.5 overflow-hidden">
-                <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-[#374151] ring-1 ring-[#E5E7EB]">
-                  {t("waypointPanel.previewWater")}
-                </span>
-                <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-[#374151] ring-1 ring-[#E5E7EB]">
-                  {t("waypointPanel.previewCheckpoint")}
-                </span>
-                <span className="hidden rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-[#374151] ring-1 ring-[#E5E7EB] sm:inline-block">
-                  {t("waypointPanel.previewAidStation")}
-                </span>
+            <div aria-hidden="true" className="mt-3.5 space-y-2.5">
+              {/* Mini input row matching real WaypointPanel */}
+              <div className="flex items-center gap-1.5">
+                <div className="flex min-h-8 flex-1 items-center rounded-lg border border-[#D1D5DB] bg-[#FAF6F1]/50 px-2.5 text-[11px] text-[#6B7280]">
+                  {t("waypointPanel.namePlaceholder")}
+                </div>
+                <div className="flex min-h-8 w-16 shrink-0 items-center justify-between rounded-lg border border-[#D1D5DB] bg-[#FAF6F1]/50 px-2 text-[11px] font-medium text-[#6B7280] tabular-nums">
+                  <span>0.0</span>
+                  <span className="text-[10px]">km</span>
+                </div>
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1B4332]/85 text-[#FAF6F1]">
+                  <Plus className="h-3.5 w-3.5" />
+                </div>
               </div>
-              <span className="shrink-0 rounded-full bg-[#1B4332]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
-                {t("authWall.exampleBadge")}
-              </span>
+
+              {/* Mini waypoint list matching real divide-y rows */}
+              <div className="divide-y divide-[#E5E7EB] rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/50 px-3">
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2D3436]" />
+                    <span className="truncate text-xs text-[#2D3436]">
+                      {t("waypointPanel.previewWater")}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-xs font-bold text-[#2D3436] tabular-nums">
+                    8.5 km
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2D3436]" />
+                    <span className="truncate text-xs text-[#2D3436]">
+                      {t("waypointPanel.previewCheckpoint")}
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 ring-1 ring-amber-200">
+                      <Clock className="h-2.5 w-2.5 text-amber-700" />
+                      COP
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#2D3436] tabular-nums">
+                      16.2 km
+                    </span>
+                    <span className="rounded-full bg-[#1B4332]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#1B4332]">
+                      {t("authWall.exampleBadge")}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           }
         />

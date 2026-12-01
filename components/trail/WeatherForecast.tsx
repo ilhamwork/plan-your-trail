@@ -168,6 +168,7 @@ export const WeatherForecast = memo(function WeatherForecast({
   const { t, locale } = useI18n()
   const hasWeatherAccess = can("weather_session")
   const hasHourlyAccess = can("weather_hourly")
+  const hasPaceAccess = can("pace_basic")
 
   const effectiveDate = useMemo(
     () => raceDate || initialDate || new Date().toISOString().split("T")[0],
@@ -334,13 +335,33 @@ export const WeatherForecast = memo(function WeatherForecast({
         : ` (+${window.endDayOffset}d)`
       : ""
 
-  // If user is Anonymous: show Gated State (Flattened teaser card with 4-session preview)
+  // If user is Anonymous: show Gated State (matches real 4-session divide-y list)
   if (!authLoading && !hasWeatherAccess) {
     const sampleSessions = [
-      { label: t("weather.morning"), temp: "14°", icon: Sun },
-      { label: t("weather.afternoon"), temp: "21°", icon: CloudSun },
-      { label: t("weather.evening"), temp: "16°", icon: CloudRain },
-      { label: t("weather.night"), temp: "11°", icon: CloudFog },
+      {
+        label: t("weather.morning"),
+        condition: t("weatherPanel.clearDefault"),
+        temp: "14°C",
+        icon: Sun,
+      },
+      {
+        label: t("weather.afternoon"),
+        condition: t("wmo.2"),
+        temp: "21°C",
+        icon: CloudSun,
+      },
+      {
+        label: t("weather.evening"),
+        condition: t("wmo.61"),
+        temp: "16°C",
+        icon: CloudRain,
+      },
+      {
+        label: t("weather.night"),
+        condition: t("wmo.45"),
+        temp: "11°C",
+        icon: CloudFog,
+      },
     ]
     return (
       <section
@@ -352,41 +373,54 @@ export const WeatherForecast = memo(function WeatherForecast({
             <CloudSun className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-bold leading-snug tracking-tight text-[#111827]">
-              {t("weather.lockedTitle")}
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold leading-snug tracking-tight text-[#111827]">
+                {t("weather.lockedTitle")}
+              </h3>
+              <span className="shrink-0 rounded-full bg-[#1B4332]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+                {t("authWall.exampleBadge")}
+              </span>
+            </div>
             <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#4B5563]">
               {t("authWall.weatherDesc")}
             </p>
           </div>
         </div>
 
-        <div
-          aria-hidden="true"
-          className="mt-3.5 flex max-h-20 items-center justify-between gap-2 rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/70 px-3 py-2"
-        >
-          <div className="grid flex-1 grid-cols-4 gap-1.5">
-            {sampleSessions.map((s) => (
-              <div
-                key={s.label}
-                className="flex flex-col items-center rounded-lg bg-white px-1.5 py-1 ring-1 ring-[#E5E7EB]"
-              >
-                <span className="text-[10px] font-medium text-[#4B5563]">
-                  {s.label}
-                </span>
-                <div className="mt-0.5 flex items-center gap-1">
-                  <s.icon className="h-3 w-3 text-[#1B4332]" />
-                  <span className="text-[11px] font-bold text-[#111827] tabular-nums">
-                    {s.temp}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <span className="shrink-0 rounded-full bg-[#1B4332]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
-            {t("authWall.exampleBadge")}
+        {/* Metadata pills preview */}
+        <div aria-hidden="true" className="mt-3.5 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#F1EDE8] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+            <MapPin className="h-3 w-3 shrink-0 text-[#1B4332]" />
+            <span className="max-w-[140px] truncate">{activeLocationName}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#2D3436] tabular-nums">
+            <Clock className="h-3 w-3 shrink-0 text-[#1B4332]" />
+            <span>{window.startTime}</span>
           </span>
         </div>
+
+        {/* 4-session divide-y list matching real WeatherForecast */}
+        <ul aria-hidden="true" className="mt-2.5 divide-y divide-[#E5E7EB]">
+          {sampleSessions.map((s) => (
+            <li
+              key={s.label}
+              className="flex items-center justify-between gap-3 py-2"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <s.icon className="h-4 w-4 shrink-0 text-[#2D3436]" />
+                <span className="text-xs font-medium text-[#2D3436]">
+                  {s.label}
+                </span>
+                <span className="truncate text-xs text-[#4B5563]">
+                  {s.condition}
+                </span>
+              </div>
+              <span className="shrink-0 text-xs font-bold text-[#2D3436] tabular-nums">
+                {s.temp}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
     )
   }
@@ -415,7 +449,7 @@ export const WeatherForecast = memo(function WeatherForecast({
   return (
     <section
       aria-label={t("weatherPanel.title")}
-      className="border-t border-[#D1D5DB] pt-8"
+      className={hasPaceAccess ? "border-t border-[#D1D5DB] pt-8" : ""}
     >
       <div>
         <h3 className="text-xl font-bold tracking-tight text-[#111827]">
