@@ -34,6 +34,7 @@ export const auth = betterAuth({
       "http://127.0.0.1:3001",
       "http://192.168.137.1:3000",
       "http://192.168.137.1:3001",
+      "https://plan-your-trail-git-feat-pro-m-b8fcd3-ilhamfirdaaworks-projects.vercel.app",
     ].filter(Boolean) as string[]
 
     const origin = request?.headers?.get?.("origin")
