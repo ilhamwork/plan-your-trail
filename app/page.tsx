@@ -19,12 +19,17 @@ import { UploadCard } from "@/components/trail/UploadCard"
 import { HeaderInfo } from "@/components/trail/HeaderInfo"
 import { SegmentList, type SegmentTabType } from "@/components/trail/SegmentList"
 import { EmptyState } from "@/components/trail/EmptyState"
+import { UnsavedChangesBar } from "@/components/trail/UnsavedChangesBar"
+import { updateRouteAction } from "@/app/actions/routes"
 
 import { useWaypoints } from "@/components/trail/hooks/useWaypoints"
 import { useRunnerSession } from "@/components/trail/hooks/useRunnerSession"
 import { useRunnerEstimatorPrefs } from "@/components/trail/hooks/useRunnerEstimatorPrefs"
 import { useRouteUpload } from "@/components/trail/hooks/useRouteUpload"
-import { usePendingRouteSave } from "@/components/trail/hooks/usePendingRouteSave"
+import {
+  usePendingRouteSave,
+  type PendingRouteData,
+} from "@/components/trail/hooks/usePendingRouteSave"
 import { useSegmentNavigation } from "@/components/trail/hooks/useSegmentNavigation"
 import { useGuidedTour } from "@/components/trail/hooks/useGuidedTour"
 import { GuidedTour } from "@/components/trail/GuidedTour"
@@ -208,20 +213,80 @@ export default function Home() {
     saveMessage,
     saveError,
     setSaveError,
+    setSaveMessage,
     saveRoute,
     unsaveRoute,
-  } = usePendingRouteSave()
+  } = usePendingRouteSave({
+    onAutoSaved: useCallback((routeId: string, data: PendingRouteData) => {
+      setSavedSnapshot({
+        routeId,
+        waypointsJson: JSON.stringify(data.waypoints || []),
+        raceName: data.raceName || data.fileName || t("pendingSave.defaultRouteName"),
+        raceDate: data.raceDate || "",
+        startTime: data.startTime || DEFAULT_RACE_START_TIME,
+        cutoffHours: data.cutoffHours ?? null,
+      })
+    }, [t]),
+  })
+
+  const [isSavingChanges, setIsSavingChanges] = useState(false)
+  const [savedSnapshot, setSavedSnapshot] = useState<{
+    routeId: string
+    waypointsJson: string
+    raceName: string
+    raceDate: string
+    startTime: string
+    cutoffHours: number | null
+  } | null>(null)
+
+  const currentWaypointsJson = useMemo(
+    () => JSON.stringify(waypoints),
+    [waypoints]
+  )
+
+  const resolvedRouteName =
+    routeDetails.raceName || fileName || t("pendingSave.defaultRouteName")
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!savedRouteId || !savedSnapshot || savedSnapshot.routeId !== savedRouteId) {
+      return false
+    }
+    const nameChanged = resolvedRouteName !== savedSnapshot.raceName
+    const dateChanged = (routeDetails.raceDate || "") !== savedSnapshot.raceDate
+    const startChanged = effectiveStartTime !== savedSnapshot.startTime
+    const cotChanged =
+      (routeDetails.cutoffHours ?? null) !== savedSnapshot.cutoffHours
+    const waypointsChanged = currentWaypointsJson !== savedSnapshot.waypointsJson
+    return (
+      nameChanged ||
+      dateChanged ||
+      startChanged ||
+      cotChanged ||
+      waypointsChanged
+    )
+  }, [
+    savedRouteId,
+    savedSnapshot,
+    resolvedRouteName,
+    routeDetails.raceDate,
+    routeDetails.cutoffHours,
+    effectiveStartTime,
+    currentWaypointsJson,
+  ])
 
   const handleSaveRoute = useCallback(async () => {
     if (savedRouteId) {
-      await unsaveRoute()
+      const res = await unsaveRoute()
+      if (res?.ok) {
+        setSavedSnapshot(null)
+      }
       return
     }
     if (!rawGpxContent) return
     const res = await saveRoute({
       gpxContent: rawGpxContent,
       fileName: fileName || "route.gpx",
-      raceName: routeDetails.raceName || fileName || t("pendingSave.defaultRouteName"),
+      raceName: resolvedRouteName,
       raceDate: routeDetails.raceDate,
       startTime: effectiveStartTime,
       cutoffHours: routeDetails.cutoffHours,
@@ -229,10 +294,95 @@ export default function Home() {
       waypoints,
     })
 
-    if (res?.needsAuth) {
+    if (res?.ok && res.routeId) {
+      setSavedSnapshot({
+        routeId: res.routeId,
+        waypointsJson: JSON.stringify(waypoints),
+        raceName: resolvedRouteName,
+        raceDate: routeDetails.raceDate || "",
+        startTime: effectiveStartTime,
+        cutoffHours: routeDetails.cutoffHours ?? null,
+      })
+    } else if (res?.needsAuth) {
       window.location.href = "/login"
     }
-  }, [savedRouteId, unsaveRoute, rawGpxContent, fileName, routeDetails, effectiveStartTime, sessionRunnerName, waypoints, saveRoute, t])
+  }, [
+    savedRouteId,
+    unsaveRoute,
+    rawGpxContent,
+    fileName,
+    resolvedRouteName,
+    routeDetails.raceDate,
+    routeDetails.cutoffHours,
+    effectiveStartTime,
+    sessionRunnerName,
+    waypoints,
+    saveRoute,
+  ])
+
+  const handleSaveChanges = useCallback(async () => {
+    if (!savedRouteId) return
+    setIsSavingChanges(true)
+    setSaveError(null)
+    setSaveMessage(null)
+
+    try {
+      const res = await updateRouteAction({
+        routeId: savedRouteId,
+        name: resolvedRouteName,
+        raceDate: routeDetails.raceDate || null,
+        startTime: effectiveStartTime,
+        cutoffHours: routeDetails.cutoffHours ?? null,
+        waypoints,
+      })
+
+      if (!res.ok) {
+        setSaveError(res.error.message)
+        return
+      }
+
+      setSavedSnapshot({
+        routeId: savedRouteId,
+        waypointsJson: JSON.stringify(waypoints),
+        raceName: resolvedRouteName,
+        raceDate: routeDetails.raceDate || "",
+        startTime: effectiveStartTime,
+        cutoffHours: routeDetails.cutoffHours ?? null,
+      })
+      setSaveMessage(t("routeDetail.saveSuccess"))
+    } catch {
+      setSaveError(t("routeDetail.saveError"))
+    } finally {
+      setIsSavingChanges(false)
+    }
+  }, [
+    savedRouteId,
+    resolvedRouteName,
+    routeDetails.raceDate,
+    routeDetails.cutoffHours,
+    effectiveStartTime,
+    waypoints,
+    setSaveError,
+    setSaveMessage,
+    t,
+  ])
+
+  const handleCancelChanges = useCallback(() => {
+    if (!savedSnapshot) return
+    try {
+      const originalWaypoints = JSON.parse(savedSnapshot.waypointsJson)
+      setWaypoints(originalWaypoints)
+    } catch {
+      // ignore parse failure
+    }
+    setRouteDetails({
+      raceName: savedSnapshot.raceName,
+      raceDate: savedSnapshot.raceDate,
+      startTime: savedSnapshot.startTime || DEFAULT_RACE_START_TIME,
+      cutoffHours: savedSnapshot.cutoffHours ?? null,
+    })
+    setSaveError(null)
+  }, [savedSnapshot, setWaypoints, setRouteDetails, setSaveError])
 
   // Synchronize gpxData with waypoint hook
   if (tempGpxForWaypoints !== gpxData) {
@@ -709,6 +859,13 @@ export default function Home() {
           onNext={tour.nextStep}
           onPrev={tour.prevStep}
           onClose={tour.closeTour}
+        />
+
+        <UnsavedChangesBar
+          visible={hasUnsavedChanges}
+          isSaving={isSavingChanges}
+          onSave={handleSaveChanges}
+          onCancel={handleCancelChanges}
         />
       </main>
     </div>

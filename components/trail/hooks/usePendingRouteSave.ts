@@ -79,7 +79,12 @@ export function clearPendingRoute(): void {
   }
 }
 
-export function usePendingRouteSave() {
+export interface UsePendingRouteSaveOptions {
+  onAutoSaved?: (routeId: string, data: PendingRouteData) => void
+}
+
+export function usePendingRouteSave(options?: UsePendingRouteSaveOptions) {
+  const onAutoSaved = options?.onAutoSaved
   const { data: sessionData } = useSession()
   const { t } = useI18n()
   const user = sessionData?.user
@@ -122,6 +127,7 @@ export function usePendingRouteSave() {
           setSavedRouteId(res.data.routeId)
           setSaveMessage(t("pendingSave.autoSaveSuccess"))
           clearPendingRoute()
+          onAutoSaved?.(res.data.routeId, pending!)
           trackEvent("route_saved", {
             source: "anonymous_conversion",
             routeId: res.data.routeId,
@@ -137,7 +143,7 @@ export function usePendingRouteSave() {
     }
 
     autoSave()
-  }, [user, t])
+  }, [user, t, onAutoSaved])
 
   // Explicit manual save handler
   const saveRoute = useCallback(
