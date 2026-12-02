@@ -94,6 +94,7 @@ export const profile = pgTable("profile", {
   plan: text("plan").notNull().default("free"), // 'free' | 'pro'
   tourEmptyDone: boolean("tour_empty_done").notNull().default(false),
   tourAnalysisDone: boolean("tour_analysis_done").notNull().default(false),
+  hideSegmentProTip: boolean("hide_segment_pro_tip").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

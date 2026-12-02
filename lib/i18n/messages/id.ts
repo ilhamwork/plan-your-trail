@@ -197,13 +197,16 @@ const idMessages = {
     emptyWaypointsAddCta: "Tambah di Waypoint Management",
     emptyWaypointsLoginCta: "Masuk untuk Tambah Checkpoint",
     proTipBadge: "Pro Tips",
-    proTipPreviewBadge: "Preview Gratis",
+    proTipPreviewBadge: "Preview",
     proTipPeakGrade: "Puncak Gradien",
     proTipMaxEle: "Elevasi Maks",
     proTipLockedTitle: "Pro Tips",
     proTipLockedDesc:
       "Buka rekomendasi taktis berbasis data GPX untuk seluruh segmen (power hike, jaga lutut, zona ketinggian, & transisi).",
     proTipLockedCta: "Buka di Pro",
+    proTipCloseAria: "Tutup Pro Tips",
+    proTipCloseOnce: "Tutup kali ini",
+    proTipDontShowAgain: "Jangan tampilkan lagi",
   },
   gradientDist: {
     title: "Sebaran Kemiringan",

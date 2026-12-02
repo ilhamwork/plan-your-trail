@@ -104,3 +104,46 @@ export async function markRegisteredTourPhaseDone(
     analysis: saved.tourAnalysisDone,
   }
 }
+
+/**
+ * Owner-scoped query helper returning whether the user permanently hid segment Pro Tips.
+ */
+export async function getHideSegmentProTip(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({
+      hideSegmentProTip: profile.hideSegmentProTip,
+    })
+    .from(profile)
+    .where(eq(profile.userId, userId))
+    .limit(1)
+
+  return row?.hideSegmentProTip ?? false
+}
+
+/**
+ * Owner-scoped mutation helper persisting the user's segment Pro Tips visibility preference.
+ */
+export async function setHideSegmentProTip(
+  userId: string,
+  hidden: boolean
+): Promise<boolean> {
+  const [saved] = await db
+    .insert(profile)
+    .values({
+      userId,
+      plan: "free",
+      hideSegmentProTip: hidden,
+    })
+    .onConflictDoUpdate({
+      target: profile.userId,
+      set: {
+        hideSegmentProTip: hidden,
+        updatedAt: new Date(),
+      },
+    })
+    .returning({
+      hideSegmentProTip: profile.hideSegmentProTip,
+    })
+
+  return saved.hideSegmentProTip
+}

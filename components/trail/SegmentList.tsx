@@ -1,6 +1,13 @@
 "use client"
 
-import { memo, useMemo, useState } from "react"
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import Link from "next/link"
 import type {
   Segment,
@@ -16,6 +23,7 @@ import {
   MapPin,
   LogIn,
   Lock,
+  X,
 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { formatKmLabel } from "@/lib/format"
@@ -23,6 +31,46 @@ import { useI18n } from "@/lib/i18n/context"
 import { useEntitlements } from "@/lib/entitlements"
 import { SEGMENT_PILL_CLASSES } from "@/lib/terrain-colors"
 import { generateSegmentProTip, type SegmentProTip } from "@/lib/segment-tips"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+
+import {
+  getHideSegmentProTipAction,
+  setHideSegmentProTipAction,
+} from "@/app/actions/preferences"
+
+const GUEST_PRO_TIP_HIDE_STORAGE_KEY = "pyt_hide_segment_protip:guest"
+const PRO_TIP_HIDE_EVENT = "pyt-protip-dismiss-change"
+
+function subscribeGuestProTipDismiss(callback: () => void) {
+  window.addEventListener("storage", callback)
+  window.addEventListener(PRO_TIP_HIDE_EVENT, callback)
+  return () => {
+    window.removeEventListener("storage", callback)
+    window.removeEventListener(PRO_TIP_HIDE_EVENT, callback)
+  }
+}
+
+function getGuestProTipDismissedForever(): boolean {
+  try {
+    return localStorage.getItem(GUEST_PRO_TIP_HIDE_STORAGE_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+function dismissGuestProTipForever(): void {
+  try {
+    localStorage.setItem(GUEST_PRO_TIP_HIDE_STORAGE_KEY, "1")
+    window.dispatchEvent(new Event(PRO_TIP_HIDE_EVENT))
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export type SegmentTabType = "waypoints" | "gradient"
 
@@ -58,6 +106,50 @@ export const SegmentList = memo(function SegmentList({
 
   const [localExpandedId, setLocalExpandedId] = useState<number | null>(null)
   const [showGradeGuide, setShowGradeGuide] = useState(false)
+  const [dismissedOnceScope, setDismissedOnceScope] = useState<string | null>(null)
+  const [dbHiddenByUserId, setDbHiddenByUserId] = useState<Record<string, boolean>>({})
+  const currentUserScope = user?.id ?? "guest"
+
+  useEffect(() => {
+    if (!user || hasProTips) return
+    let cancelled = false
+    getHideSegmentProTipAction().then((res) => {
+      if (!cancelled && res.ok) {
+        setDbHiddenByUserId((prev) => ({
+          ...prev,
+          [user.id]: res.data.hidden,
+        }))
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [user, hasProTips])
+
+  const guestDismissedForever = useSyncExternalStore(
+    subscribeGuestProTipDismiss,
+    getGuestProTipDismissedForever,
+    () => false
+  )
+
+  const handleDismissTipForever = useCallback(() => {
+    if (!user) {
+      dismissGuestProTipForever()
+      return
+    }
+    setDbHiddenByUserId((prev) => ({
+      ...prev,
+      [user.id]: true,
+    }))
+    void setHideSegmentProTipAction(true)
+  }, [user])
+
+  const proTipDismissedOnce = dismissedOnceScope === currentUserScope
+  const proTipDismissedForever = user
+    ? dbHiddenByUserId[user.id] === true
+    : guestDismissedForever
+  const isProTipHidden =
+    !hasProTips && (proTipDismissedOnce || proTipDismissedForever)
 
   const matchedWaypointSegment = highlightRange
     ? waypointSegments.find(
@@ -211,10 +303,13 @@ export const SegmentList = memo(function SegmentList({
                 key={seg.id}
                 segment={seg}
                 expanded={expandedId === seg.id}
-                tip={waypointTips[idx]}
+                tip={isProTipHidden ? undefined : waypointTips[idx]}
                 canViewTip={hasProTips || idx === 0}
                 isPreview={!hasProTips && idx === 0}
                 isAuthenticated={!!user}
+                canDismissTip={!hasProTips}
+                onDismissTipOnce={() => setDismissedOnceScope(currentUserScope)}
+                onDismissTipForever={handleDismissTipForever}
                 onToggle={() =>
                   setLocalExpandedId(expandedId === seg.id ? null : seg.id)
                 }
@@ -264,10 +359,13 @@ export const SegmentList = memo(function SegmentList({
               key={seg.id}
               segment={seg}
               expanded={expandedId === seg.id}
-              tip={gradientTips[idx]}
+              tip={isProTipHidden ? undefined : gradientTips[idx]}
               canViewTip={hasProTips || idx === 0}
               isPreview={!hasProTips && idx === 0}
               isAuthenticated={!!user}
+              canDismissTip={!hasProTips}
+              onDismissTipOnce={() => setDismissedOnceScope(currentUserScope)}
+              onDismissTipForever={handleDismissTipForever}
               onToggle={() =>
                 setLocalExpandedId(expandedId === seg.id ? null : seg.id)
               }
@@ -298,16 +396,68 @@ function getLocalizedSegmentLabel(
   }
 }
 
+function ProTipDismissMenu({
+  onDismissOnce,
+  onDismissForever,
+  className = "",
+}: {
+  onDismissOnce: () => void
+  onDismissForever: () => void
+  className?: string
+}) {
+  const { t } = useI18n()
+
+  return (
+    <div className={className}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            title={t("segments.proTipCloseAria")}
+            aria-label={t("segments.proTipCloseAria")}
+            className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/15 text-[#FAF6F1] shadow-xs transition hover:border-white/40 hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="w-48 rounded-xl border border-[#E5E7EB] bg-white p-1.5 text-[#2D3436] shadow-lg"
+        >
+          <DropdownMenuItem
+            onClick={onDismissOnce}
+            className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-[#2D3436] focus:bg-[#FAF6F1] focus:text-[#1B4332]"
+          >
+            {t("segments.proTipCloseOnce")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={onDismissForever}
+            className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-[#2D3436] focus:bg-[#FAF6F1] focus:text-[#1B4332]"
+          >
+            {t("segments.proTipDontShowAgain")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
 function SegmentProTipBox({
   tip,
   canViewTip,
   isPreview,
   isAuthenticated,
+  canDismiss,
+  onDismissOnce,
+  onDismissForever,
 }: {
   tip?: SegmentProTip
   canViewTip: boolean
   isPreview: boolean
   isAuthenticated: boolean
+  canDismiss: boolean
+  onDismissOnce: () => void
+  onDismissForever: () => void
 }) {
   const { t } = useI18n()
 
@@ -315,7 +465,14 @@ function SegmentProTipBox({
 
   if (!canViewTip) {
     return (
-      <div className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/8 px-3.5 py-3 text-[#FAF6F1]">
+      <div className="relative mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/8 px-3.5 py-3 pr-11 text-[#FAF6F1]">
+        {canDismiss && (
+          <ProTipDismissMenu
+            onDismissOnce={onDismissOnce}
+            onDismissForever={onDismissForever}
+            className="absolute top-2.5 right-2.5"
+          />
+        )}
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <Lock
             className="mt-0.5 h-4 w-4 shrink-0 text-amber-300"
@@ -341,8 +498,19 @@ function SegmentProTipBox({
   }
 
   return (
-    <div className="mx-4 mb-4 rounded-xl border border-white/15 bg-white/10 p-3.5 text-[#FAF6F1]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="relative mx-4 mb-4 rounded-xl border border-white/15 bg-white/10 p-3.5 text-[#FAF6F1]">
+      {canDismiss && (
+        <ProTipDismissMenu
+          onDismissOnce={onDismissOnce}
+          onDismissForever={onDismissForever}
+          className="absolute top-2.5 right-2.5"
+        />
+      )}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 ${
+          canDismiss ? "pr-9" : ""
+        }`}
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-bold tracking-wide text-amber-200 uppercase">
             {t("segments.proTipBadge")}
@@ -391,6 +559,9 @@ function WaypointSegmentRow({
   canViewTip,
   isPreview,
   isAuthenticated,
+  canDismissTip,
+  onDismissTipOnce,
+  onDismissTipForever,
   onToggle,
   onClick,
 }: {
@@ -400,6 +571,9 @@ function WaypointSegmentRow({
   canViewTip: boolean
   isPreview: boolean
   isAuthenticated: boolean
+  canDismissTip: boolean
+  onDismissTipOnce: () => void
+  onDismissTipForever: () => void
   onToggle: () => void
   onClick: () => void
 }) {
@@ -493,6 +667,9 @@ function WaypointSegmentRow({
               canViewTip={canViewTip}
               isPreview={isPreview}
               isAuthenticated={isAuthenticated}
+              canDismiss={canDismissTip}
+              onDismissOnce={onDismissTipOnce}
+              onDismissForever={onDismissTipForever}
             />
           </motion.div>
         )}
@@ -508,6 +685,9 @@ function GradientSegmentRow({
   canViewTip,
   isPreview,
   isAuthenticated,
+  canDismissTip,
+  onDismissTipOnce,
+  onDismissTipForever,
   onToggle,
   onClick,
 }: {
@@ -517,6 +697,9 @@ function GradientSegmentRow({
   canViewTip: boolean
   isPreview: boolean
   isAuthenticated: boolean
+  canDismissTip: boolean
+  onDismissTipOnce: () => void
+  onDismissTipForever: () => void
   onToggle: () => void
   onClick: () => void
 }) {
@@ -612,6 +795,9 @@ function GradientSegmentRow({
               canViewTip={canViewTip}
               isPreview={isPreview}
               isAuthenticated={isAuthenticated}
+              canDismiss={canDismissTip}
+              onDismissOnce={onDismissTipOnce}
+              onDismissForever={onDismissTipForever}
             />
           </motion.div>
         )}

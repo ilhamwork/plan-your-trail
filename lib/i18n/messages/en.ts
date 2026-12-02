@@ -199,13 +199,16 @@ const enMessages: TranslationSchema = {
     emptyWaypointsAddCta: "Add in Waypoint Management",
     emptyWaypointsLoginCta: "Log in to Add Checkpoints",
     proTipBadge: "Pro Tips",
-    proTipPreviewBadge: "Free Preview",
+    proTipPreviewBadge: "Preview",
     proTipPeakGrade: "Peak Grade",
     proTipMaxEle: "Max Elev",
     proTipLockedTitle: "Pro Tips",
     proTipLockedDesc:
       "Unlock GPX-driven tactical tips for every segment (power hike, quad protection, altitude, and transitions).",
     proTipLockedCta: "Unlock Pro",
+    proTipCloseAria: "Close Pro Tips",
+    proTipCloseOnce: "Close once",
+    proTipDontShowAgain: "Don't show again",
   },
   gradientDist: {
     title: "Gradient Distribution",
