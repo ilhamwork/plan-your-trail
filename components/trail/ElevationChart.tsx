@@ -81,14 +81,22 @@ export const ElevationChart = memo(function ElevationChart({
   // Downsample points for chart performance and stabilize reference
   const chartData = useMemo(() => {
     const sampleRate = Math.max(1, Math.floor(trackPoints.length / 500))
-    return trackPoints
-      .filter((_, index) => index % sampleRate === 0)
-      .map((point) => ({
+    const sampled: {
+      distance: number
+      elevation: number
+      gradient: number
+      original: TrackPoint
+    }[] = []
+    for (let i = 0; i < trackPoints.length; i += sampleRate) {
+      const point = trackPoints[i]
+      sampled.push({
         distance: point.distance / 1000,
         elevation: Math.round(point.ele),
         gradient: Math.round(point.gradient * 10) / 10,
         original: point,
-      }))
+      })
+    }
+    return sampled
   }, [trackPoints])
 
   // Smoothed gradient color stops with sharp band transitions (only computed when active)
