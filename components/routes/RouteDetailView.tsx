@@ -85,14 +85,6 @@ const ProFeaturesTeaser = dynamic(
   { ssr: false }
 )
 
-// const DonationSection = dynamic(
-//   () =>
-//     import("@/components/trail/DonationSection").then(
-//       (mod) => mod.DonationSection
-//     ),
-//   { ssr: false }
-// )
-
 const Footer = dynamic(
   () => import("@/components/trail/Footer").then((mod) => mod.Footer),
   { ssr: false }
@@ -616,9 +608,6 @@ export function RouteDetailView({
           </aside>
         </div>
 
-        {/* <div className="border-t border-[#D1D5DB] pt-10 lg:mt-6">
-          <DonationSection />
-        </div> */}
         <Footer runnerName={runnerName} />
       </div>
 

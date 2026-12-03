@@ -87,14 +87,6 @@ const ProFeaturesTeaser = dynamic(
   { ssr: false }
 )
 
-// const DonationSection = dynamic(
-//   () =>
-//     import("@/components/trail/DonationSection").then(
-//       (mod) => mod.DonationSection
-//     ),
-//   { ssr: false }
-// )
-
 const ModalFormInfo = dynamic(
   () =>
     import("@/components/trail/ModalFormInfo").then((mod) => mod.ModalFormInfo),
@@ -813,10 +805,7 @@ export default function Home() {
                   </aside>
                 </div>
 
-                {/* Community Support & Footer */}
-                {/* <div className="mt-6 border-t border-[#D1D5DB] pt-12">
-                  <DonationSection />
-                </div> */}
+                {/* Footer */}
                 <Footer runnerName={sessionRunnerName} />
               </div>
             </motion.div>
