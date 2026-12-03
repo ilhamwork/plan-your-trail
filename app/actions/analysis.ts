@@ -37,10 +37,6 @@ const RecordRouteAnalysisInputSchema = z.object({
   }),
 })
 
-export type RecordRouteAnalysisInput = z.infer<
-  typeof RecordRouteAnalysisInputSchema
->
-
 /**
  * Server action to record route analysis metrics into the database.
  * Stored without uploading the GPX to object storage.

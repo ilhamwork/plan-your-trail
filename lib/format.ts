@@ -17,9 +17,3 @@ export function formatElevation(meters: number): string {
 export function formatElevationLabel(meters: number): string {
   return `${Math.round(meters)} m`
 }
-
-export function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString("id-ID")
-}
-
-export { formatRupiah } from "./invoice/totals"

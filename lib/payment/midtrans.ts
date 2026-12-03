@@ -19,15 +19,6 @@ export interface QrisChargeResult {
   rawPayload: Record<string, unknown>
 }
 
-let customFetch: typeof fetch | null = null
-
-/**
- * Test helper to mock Midtrans HTTP calls without network traffic.
- */
-export function setMidtransFetchForTesting(fn: typeof fetch | null): void {
-  customFetch = fn
-}
-
 function getMidtransBaseUrl(): string {
   const isProd = env().MIDTRANS_IS_PRODUCTION === "true"
   return isProd
@@ -100,8 +91,7 @@ export async function createQrisCharge(
     },
   }
 
-  const activeFetch = customFetch || fetch
-  const response = await activeFetch(`${baseUrl}/v2/charge`, {
+  const response = await fetch(`${baseUrl}/v2/charge`, {
     method: "POST",
     headers: {
       Accept: "application/json",

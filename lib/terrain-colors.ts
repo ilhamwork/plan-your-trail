@@ -60,27 +60,6 @@ export const GRADIENT_ZONE_TOKENS: Record<
   },
 }
 
-/**
- * 3-category summary tokens aligned with the same unified palette.
- */
-export const TERRAIN_CATEGORY_TOKENS = {
-  uphill: {
-    barBg: GRADIENT_ZONE_TOKENS.uphill.barBg,
-    swatchBg: GRADIENT_ZONE_TOKENS.uphill.swatchBg,
-    text: GRADIENT_ZONE_TOKENS.uphill.text,
-  },
-  flat: {
-    barBg: GRADIENT_ZONE_TOKENS.flat.barBg,
-    swatchBg: GRADIENT_ZONE_TOKENS.flat.swatchBg,
-    text: GRADIENT_ZONE_TOKENS.flat.text,
-  },
-  downhill: {
-    barBg: GRADIENT_ZONE_TOKENS.downhill.barBg,
-    swatchBg: GRADIENT_ZONE_TOKENS.downhill.swatchBg,
-    text: GRADIENT_ZONE_TOKENS.downhill.text,
-  },
-} as const
-
 export const SEGMENT_PILL_CLASSES: Record<SegmentType, string> = {
   climb: GRADIENT_ZONE_TOKENS.climb.pill,
   uphill: GRADIENT_ZONE_TOKENS.uphill.pill,

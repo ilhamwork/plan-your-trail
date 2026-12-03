@@ -2,15 +2,10 @@ import { and, desc, eq, count, inArray } from "drizzle-orm"
 import { db } from "../client"
 import { TIER_LIMITS } from "../../entitlements/config"
 import {
-  savedRoute,
   route,
-  type SavedRoute,
   type Route,
-  type NewSavedRoute,
   type NewRoute,
 } from "../schema"
-
-export { savedRoute, type SavedRoute, type NewSavedRoute }
 
 /**
  * Owner-scoped query helper for listing non-hidden routes.

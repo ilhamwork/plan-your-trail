@@ -9,20 +9,6 @@ import {
 } from "../schema"
 
 /**
- * Owner-scoped helper to list subscriptions for a user.
- * AGENTS.md Hard Rule: First parameter is always userId.
- */
-export async function listUserSubscriptions(
-  userId: string
-): Promise<Subscription[]> {
-  return db
-    .select()
-    .from(subscription)
-    .where(eq(subscription.userId, userId))
-    .orderBy(desc(subscription.createdAt))
-}
-
-/**
  * Owner-scoped helper to get the user's current active Pro subscription.
  */
 export async function getActiveSubscription(
