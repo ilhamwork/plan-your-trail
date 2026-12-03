@@ -107,6 +107,81 @@ function resolveRequestedDates(
   }
 }
 
+async function resolveWeatherUser(
+  userOverride?: SessionUser | null
+): Promise<SessionUser | null> {
+  if (userOverride !== undefined) {
+    return userOverride ?? null
+  }
+  const session = await getSession()
+  return session?.user ?? null
+}
+
+async function readWeatherCache<T>(
+  cacheKey: string,
+  nowMs: number,
+  logContext: string
+): Promise<T | null> {
+  try {
+    const cached = await db
+      .select()
+      .from(weatherCache)
+      .where(eq(weatherCache.key, cacheKey))
+      .limit(1)
+
+    if (cached.length > 0 && new Date(cached[0].expiresAt).getTime() > nowMs) {
+      return cached[0].payload as T
+    }
+  } catch (err) {
+    logger.warn({ err, cacheKey }, logContext)
+  }
+  return null
+}
+
+async function writeWeatherCache(
+  cacheKey: string,
+  payload: WeatherData | HourlyWeatherData,
+  logContext: string
+): Promise<void> {
+  try {
+    const expiresAt = new Date(Date.now() + WEATHER_CACHE_TTL_MS)
+    await db
+      .insert(weatherCache)
+      .values({ key: cacheKey, payload, expiresAt })
+      .onConflictDoUpdate({
+        target: weatherCache.key,
+        set: { payload, expiresAt },
+      })
+  } catch (cacheWriteErr) {
+    logger.warn({ err: cacheWriteErr, cacheKey }, logContext)
+  }
+}
+
+async function fetchOpenMeteo(
+  url: URL,
+  t: (key: string) => string
+): Promise<ActionResult<Record<string, unknown>>> {
+  const activeFetch = customFetch || fetch
+  const response = await activeFetch(url.toString(), {
+    signal: AbortSignal.timeout(8000),
+  })
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      error: {
+        code: "API_ERROR",
+        message: t("actions.weatherApiError"),
+      },
+    }
+  }
+
+  return {
+    ok: true,
+    data: (await response.json()) as Record<string, unknown>,
+  }
+}
+
 export async function getWeatherForecast(
   lat: number,
   lon: number,
@@ -117,14 +192,7 @@ export async function getWeatherForecast(
   const { t } = await getServerTranslations()
 
   // 1. Authorization check
-  const session =
-    userOverride !== undefined
-      ? userOverride
-        ? { user: userOverride }
-        : null
-      : await getSession()
-  const user = session?.user ?? null
-
+  const user = await resolveWeatherUser(userOverride)
   if (!user || !can(user, "weather_session")) {
     return {
       ok: false,
@@ -140,34 +208,20 @@ export async function getWeatherForecast(
     normalizedEnd === date
       ? `weather:${lat.toFixed(2)}:${lon.toFixed(2)}:${date}`
       : `weather:${lat.toFixed(2)}:${lon.toFixed(2)}:${date}:${normalizedEnd}`
-  const now = new Date()
 
   // 2. PostgreSQL Cache Lookup (check cache before rate limit so cached reads don't burn daily quota)
-  try {
-    const cached = await db
-      .select()
-      .from(weatherCache)
-      .where(eq(weatherCache.key, cacheKey))
-      .limit(1)
-
-    if (cached.length > 0) {
-      const entry = cached[0]
-      if (new Date(entry.expiresAt).getTime() > now.getTime()) {
-        return {
-          ok: true,
-          data: entry.payload as WeatherData,
-        }
-      }
-    }
-  } catch (err) {
-    // If DB cache check fails, proceed to rate limit + fetch
-    logger.warn({ err, cacheKey }, "Weather cache lookup error")
+  const cachedData = await readWeatherCache<WeatherData>(
+    cacheKey,
+    Date.now(),
+    "Weather cache lookup error"
+  )
+  if (cachedData) {
+    return { ok: true, data: cachedData }
   }
 
   // 3. Per-account rate limit from config (20 uncached calls per day)
-  const rateLimitKey = `weather:${user.id}`
   const limitResult = await checkRateLimit(
-    rateLimitKey,
+    `weather:${user.id}`,
     RATE_LIMITS.weatherPerDay,
     RATE_LIMITS.weatherWindowSeconds
   )
@@ -214,23 +268,12 @@ export async function getWeatherForecast(
     url.searchParams.set("end_date", finalEndDate)
     url.searchParams.set("timezone", "auto")
 
-    const activeFetch = customFetch || fetch
-    const response = await activeFetch(url.toString(), {
-      signal: AbortSignal.timeout(8000),
-    })
+    const fetched = await fetchOpenMeteo(url, t)
+    if (!fetched.ok) return fetched
 
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: {
-          code: "API_ERROR",
-          message: t("actions.weatherApiError"),
-        },
-      }
-    }
-
-    const raw = await response.json()
-    const hourly = raw?.hourly
+    const hourly = fetched.data?.hourly as
+      | { temperature_2m?: number[]; weather_code?: number[] }
+      | undefined
 
     const days: DailySessionForecast[] = validDates.map((dayDate, dayIdx) => {
       const offset = dayIdx * 24
@@ -284,30 +327,9 @@ export async function getWeatherForecast(
     }
 
     // 5. Save to weatherCache
-    try {
-      const expiresAt = new Date(Date.now() + WEATHER_CACHE_TTL_MS)
-      await db
-        .insert(weatherCache)
-        .values({
-          key: cacheKey,
-          payload: weatherData,
-          expiresAt,
-        })
-        .onConflictDoUpdate({
-          target: weatherCache.key,
-          set: {
-            payload: weatherData,
-            expiresAt,
-          },
-        })
-    } catch (cacheWriteErr) {
-      logger.warn({ err: cacheWriteErr, cacheKey }, "Failed to write weather cache")
-    }
+    await writeWeatherCache(cacheKey, weatherData, "Failed to write weather cache")
 
-    return {
-      ok: true,
-      data: weatherData,
-    }
+    return { ok: true, data: weatherData }
   } catch (error) {
     logger.error({ err: error, lat, lon, date, endDate }, "Open-Meteo fetch failed")
     return {
@@ -330,14 +352,7 @@ export async function getHourlyWeatherForecast(
   const { t } = await getServerTranslations()
 
   // 1. Authorization & entitlement check (Pro only)
-  const session =
-    userOverride !== undefined
-      ? userOverride
-        ? { user: userOverride }
-        : null
-      : await getSession()
-  const user = session?.user ?? null
-
+  const user = await resolveWeatherUser(userOverride)
   if (!user) {
     return {
       ok: false,
@@ -363,33 +378,20 @@ export async function getHourlyWeatherForecast(
     normalizedEnd === date
       ? `weather:hourly:${lat.toFixed(2)}:${lon.toFixed(2)}:${date}`
       : `weather:hourly:${lat.toFixed(2)}:${lon.toFixed(2)}:${date}:${normalizedEnd}`
-  const now = new Date()
 
   // 2. PostgreSQL Cache Lookup (check cache before rate limit)
-  try {
-    const cached = await db
-      .select()
-      .from(weatherCache)
-      .where(eq(weatherCache.key, cacheKey))
-      .limit(1)
-
-    if (cached.length > 0) {
-      const entry = cached[0]
-      if (new Date(entry.expiresAt).getTime() > now.getTime()) {
-        return {
-          ok: true,
-          data: entry.payload as HourlyWeatherData,
-        }
-      }
-    }
-  } catch (err) {
-    logger.warn({ err, cacheKey }, "Hourly weather cache lookup error")
+  const cachedData = await readWeatherCache<HourlyWeatherData>(
+    cacheKey,
+    Date.now(),
+    "Hourly weather cache lookup error"
+  )
+  if (cachedData) {
+    return { ok: true, data: cachedData }
   }
 
   // 3. Per-account rate limit from config
-  const rateLimitKey = `weather:${user.id}`
   const limitResult = await checkRateLimit(
-    rateLimitKey,
+    `weather:${user.id}`,
     RATE_LIMITS.weatherPerDay,
     RATE_LIMITS.weatherWindowSeconds
   )
@@ -440,23 +442,17 @@ export async function getHourlyWeatherForecast(
     url.searchParams.set("end_date", finalEndDate)
     url.searchParams.set("timezone", "auto")
 
-    const activeFetch = customFetch || fetch
-    const response = await activeFetch(url.toString(), {
-      signal: AbortSignal.timeout(8000),
-    })
+    const fetched = await fetchOpenMeteo(url, t)
+    if (!fetched.ok) return fetched
 
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: {
-          code: "API_ERROR",
-          message: t("actions.weatherApiError"),
-        },
-      }
-    }
-
-    const raw = await response.json()
-    const hourly = raw?.hourly
+    const hourly = fetched.data?.hourly as
+      | {
+          temperature_2m?: number[]
+          weather_code?: number[]
+          precipitation_probability?: number[]
+          wind_speed_10m?: number[]
+        }
+      | undefined
     const totalAvailable = Array.isArray(hourly?.temperature_2m)
       ? hourly.temperature_2m.length
       : 0
@@ -464,7 +460,7 @@ export async function getHourlyWeatherForecast(
     const days: DailyHourlyForecast[] = validDates.map((dayDate, dayIdx) => {
       const offset = dayIdx * 24
       const dayHours: HourlyWeatherPoint[] = []
-      if (totalAvailable > offset) {
+      if (totalAvailable > offset && hourly?.temperature_2m) {
         const count = Math.min(24, totalAvailable - offset)
         for (let h = 0; h < count; h++) {
           const idx = offset + h
@@ -493,30 +489,13 @@ export async function getHourlyWeatherForecast(
     }
 
     // 5. Save to weatherCache
-    try {
-      const expiresAt = new Date(Date.now() + WEATHER_CACHE_TTL_MS)
-      await db
-        .insert(weatherCache)
-        .values({
-          key: cacheKey,
-          payload: hourlyData,
-          expiresAt,
-        })
-        .onConflictDoUpdate({
-          target: weatherCache.key,
-          set: {
-            payload: hourlyData,
-            expiresAt,
-          },
-        })
-    } catch (cacheWriteErr) {
-      logger.warn({ err: cacheWriteErr, cacheKey }, "Failed to write hourly weather cache")
-    }
+    await writeWeatherCache(
+      cacheKey,
+      hourlyData,
+      "Failed to write hourly weather cache"
+    )
 
-    return {
-      ok: true,
-      data: hourlyData,
-    }
+    return { ok: true, data: hourlyData }
   } catch (error) {
     logger.error(
       { err: error, lat, lon, date, endDate },
