@@ -13,7 +13,7 @@ export const Footer = memo(function Footer({ runnerName }: FooterProps) {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false)
 
   return (
-    <footer className="pt-4 text-center">
+    <footer className="mt-12 rounded-2xl border border-[#D1D5DB]/80 bg-[#F3EDE4]/65 px-6 py-7 text-center">
       <p className="body-base text-[#4B5563] italic">
         {t("footer.tagline")}
       </p>

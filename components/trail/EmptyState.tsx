@@ -145,9 +145,7 @@ export function EmptyState({
         </motion.div>
       </div>
 
-      <div className="lg:mt-16 lg:border-t lg:border-[#E5E7EB] lg:pt-8">
-        <Footer runnerName={sessionRunnerName} />
-      </div>
+      <Footer runnerName={sessionRunnerName} />
     </motion.div>
   )
 }

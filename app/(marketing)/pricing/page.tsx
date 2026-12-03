@@ -26,9 +26,7 @@ export default async function PricingPage() {
           isAuthenticated={!!user}
           currentPlan={user?.plan ?? null}
         />
-        <div className="mt-14 border-t border-[#E5E7EB] pt-6">
-          <Footer />
-        </div>
+        <Footer />
       </main>
     </div>
   )
