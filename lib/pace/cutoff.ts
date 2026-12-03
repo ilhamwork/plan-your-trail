@@ -84,17 +84,33 @@ function computeSegmentElevationStats(
   startDistanceM: number,
   endDistanceM: number
 ): { gain: number; loss: number; startEle: number; endEle: number } {
+  if (trackPoints.length < 2) {
+    const ele = Math.round(trackPoints[0]?.ele ?? 0)
+    return { gain: 0, loss: 0, startEle: ele, endEle: ele }
+  }
+
+  // Binary search for the first index i >= 1 where trackPoints[i].distance > startDistanceM
+  let lo = 1
+  let hi = trackPoints.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (trackPoints[mid].distance <= startDistanceM) {
+      lo = mid + 1
+    } else {
+      hi = mid
+    }
+  }
+
   let gain = 0
   let loss = 0
-  let startEle = trackPoints[0]?.ele ?? 0
-  let endEle = trackPoints[trackPoints.length - 1]?.ele ?? 0
+  let startEle = trackPoints[0].ele
+  let endEle = trackPoints[trackPoints.length - 1].ele
   let foundStart = false
 
-  for (let i = 1; i < trackPoints.length; i++) {
+  for (let i = lo; i < trackPoints.length; i++) {
     const prev = trackPoints[i - 1]
     const curr = trackPoints[i]
 
-    if (curr.distance <= startDistanceM) continue
     if (!foundStart) {
       startEle = prev.ele
       foundStart = true

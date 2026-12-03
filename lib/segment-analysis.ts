@@ -1,11 +1,6 @@
 import type { TrackPoint, Segment, SegmentType, Waypoint, WaypointSegment } from "./types";
 import { classifyChartGradient } from "./terrain-colors";
 
-// ─── Gradient → Segment type (unified 5-zone thresholds: -15 / -5 / +5 / +15) ─
-function getSegmentType(gradient: number): SegmentType {
-  return classifyChartGradient(gradient);
-}
-
 // ─── Segment type labels ───────────────────────────────────────────
 const SEGMENT_LABELS: Record<SegmentType, string> = {
   climb: "Climb",
@@ -14,6 +9,54 @@ const SEGMENT_LABELS: Record<SegmentType, string> = {
   downhill: "Downhill",
   descent: "Descent",
 };
+
+interface RawSegment {
+  type: SegmentType;
+  startIndex: number;
+  endIndex: number;
+}
+
+function mergeShortSegments(
+  segments: RawSegment[],
+  points: TrackPoint[],
+  minDistance: number
+): RawSegment[] {
+  const merged: RawSegment[] = [{ ...segments[0] }];
+  for (let i = 1; i < segments.length; i++) {
+    const prev = merged[merged.length - 1];
+    const curr = segments[i];
+    const currDist =
+      points[curr.endIndex].distance - points[curr.startIndex].distance;
+
+    if (currDist < minDistance) {
+      prev.endIndex = curr.endIndex;
+    } else {
+      merged.push({ ...curr });
+    }
+  }
+  return merged;
+}
+
+function findClosestPointIndex(points: TrackPoint[], targetDistance: number): number {
+  let lo = 0;
+  let hi = points.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (points[mid].distance < targetDistance) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  if (
+    lo > 0 &&
+    Math.abs(points[lo - 1].distance - targetDistance) <=
+      Math.abs(points[lo].distance - targetDistance)
+  ) {
+    return lo - 1;
+  }
+  return lo;
+}
 
 // ─── Minimum segment length (1km strictly enforced) ────────────────
 const MIN_SEGMENT_LENGTH = 1000;
@@ -39,18 +82,12 @@ export function analyzeSegments(
   }
 
   // Step 2: Build raw segments
-  interface RawSegment {
-    type: SegmentType;
-    startIndex: number;
-    endIndex: number;
-  }
-
   const rawSegments: RawSegment[] = [];
-  let currentType = getSegmentType(avgGradients[0]);
+  let currentType = classifyChartGradient(avgGradients[0]);
   let segStart = 0;
 
   for (let i = 1; i < points.length; i++) {
-    const type = getSegmentType(avgGradients[i]);
+    const type = classifyChartGradient(avgGradients[i]);
     if (type !== currentType) {
       rawSegments.push({ type: currentType, startIndex: segStart, endIndex: i - 1 });
       currentType = type;
@@ -63,36 +100,9 @@ export function analyzeSegments(
     endIndex: points.length - 1,
   });
 
-  // Step 3: Merge short segments into neighbors
-  const merged: RawSegment[] = [rawSegments[0]];
-  for (let i = 1; i < rawSegments.length; i++) {
-    const prev = merged[merged.length - 1];
-    const curr = rawSegments[i];
-    const currDist =
-      points[curr.endIndex].distance - points[curr.startIndex].distance;
-
-    if (currDist < minLength) {
-      // Merge into previous segment
-      prev.endIndex = curr.endIndex;
-    } else {
-      merged.push(curr);
-    }
-  }
-
-  // Step 4: Re-merge any remaining short segments after the first pass
-  const finalMerged: RawSegment[] = [merged[0]];
-  for (let i = 1; i < merged.length; i++) {
-    const prev = finalMerged[finalMerged.length - 1];
-    const curr = merged[i];
-    const currDist =
-      points[curr.endIndex].distance - points[curr.startIndex].distance;
-
-    if (currDist < minLength * 0.5) {
-      prev.endIndex = curr.endIndex;
-    } else {
-      finalMerged.push(curr);
-    }
-  }
+  // Step 3 & 4: Merge short segments into neighbors (two-pass threshold)
+  const merged = mergeShortSegments(rawSegments, points, minLength);
+  const finalMerged = mergeShortSegments(merged, points, minLength * 0.5);
 
   // Step 5: Recalculate types based on exact start/end elevation
   const preFinalSegments = finalMerged.map((raw) => {
@@ -103,7 +113,7 @@ export function analyzeSegments(
     const avgGrad = distance > 0 ? (elevationChange / distance) * 100 : 0;
 
     return {
-      type: getSegmentType(avgGrad),
+      type: classifyChartGradient(avgGrad),
       startIndex: raw.startIndex,
       endIndex: raw.endIndex,
     };
@@ -204,18 +214,12 @@ export function buildWaypointSegments(
   // Build boundaries: Start → WP1 → WP2 → ... → Finish
   const boundaries: { name: string; index: number }[] = [];
 
-  // Find closest point index for each waypoint
+  // Find closest point index for each waypoint using binary search (O(W log N))
   for (const wp of waypoints) {
-    let minDist = Infinity;
-    let closestIdx = 0;
-    for (let i = 0; i < points.length; i++) {
-      const d = Math.abs(points[i].distance - wp.distance);
-      if (d < minDist) {
-        minDist = d;
-        closestIdx = i;
-      }
-    }
-    boundaries.push({ name: wp.name, index: closestIdx });
+    boundaries.push({
+      name: wp.name,
+      index: findClosestPointIndex(points, wp.distance),
+    });
   }
 
   // Add finish
