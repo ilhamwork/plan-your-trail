@@ -1,19 +1,11 @@
 import type { EmailTemplateResult } from "./auth-emails"
+import { formatIndonesianDate } from "@/lib/format"
 
 export interface QrisRenewalReminderParams {
   name?: string
   periodEnd: Date
   daysRemaining: number
   renewUrl: string
-}
-
-function formatIdDate(d: Date): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(d)
 }
 
 /**
@@ -26,7 +18,7 @@ export function getQrisRenewalReminderTemplate({
   renewUrl,
 }: QrisRenewalReminderParams): EmailTemplateResult {
   const greeting = name ? `Halo ${name},` : "Halo,"
-  const endStr = formatIdDate(periodEnd)
+  const endStr = formatIndonesianDate(periodEnd)
   const subject = `Masa aktif PlanYourTrail Pro berakhir dalam ${daysRemaining} hari`
 
   const html = `

@@ -1,4 +1,5 @@
 import type { EmailTemplateResult } from "./auth-emails"
+import { formatIndonesianDate } from "@/lib/format"
 
 export interface QrisReceiptEmailParams {
   name?: string
@@ -9,21 +10,14 @@ export interface QrisReceiptEmailParams {
   accountUrl: string
 }
 
-function formatIdDate(d: Date): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(d)
-}
+const IDR_FORMATTER = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0,
+})
 
 function formatIdr(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount)
+  return IDR_FORMATTER.format(amount)
 }
 
 /**
@@ -40,8 +34,8 @@ export function getQrisReceiptEmailTemplate({
   const greeting = name ? `Halo ${name},` : "Halo,"
   const subject = `Kwitansi Pembayaran PlanYourTrail Pro — ${orderId}`
   const formattedAmount = formatIdr(amountIdr)
-  const startStr = formatIdDate(periodStart)
-  const endStr = formatIdDate(periodEnd)
+  const startStr = formatIndonesianDate(periodStart)
+  const endStr = formatIndonesianDate(periodEnd)
 
   const html = `
 <!DOCTYPE html>
