@@ -18,7 +18,7 @@ import {
 } from "@/app/actions/tour"
 import type { RegisteredTourStatus } from "@/lib/db/queries/profiles"
 
-export const START_TOUR_EVENT = "pyt:start-tour"
+const START_TOUR_EVENT = "pyt:start-tour"
 
 export function dispatchStartTourEvent(): void {
   if (typeof window === "undefined") return

@@ -1,6 +1,6 @@
 import type { Segment, TrackPoint, WaypointSegment } from "./types"
 
-export type TipStrategyTag =
+type TipStrategyTag =
   | "power_hike"
   | "sustained_climb"
   | "steep_descent"

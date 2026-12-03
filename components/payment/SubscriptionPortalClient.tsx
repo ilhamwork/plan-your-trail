@@ -6,7 +6,7 @@ import { ArrowLeft, QrCode, ShieldCheck, Calendar, Receipt } from "lucide-react"
 import { QrisCheckoutModal } from "./QrisCheckoutModal"
 import { useI18n } from "@/lib/i18n/context"
 
-export interface SerializedTransaction {
+interface SerializedTransaction {
   id: string
   orderId: string
   grossAmount: number

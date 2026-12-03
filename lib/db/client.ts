@@ -12,7 +12,7 @@ const globalForDb = globalThis as unknown as {
 
 let testDb: PostgresJsDatabase<typeof schema> | null = null
 
-export function getDb(): PostgresJsDatabase<typeof schema> {
+function getDb(): PostgresJsDatabase<typeof schema> {
   if (testDb) {
     return testDb
   }

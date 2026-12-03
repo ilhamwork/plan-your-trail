@@ -11,7 +11,7 @@ import { GPX_BOUNDS } from "../entitlements/config";
 // Disallow XML entity definitions and external DTD resolution (XXE / Billion Laughs protection)
 const FORBIDDEN_DTD_RE = /<!ENTITY\b|<!DOCTYPE\b[^>]*\b(?:SYSTEM|PUBLIC)\b/i;
 
-export function assertGpxInputBounds(text: string): void {
+function assertGpxInputBounds(text: string): void {
   const byteLen =
     typeof Buffer !== "undefined"
       ? Buffer.byteLength(text, "utf-8")
@@ -26,7 +26,7 @@ export function assertGpxInputBounds(text: string): void {
   }
 }
 
-export function assertExtractedPointBounds(extracted: ExtractedGPX): ExtractedGPX {
+function assertExtractedPointBounds(extracted: ExtractedGPX): ExtractedGPX {
   let totalPoints = 0;
   for (const line of extracted.lines) {
     totalPoints += line.length;

@@ -12,7 +12,7 @@ export interface RunnerEstimatorProfile {
   effortLevel: EffortLevel
 }
 
-export const FATIGUE_PRESETS: Record<
+const FATIGUE_PRESETS: Record<
   FatigueLevel,
   { maxSlowdownRatio: number; onsetRatio: number }
 > = {
@@ -122,7 +122,7 @@ function computeSegmentElevationStats(
 /**
  * Parse "HH:MM" into minutes since midnight. Returns null if invalid.
  */
-export function parseTimeToMinutes(time: string): number | null {
+function parseTimeToMinutes(time: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim())
   if (!match) return null
   const h = Number(match[1])
@@ -134,7 +134,7 @@ export function parseTimeToMinutes(time: string): number | null {
 /**
  * Convert minutes-since-midnight (possibly >= 1440 for overnight) to "HH:MM" + dayOffset.
  */
-export function minutesToClockTimeWithDay(totalMinutes: number): {
+function minutesToClockTimeWithDay(totalMinutes: number): {
   clock: string
   dayOffset: number
 } {
@@ -291,7 +291,7 @@ export function estimateSunWindowMinutes(
 /**
  * Determine whether a clock time (minutes since midnight, possibly >= 1440) is during night.
  */
-export function isClockTimeNight(
+function isClockTimeNight(
   clockMinutes: number,
   sunriseMin: number,
   sunsetMin: number

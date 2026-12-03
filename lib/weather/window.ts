@@ -50,7 +50,7 @@ export function formatCutoffHoursHhMm(cutoffHours?: number | null): string {
   return `${String(parts.hours).padStart(2, "0")}:${String(parts.minutes).padStart(2, "0")}`
 }
 
-export function parseStartMinutes(startTime?: string | null): {
+function parseStartMinutes(startTime?: string | null): {
   hours: number
   minutes: number
   totalMinutes: number

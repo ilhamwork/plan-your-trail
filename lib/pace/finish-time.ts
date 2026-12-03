@@ -10,7 +10,7 @@ export interface HeartRateInput {
   restingHr?: number | null
 }
 
-export type HrCalculationMethod =
+type HrCalculationMethod =
   | "none"
   | "tanaka_age"
   | "max_hr_pct"
@@ -25,7 +25,7 @@ export interface HeartRateGuidance {
   climbCapBpm: number | null
 }
 
-export interface RunnerLevelConfig {
+interface RunnerLevelConfig {
   /** Equivalent sustainable 10K flat pace in decimal min/km */
   ref10kPaceMinPerKm: number
   /** Modified Riegel endurance exponent applied across route effort distance */
@@ -34,7 +34,7 @@ export interface RunnerLevelConfig {
   steepDescentBraking: number
 }
 
-export const RUNNER_LEVEL_CONFIGS: Record<RunnerLevel, RunnerLevelConfig> = {
+const RUNNER_LEVEL_CONFIGS: Record<RunnerLevel, RunnerLevelConfig> = {
   beginner: {
     ref10kPaceMinPerKm: 7.1,
     riegelExponent: 1.11,
@@ -66,7 +66,7 @@ interface EffortConfig {
   pctHrr: { min: number; max: number; climbCap: number }
 }
 
-export const EFFORT_CONFIGS: Record<EffortLevel, EffortConfig> = {
+const EFFORT_CONFIGS: Record<EffortLevel, EffortConfig> = {
   low: {
     zoneCode: "Z2",
     paceMultiplier: 1.09,
@@ -108,9 +108,9 @@ export interface FinishTimeEstimateOptions {
   raceCotMinutes?: number | null
 }
 
-export type CutoffStatus = "safe" | "warning" | "caution_range" | "missed"
+type CutoffStatus = "safe" | "warning" | "caution_range" | "missed"
 
-export interface RaceCotComparison {
+interface RaceCotComparison {
   cotMinutes: number
   /** Positive = buffer ahead of COT, negative = over COT */
   bufferMinutes: number
@@ -257,7 +257,7 @@ export function getAltitudeMultiplier(elevationM: number): number {
 /**
  * Progressive fatigue multiplier at a given fractional position [0..1] along the route.
  */
-export function getEffortFatigueMultiplier(
+function getEffortFatigueMultiplier(
   routeProgressRatio: number,
   effortLevel: EffortLevel,
   totalKmEffort: number
@@ -281,7 +281,7 @@ export function getEffortFatigueMultiplier(
  * Compute sustainable flat-equivalent base pace (min/km) scaled for total route effort
  * via modified Riegel endurance decay, adjusted by chosen Effort level.
  */
-export function getEnduranceScaledBasePace(
+function getEnduranceScaledBasePace(
   runnerLevel: RunnerLevel,
   effortLevel: EffortLevel,
   totalKmEffort: number
@@ -401,7 +401,7 @@ export function computeLegMovingMinutes(params: {
 /**
  * Sum total planned aid station stop minutes across waypoints (excluding Start and Finish).
  */
-export function computeTotalWaypointStopMinutes(
+function computeTotalWaypointStopMinutes(
   waypoints: Waypoint[] | undefined,
   totalDistanceM: number,
   defaultStopMinutes: number

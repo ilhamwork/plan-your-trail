@@ -14,13 +14,13 @@ export type ActionResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: { code: string; message: string } }
 
-export interface WeatherPeriod {
+interface WeatherPeriod {
   name: string
   temperature: number
   weatherCode: number
 }
 
-export interface DailySessionForecast {
+interface DailySessionForecast {
   date: string
   periods: WeatherPeriod[]
 }
@@ -32,7 +32,7 @@ export interface WeatherData {
   days?: DailySessionForecast[]
 }
 
-export interface HourlyWeatherPoint {
+interface HourlyWeatherPoint {
   hour: number
   temperature: number
   weatherCode: number
@@ -40,7 +40,7 @@ export interface HourlyWeatherPoint {
   windSpeed: number
 }
 
-export interface DailyHourlyForecast {
+interface DailyHourlyForecast {
   date: string
   hours: HourlyWeatherPoint[]
 }
