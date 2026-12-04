@@ -30,7 +30,7 @@ import { formatKmLabel } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/context"
 import { useEntitlements } from "@/lib/entitlements"
 import { SEGMENT_PILL_CLASSES } from "@/lib/terrain-colors"
-import { generateSegmentProTip, type SegmentProTip } from "@/lib/segment-tips"
+import { generateAllSegmentProTips, type SegmentProTip } from "@/lib/segment-tips"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -200,19 +200,15 @@ export const SegmentList = memo(function SegmentList({
 
   const tipLocale = locale === "en" ? "en" : "id"
 
-  const waypointTips = useMemo(() => {
-    if (trackPoints.length === 0 || waypointSegments.length === 0) return []
-    return waypointSegments.map((seg, idx) =>
-      generateSegmentProTip(seg, trackPoints, waypointSegments, idx, tipLocale)
-    )
-  }, [waypointSegments, trackPoints, tipLocale])
+  const waypointTips = useMemo(
+    () => generateAllSegmentProTips(waypointSegments, trackPoints, tipLocale),
+    [waypointSegments, trackPoints, tipLocale]
+  )
 
-  const gradientTips = useMemo(() => {
-    if (trackPoints.length === 0 || segments.length === 0) return []
-    return segments.map((seg, idx) =>
-      generateSegmentProTip(seg, trackPoints, segments, idx, tipLocale)
-    )
-  }, [segments, trackPoints, tipLocale])
+  const gradientTips = useMemo(
+    () => generateAllSegmentProTips(segments, trackPoints, tipLocale),
+    [segments, trackPoints, tipLocale]
+  )
 
   return (
     <section aria-label={t("segments.title")} className="py-1">
@@ -527,8 +523,7 @@ function SegmentProTipBox({
 
         <div className="flex items-center gap-2 text-[10px] font-medium text-[#FAF6F1]/75 tabular-nums">
           <span>
-            {t("segments.proTipPeakGrade")}:{" "}
-            {tip.maxGradient > 0 ? `+${tip.maxGradient}%` : `${tip.minGradient}%`}
+            {t("segments.proTipPeakGrade")}: {tip.peakGradeDisplay}
           </span>
           <span>·</span>
           <span>
