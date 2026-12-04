@@ -43,7 +43,7 @@ export function SignOutButton({ className, children }: SignOutButtonProps) {
       aria-label={t("auth.signOutAria")}
       className={
         className ||
-        "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#2D3436] bg-white px-4 py-2 text-sm font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] disabled:opacity-50"
+        "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
       }
     >
       {loading ? (

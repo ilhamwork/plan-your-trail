@@ -19,7 +19,7 @@ export default async function PricingPage() {
   const user = session?.user ?? null
 
   return (
-    <div className="min-h-screen bg-[#FAF6F1] pb-24 sm:pb-14">
+    <div className="min-h-screen bg-background pb-24 sm:pb-14">
       <Header />
       <main className="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
         <PricingClient

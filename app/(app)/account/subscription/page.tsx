@@ -46,7 +46,7 @@ export default async function SubscriptionPage() {
   }))
 
   return (
-    <div className="min-h-screen bg-[#FAF6F1] pb-24 sm:pb-14">
+    <div className="min-h-screen bg-background pb-24 sm:pb-14">
       <Header />
       <main className="mx-auto max-w-4xl px-4 pt-8 pb-16 sm:px-6 sm:pt-12 lg:px-8">
         <SubscriptionPortalClient
@@ -55,7 +55,7 @@ export default async function SubscriptionPage() {
           daysRemaining={daysRemaining}
           transactions={serializedTx}
         />
-        <div className="mt-12 border-t border-[#E5E7EB] pt-6">
+        <div className="mt-12 border-t border-border pt-6">
           <Footer />
         </div>
       </main>

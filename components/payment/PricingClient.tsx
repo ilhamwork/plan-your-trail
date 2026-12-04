@@ -56,37 +56,37 @@ export function PricingClient({
     <div>
       {/* Header */}
       <div className="mx-auto max-w-2xl text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332]/10 px-3 py-1 text-xs font-semibold text-[#1B4332]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
           <span>{t("pricing.badge")}</span>
         </span>
-        <h1 className="heading-hero mt-4 text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl">
+        <h1 className="heading-hero mt-4 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
           {t("pricing.title")}
         </h1>
-        <p className="mt-3 text-base text-[#4B5563]">{t("pricing.subtitle")}</p>
+        <p className="mt-3 text-base text-muted-foreground">{t("pricing.subtitle")}</p>
       </div>
 
       {/* Tier Cards */}
       <div className="mx-auto mt-10 grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Anonymous / Guest Card */}
-        <div className="flex flex-col rounded-3xl border border-[#E5E7EB] bg-white p-7 shadow-2xs">
+        <div className="flex flex-col rounded-3xl border border-border bg-card p-7 shadow-2xs">
           <div>
-            <h2 className="text-lg font-bold text-[#111827]">
+            <h2 className="text-lg font-bold text-foreground">
               {t("pricing.anonName")}
             </h2>
-            <p className="mt-1 text-xs text-[#4B5563]">{t("pricing.anonDesc")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("pricing.anonDesc")}</p>
             <div className="mt-5 flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold text-[#111827]">Rp 0</span>
-              <span className="text-xs text-[#6B7280]">
+              <span className="text-3xl font-extrabold text-foreground">Rp 0</span>
+              <span className="text-xs text-muted-foreground">
                 / {t("pricing.withoutAccount")}
               </span>
             </div>
           </div>
 
-          <ul className="mt-6 flex-1 space-y-3 text-sm text-[#374151]">
+          <ul className="mt-6 flex-1 space-y-3 text-sm text-foreground/90">
             {anonFeatures.map((feat) => (
               <li key={feat} className="flex items-start gap-2.5">
                 <Check
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#6B7280]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <span>{feat}</span>
@@ -97,7 +97,7 @@ export function PricingClient({
           <div className="mt-8">
             <Link
               href="/"
-              className="flex min-h-11 w-full items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1]"
+              className="flex min-h-11 w-full items-center justify-center rounded-full border border-border bg-secondary px-5 text-sm font-semibold text-foreground transition hover:bg-muted"
             >
               {t("pricing.anonBtn")}
             </Link>
@@ -105,25 +105,25 @@ export function PricingClient({
         </div>
 
         {/* Free Card */}
-        <div className="flex flex-col rounded-3xl border border-[#E5E7EB] bg-white p-7 shadow-2xs">
+        <div className="flex flex-col rounded-3xl border border-border bg-card p-7 shadow-2xs">
           <div>
-            <h2 className="text-lg font-bold text-[#111827]">
+            <h2 className="text-lg font-bold text-foreground">
               {t("pricing.freeName")}
             </h2>
-            <p className="mt-1 text-xs text-[#4B5563]">{t("pricing.freeDesc")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("pricing.freeDesc")}</p>
             <div className="mt-5 flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold text-[#111827]">Rp 0</span>
-              <span className="text-xs text-[#6B7280]">
+              <span className="text-3xl font-extrabold text-foreground">Rp 0</span>
+              <span className="text-xs text-muted-foreground">
                 / {t("pricing.forever")}
               </span>
             </div>
           </div>
 
-          <ul className="mt-6 flex-1 space-y-3 text-sm text-[#374151]">
+          <ul className="mt-6 flex-1 space-y-3 text-sm text-foreground/90">
             {freeFeatures.map((feat) => (
               <li key={feat} className="flex items-start gap-2.5">
                 <Check
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4332]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 <span>{feat}</span>
@@ -135,7 +135,7 @@ export function PricingClient({
             {isAuthenticated ? (
               <Link
                 href="/"
-                className="flex min-h-11 w-full items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1]"
+                className="flex min-h-11 w-full items-center justify-center rounded-full border border-border bg-secondary px-5 text-sm font-semibold text-foreground transition hover:bg-muted"
               >
                 {currentPlan === "free"
                   ? t("pricing.currentPlanBtn")
@@ -144,7 +144,7 @@ export function PricingClient({
             ) : (
               <Link
                 href="/register"
-                className="flex min-h-11 w-full items-center justify-center rounded-full border border-[#1B4332] bg-white px-5 text-sm font-semibold text-[#1B4332] transition hover:bg-[#FAF6F1]"
+                className="flex min-h-11 w-full items-center justify-center rounded-full border border-primary bg-card px-5 text-sm font-semibold text-primary transition hover:bg-secondary"
               >
                 {t("pricing.startFreeBtn")}
               </Link>
@@ -153,30 +153,30 @@ export function PricingClient({
         </div>
 
         {/* Pro Card */}
-        <div className="relative flex flex-col rounded-3xl border-2 border-[#1B4332] bg-white p-7 shadow-lg">
+        <div className="relative flex flex-col rounded-3xl border-2 border-primary bg-card p-7 shadow-lg">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-[#1B4332]">
+            <h2 className="text-lg font-bold text-primary">
               {t("pricing.proName")}
             </h2>
-            <span className="rounded-full bg-[#1B4332] px-2.5 py-0.5 text-[11px] font-bold text-[#FAF6F1]">
+            <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground">
               {t("pricing.proPill")}
             </span>
           </div>
-          <p className="mt-1 text-xs text-[#4B5563]">{t("pricing.proDesc")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("pricing.proDesc")}</p>
 
           <div className="mt-5 flex items-baseline gap-1.5 tabular-nums">
-            <span className="text-3xl font-extrabold text-[#111827]">
+            <span className="text-3xl font-extrabold text-foreground">
               {formattedPrice}
             </span>
-            <span className="text-xs font-medium text-[#4B5563]">
+            <span className="text-xs font-medium text-muted-foreground">
               / {t("pricing.per30Days")}
             </span>
           </div>
-          <p className="mt-1 text-[11px] font-medium text-[#1B4332]">
+          <p className="mt-1 text-[11px] font-medium text-primary">
             {t("pricing.qrisPrepaidNote")}
           </p>
 
-          <ul className="mt-6 flex-1 space-y-3 text-sm text-[#111827]">
+          <ul className="mt-6 flex-1 space-y-3 text-sm text-foreground">
             {proFeatures.map((feat) => (
               <li key={feat} className="flex items-start gap-2.5">
                 <Check
@@ -193,7 +193,7 @@ export function PricingClient({
               <button
                 type="button"
                 onClick={() => setShowCheckout(true)}
-                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1B4332] px-6 text-sm font-bold text-[#FAF6F1] shadow-sm transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <QrCode className="h-4 w-4" aria-hidden="true" />
                 <span>
@@ -205,7 +205,7 @@ export function PricingClient({
             ) : (
               <Link
                 href="/register?returnTo=/pricing"
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] px-6 text-sm font-bold text-[#FAF6F1] shadow-sm transition hover:bg-[#143326]"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90"
               >
                 <QrCode className="h-4 w-4" aria-hidden="true" />
                 <span>{t("pricing.registerToUpgradeBtn")}</span>
@@ -215,7 +215,7 @@ export function PricingClient({
             {currentPlan === "pro" && (
               <Link
                 href="/account/subscription"
-                className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#1B4332] hover:underline"
+                className="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary hover:underline"
               >
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t("pricing.manageSubLink")}</span>
@@ -226,7 +226,7 @@ export function PricingClient({
       </div>
 
       {/* Transparency Note */}
-      <p className="mx-auto mt-8 max-w-xl text-center text-xs leading-relaxed text-[#6B7280]">
+      <p className="mx-auto mt-8 max-w-xl text-center text-xs leading-relaxed text-muted-foreground">
         {t("pricing.transparencyNote")}
       </p>
 

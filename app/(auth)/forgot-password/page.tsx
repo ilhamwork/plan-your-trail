@@ -55,32 +55,32 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center bg-white px-4 py-8 sm:min-h-screen sm:px-6 sm:py-12 lg:min-h-0">
+    <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center bg-background px-4 py-8 sm:min-h-screen sm:px-6 sm:py-12 lg:min-h-0">
       <div className="w-full max-w-md">
         {/* Brand mark & heading */}
         <div className="flex flex-col items-center text-center">
-          <h1 className="mt-3 heading-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#2D3436]">
+          <h1 className="mt-3 heading-1 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
             {t("auth.forgotHeading")}
           </h1>
         </div>
 
         {success ? (
           <div className="mt-5 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100">
-              <CheckCircle className="h-6 w-6 text-emerald-700" />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/70">
+              <CheckCircle className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
             </div>
-            <h2 className="mt-4 heading-2 text-xl sm:text-2xl font-bold tracking-tight text-[#2D3436]">
+            <h2 className="mt-4 heading-2 text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               {t("auth.forgotSuccessTitle")}
             </h2>
-            <p className="mt-2 text-subhead text-sm sm:text-base text-[#4B5563]">
+            <p className="mt-2 text-subhead text-sm sm:text-base text-muted-foreground">
               {t("auth.forgotSuccessBefore")}{" "}
-              <span className="font-semibold text-[#2D3436]">{email}</span>{" "}
+              <span className="font-semibold text-foreground">{email}</span>{" "}
               {t("auth.forgotSuccessAfter")}
             </p>
             <div className="mt-5">
               <Link
                 href="/login"
-                className="flex h-12 w-full items-center justify-center rounded-xl bg-[#1B4332] px-4 text-base font-semibold text-[#FAF6F1] transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                className="flex h-12 w-full items-center justify-center rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {t("auth.backToLogin")}
               </Link>
@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
             {error && (
               <div
                 role="alert"
-                className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#B91C1C]/30 bg-red-50 p-3 text-xs font-medium text-[#B91C1C]"
+                className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-300/60 bg-red-50 p-3 text-xs font-medium text-[#B91C1C] dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -112,14 +112,14 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("auth.emailLabel")}
-                  className="block h-12 w-full rounded-xl border border-[#6B7280] bg-white px-4 text-base text-[#2D3436] placeholder:text-[#6B7280] transition outline-none focus-visible:border-[#1B4332] focus-visible:ring-2 focus-visible:ring-[#1B4332]/25"
+                  className="block h-12 w-full rounded-xl border border-input bg-card px-4 text-base text-foreground placeholder:text-muted-foreground transition outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-[#1B4332] px-4 text-base font-semibold text-[#FAF6F1] transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -132,7 +132,7 @@ export default function ForgotPasswordPage() {
             <div className="mt-4 flex justify-center">
               <Link
                 href="/login"
-                className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs font-semibold text-[#1B4332] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>{t("auth.backToLogin")}</span>

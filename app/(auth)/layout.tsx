@@ -2,6 +2,8 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowLeft, Map, BarChart3, CloudSun } from "lucide-react"
 import { Header } from "@/components/trail/Header"
+import { ThemeToggle } from "@/components/theme/ThemeToggle"
+import { LanguageSwitcher } from "@/components/trail/LanguageSwitcher"
 import { getServerTranslations } from "@/lib/i18n/server"
 
 export default async function AuthLayout({
@@ -73,15 +75,19 @@ export default async function AuthLayout({
         </aside>
 
         {/* Right Form Area */}
-        <div className="relative flex flex-col justify-center bg-white">
-          <div className="hidden lg:block lg:px-10 lg:pt-8">
+        <div className="relative flex flex-col justify-center bg-background">
+          <div className="hidden sm:flex sm:items-center sm:justify-between sm:px-8 sm:pt-6 lg:px-10 lg:pt-8">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4B5563] transition hover:text-[#1B4332]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition hover:text-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t("nav.home")}</span>
             </Link>
+            <div className="flex items-center gap-2">
+              <ThemeToggle variant="light" />
+              <LanguageSwitcher variant="light" />
+            </div>
           </div>
           <div className="flex-1 lg:flex lg:items-center lg:justify-center">
             <div className="w-full">{children}</div>

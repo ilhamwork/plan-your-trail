@@ -27,7 +27,7 @@ export default async function AccountPage() {
     details?.name?.trim() || user.name?.trim() || user.email.split("@")[0]
 
   return (
-    <div className="min-h-screen bg-[#FAF6F1] pb-24 sm:pb-14">
+    <div className="min-h-screen bg-background pb-24 sm:pb-14">
       <Header />
 
       <main className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
@@ -71,7 +71,7 @@ export default async function AccountPage() {
           }}
         />
 
-        <div className="mt-12 hidden border-t border-[#E5E7EB] pt-6 lg:block">
+        <div className="mt-12 hidden border-t border-border pt-6 lg:block">
           <Footer />
         </div>
       </main>

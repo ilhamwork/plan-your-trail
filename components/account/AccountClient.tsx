@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { SignOutButton } from "@/components/auth/SignOutButton"
 import { LanguageSwitcher } from "@/components/trail/LanguageSwitcher"
+import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { useI18n } from "@/lib/i18n/context"
 import { authClient } from "@/lib/auth/client"
 import {
@@ -286,7 +287,7 @@ export function AccountClient({
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[340px_1fr] lg:gap-12">
       {/* Left Column: Airbnb Identity & Summary Card */}
-      <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-[0_6px_20px_rgba(0,0,0,0.06)] lg:sticky lg:top-24">
+      <div className="rounded-3xl border border-border bg-card p-6 shadow-[0_6px_20px_rgba(0,0,0,0.06)] lg:sticky lg:top-24">
         <div className="flex flex-col items-center text-center">
           {user.image && !avatarError ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -295,18 +296,18 @@ export function AccountClient({
               alt={displayName}
               referrerPolicy="no-referrer"
               onError={() => setAvatarError(true)}
-              className="h-24 w-24 rounded-full object-cover shadow-sm ring-2 ring-[#F1EDE8]"
+              className="h-24 w-24 rounded-full object-cover shadow-sm ring-2 ring-secondary"
             />
           ) : (
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#1B4332] text-3xl font-bold text-[#FAF6F1] shadow-sm">
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary text-3xl font-bold text-primary-foreground shadow-sm">
               {initial}
             </div>
           )}
 
-          <h2 className="heading-3 mt-4 max-w-full truncate text-lg font-bold tracking-tight text-[#2D3436]">
+          <h2 className="heading-3 mt-4 max-w-full truncate text-lg font-bold tracking-tight text-foreground">
             {displayName}
           </h2>
-          <p className="mt-0.5 max-w-full truncate text-xs text-[#4B5563]">
+          <p className="mt-0.5 max-w-full truncate text-xs text-muted-foreground">
             {user.email}
           </p>
 
@@ -314,8 +315,8 @@ export function AccountClient({
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
                 user.plan === "pro"
-                  ? "bg-emerald-50 text-emerald-900"
-                  : "bg-[#F1EDE8] text-[#1B4332]"
+                  ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200"
+                  : "bg-secondary text-primary"
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -327,14 +328,14 @@ export function AccountClient({
             </span>
 
             {user.emailVerified && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF6F1] px-2.5 py-1 text-[11px] font-medium text-[#1B4332]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-primary">
                 <CheckCircle2 className="h-3 w-3 text-[#2A9D8F]" aria-hidden="true" />
                 <span>{t("account.emailVerifiedBadge")}</span>
               </span>
             )}
           </div>
 
-          <p className="mt-2.5 text-[11px] text-[#6B7280]">
+          <p className="mt-2.5 text-[11px] text-muted-foreground">
             {t("account.joinedSince", { date: joinedDate })}
           </p>
           {user.plan === "pro" && proPeriodEndDate && (
@@ -345,34 +346,34 @@ export function AccountClient({
         </div>
 
         {/* Trail Runner Stats Strip (Airbnb Style) */}
-        <div className="my-5 grid grid-cols-3 divide-x divide-[#E5E7EB] rounded-2xl bg-[#FAF6F1] py-3 text-center">
+        <div className="my-5 grid grid-cols-3 divide-x divide-border rounded-2xl bg-secondary py-3 text-center">
           <div className="px-2">
-            <p className="text-base font-bold text-[#2D3436]">
+            <p className="text-base font-bold text-foreground">
               {stats.savedRoutesCount.toLocaleString(numLocale)}
             </p>
-            <p className="text-[11px] text-[#4B5563]">
+            <p className="text-[11px] text-muted-foreground">
               {t("account.statsRoutesLabel")}
             </p>
           </div>
           <div className="px-2">
-            <p className="text-base font-bold text-[#2D3436]">
+            <p className="text-base font-bold text-foreground">
               {stats.totalDistanceKm.toLocaleString(numLocale)}
-              <span className="ml-0.5 text-[11px] font-medium text-[#4B5563]">
+              <span className="ml-0.5 text-[11px] font-medium text-muted-foreground">
                 km
               </span>
             </p>
-            <p className="text-[11px] text-[#4B5563]">
+            <p className="text-[11px] text-muted-foreground">
               {t("account.statsDistanceLabel")}
             </p>
           </div>
           <div className="px-2">
-            <p className="text-base font-bold text-[#2D3436]">
+            <p className="text-base font-bold text-foreground">
               +{stats.totalElevationGainM.toLocaleString(numLocale)}
-              <span className="ml-0.5 text-[11px] font-medium text-[#4B5563]">
+              <span className="ml-0.5 text-[11px] font-medium text-muted-foreground">
                 m
               </span>
             </p>
-            <p className="text-[11px] text-[#4B5563]">
+            <p className="text-[11px] text-muted-foreground">
               {t("account.statsElevationLabel")}
             </p>
           </div>
@@ -382,8 +383,8 @@ export function AccountClient({
         <dl className="space-y-3 text-sm">
           <div>
             <div className="flex items-center justify-between">
-              <dt className="text-[#4B5563]">{t("account.routesCapacityLabel")}</dt>
-              <dd className="font-semibold text-[#2D3436]">
+              <dt className="text-muted-foreground">{t("account.routesCapacityLabel")}</dt>
+              <dd className="font-semibold text-foreground">
                 {limits.maxSavedRoutes !== null
                   ? t("account.routesUsedOf", {
                       used: stats.savedRoutesCount,
@@ -396,7 +397,7 @@ export function AccountClient({
             </div>
             {limits.maxSavedRoutes !== null && (
               <div
-                className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F1EDE8]"
+                className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary"
                 role="progressbar"
                 aria-valuenow={stats.savedRoutesCount}
                 aria-valuemin={0}
@@ -405,7 +406,7 @@ export function AccountClient({
               >
                 <div
                   className={`h-full rounded-full transition-all ${
-                    usagePercent >= 100 ? "bg-[#E76F51]" : "bg-[#1B4332]"
+                    usagePercent >= 100 ? "bg-[#E76F51]" : "bg-primary"
                   }`}
                   style={{ width: `${usagePercent}%` }}
                 />
@@ -414,8 +415,8 @@ export function AccountClient({
           </div>
 
           <div className="flex items-center justify-between">
-            <dt className="text-[#4B5563]">{t("account.uploadLimitLabel")}</dt>
-            <dd className="font-semibold text-[#2D3436]">{limits.maxUploadMb} MB</dd>
+            <dt className="text-muted-foreground">{t("account.uploadLimitLabel")}</dt>
+            <dd className="font-semibold text-foreground">{limits.maxUploadMb} MB</dd>
           </div>
         </dl>
 
@@ -423,7 +424,7 @@ export function AccountClient({
         <div className="mt-6 space-y-2.5">
           <Link
             href="/routes"
-            className="flex h-11 w-full items-center justify-between rounded-xl bg-[#FAF6F1] px-4 text-sm font-semibold text-[#1B4332] transition hover:bg-[#F1EDE8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            className="flex h-11 w-full items-center justify-between rounded-xl bg-secondary px-4 text-sm font-semibold text-primary transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="inline-flex items-center gap-2">
               <RouteIcon className="h-4 w-4" aria-hidden="true" />
@@ -434,7 +435,7 @@ export function AccountClient({
 
           <Link
             href="/account/subscription"
-            className="flex h-11 w-full items-center justify-between rounded-xl bg-[#1B4332] px-4 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            className="flex h-11 w-full items-center justify-between rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="inline-flex items-center gap-2">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -443,7 +444,7 @@ export function AccountClient({
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Link>
 
-          <SignOutButton className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#2D3436] bg-white px-4 text-sm font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] disabled:opacity-50">
+          <SignOutButton className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50">
             <span>{t("account.signOutBtn")}</span>
           </SignOutButton>
         </div>
@@ -455,21 +456,21 @@ export function AccountClient({
         <section aria-labelledby="personal-info-heading">
           <h2
             id="personal-info-heading"
-            className="heading-2 border-b border-[#E5E7EB] pb-4"
+            className="heading-2 border-b border-border pb-4"
           >
             {t("account.personalInfoHeading")}
           </h2>
 
-          <div className="divide-y divide-[#E5E7EB]">
+          <div className="divide-y divide-border">
             {/* Display Name Row */}
             <div className="py-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[#2D3436]">
+                  <p className="text-sm font-semibold text-foreground">
                     {t("account.displayNameLabel")}
                   </p>
                   {!isEditingName && (
-                    <p className="mt-1 text-sm text-[#4B5563]">{displayName}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{displayName}</p>
                   )}
                 </div>
                 {!isEditingName && (
@@ -480,7 +481,7 @@ export function AccountClient({
                       setNameFeedback(null)
                       setIsEditingName(true)
                     }}
-                    className="cursor-pointer text-sm font-semibold text-[#1B4332] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                    className="cursor-pointer text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {t("account.editBtn")}
                   </button>
@@ -497,13 +498,13 @@ export function AccountClient({
                     maxLength={80}
                     required
                     disabled={nameSaving}
-                    className="w-full max-w-md rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-sm text-[#2D3436] focus:border-[#1B4332] focus:outline-none focus:ring-2 focus:ring-[#1B4332]/20 disabled:opacity-60"
+                    className="w-full max-w-md rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:opacity-60"
                   />
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="submit"
                       disabled={nameSaving || nameInput.trim().length === 0}
-                      className="cursor-pointer rounded-xl bg-[#1B4332] px-4 py-2 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {nameSaving ? t("account.savingBtn") : t("account.saveBtn")}
                     </button>
@@ -515,7 +516,7 @@ export function AccountClient({
                         setNameInput(displayName)
                         setNameFeedback(null)
                       }}
-                      className="cursor-pointer rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] disabled:opacity-50"
+                      className="cursor-pointer rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
                     >
                       {t("account.cancelBtn")}
                     </button>
@@ -540,14 +541,14 @@ export function AccountClient({
             {/* Registered Email Row */}
             <div className="py-5">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-semibold text-[#2D3436]">
+                <p className="text-sm font-semibold text-foreground">
                   {t("account.emailLabel")}
                 </p>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                     user.emailVerified
-                      ? "bg-emerald-50 text-emerald-800"
-                      : "bg-amber-50 text-amber-800"
+                      ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200"
+                      : "bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-200"
                   }`}
                 >
                   {user.emailVerified
@@ -555,8 +556,8 @@ export function AccountClient({
                     : t("account.emailUnverifiedBadge")}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-[#4B5563]">{user.email}</p>
-              <p className="mt-1 text-xs text-[#6B7280]">
+              <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
                 {t("account.emailReadOnlyHint")}
               </p>
             </div>
@@ -567,32 +568,32 @@ export function AccountClient({
         <section aria-labelledby="security-heading">
           <h2
             id="security-heading"
-            className="heading-2 border-b border-[#E5E7EB] pb-4"
+            className="heading-2 border-b border-border pb-4"
           >
             {t("account.securityHeading")}
           </h2>
 
-          <div className="divide-y divide-[#E5E7EB]">
+          <div className="divide-y divide-border">
             {/* Connected Sign-In Methods */}
             <div className="py-5">
-              <p className="text-sm font-semibold text-[#2D3436]">
+              <p className="text-sm font-semibold text-foreground">
                 {t("account.connectedMethodsLabel")}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {hasGoogleProvider && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-[#2D3436]">
-                    <Globe className="h-3.5 w-3.5 text-[#1B4332]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground">
+                    <Globe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     <span>{t("account.providerGoogle")}</span>
                   </span>
                 )}
                 {hasCredentialProvider && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-[#2D3436]">
-                    <KeyRound className="h-3.5 w-3.5 text-[#1B4332]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground">
+                    <KeyRound className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     <span>{t("account.providerEmail")}</span>
                   </span>
                 )}
                 {!hasGoogleProvider && !hasCredentialProvider && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-[#4B5563]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
                     <span>{t("account.providerEmail")}</span>
                   </span>
                 )}
@@ -603,11 +604,11 @@ export function AccountClient({
             <div className="py-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[#2D3436]">
+                  <p className="text-sm font-semibold text-foreground">
                     {t("account.passwordLabel")}
                   </p>
                   {!hasCredentialProvider && (
-                    <p className="mt-1 text-xs leading-relaxed text-[#4B5563]">
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                       {t("account.passwordManagedByGoogle")}
                     </p>
                   )}
@@ -620,7 +621,7 @@ export function AccountClient({
                       setPasswordFeedback(null)
                       setIsChangingPassword(true)
                     }}
-                    className="cursor-pointer text-sm font-semibold text-[#1B4332] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                    className="cursor-pointer text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {t("account.changePasswordBtn")}
                   </button>
@@ -635,7 +636,7 @@ export function AccountClient({
                   <div>
                     <label
                       htmlFor="current-password"
-                      className="block text-xs font-medium text-[#4B5563]"
+                      className="block text-xs font-medium text-muted-foreground"
                     >
                       {t("account.currentPasswordLabel")}
                     </label>
@@ -647,13 +648,13 @@ export function AccountClient({
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       required
                       disabled={passwordSaving}
-                      className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-sm text-[#2D3436] focus:border-[#1B4332] focus:outline-none focus:ring-2 focus:ring-[#1B4332]/20 disabled:opacity-60"
+                      className="mt-1 w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:opacity-60"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="new-password"
-                      className="block text-xs font-medium text-[#4B5563]"
+                      className="block text-xs font-medium text-muted-foreground"
                     >
                       {t("account.newPasswordLabel")}
                     </label>
@@ -666,13 +667,13 @@ export function AccountClient({
                       minLength={8}
                       required
                       disabled={passwordSaving}
-                      className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-sm text-[#2D3436] focus:border-[#1B4332] focus:outline-none focus:ring-2 focus:ring-[#1B4332]/20 disabled:opacity-60"
+                      className="mt-1 w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:opacity-60"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="confirm-password"
-                      className="block text-xs font-medium text-[#4B5563]"
+                      className="block text-xs font-medium text-muted-foreground"
                     >
                       {t("account.confirmPasswordLabel")}
                     </label>
@@ -685,14 +686,14 @@ export function AccountClient({
                       minLength={8}
                       required
                       disabled={passwordSaving}
-                      className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-sm text-[#2D3436] focus:border-[#1B4332] focus:outline-none focus:ring-2 focus:ring-[#1B4332]/20 disabled:opacity-60"
+                      className="mt-1 w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:opacity-60"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <button
                       type="submit"
                       disabled={passwordSaving}
-                      className="cursor-pointer rounded-xl bg-[#1B4332] px-4 py-2 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {passwordSaving
                         ? t("account.savingBtn")
@@ -708,7 +709,7 @@ export function AccountClient({
                         setConfirmPassword("")
                         setPasswordFeedback(null)
                       }}
-                      className="cursor-pointer rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] disabled:opacity-50"
+                      className="cursor-pointer rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
                     >
                       {t("account.cancelBtn")}
                     </button>
@@ -735,14 +736,14 @@ export function AccountClient({
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
                   <Laptop
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#4B5563]"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-sm font-semibold text-[#2D3436]">
+                    <p className="text-sm font-semibold text-foreground">
                       {t("account.sessionsLabel")}
                     </p>
-                    <p className="mt-0.5 text-xs text-[#4B5563]">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {t("account.sessionsCountText", {
                         count: sessionsCount,
                       })}
@@ -755,7 +756,7 @@ export function AccountClient({
                     type="button"
                     disabled={revokingSessions}
                     onClick={handleRevokeOtherSessions}
-                    className="cursor-pointer rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="cursor-pointer rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {revokingSessions
                       ? t("account.revokingSessionsBtn")
@@ -784,19 +785,29 @@ export function AccountClient({
         <section aria-labelledby="preferences-heading">
           <h2
             id="preferences-heading"
-            className="heading-2 border-b border-[#E5E7EB] pb-4"
+            className="heading-2 border-b border-border pb-4"
           >
             {t("account.preferencesHeading")}
           </h2>
 
-          <div className="divide-y divide-[#E5E7EB]">
+          <div className="divide-y divide-border">
+            {/* Theme */}
+            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  {t("theme.label")}
+                </p>
+              </div>
+              <ThemeToggle variant="light" />
+            </div>
+
             {/* Language */}
             <div className="flex flex-wrap items-center justify-between gap-4 py-5">
               <div>
-                <p className="text-sm font-semibold text-[#2D3436]">
+                <p className="text-sm font-semibold text-foreground">
                   {t("account.languageLabel")}
                 </p>
-                <p className="mt-0.5 text-xs text-[#4B5563]">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   {t("account.languageDesc")}
                 </p>
               </div>
@@ -807,10 +818,10 @@ export function AccountClient({
             <div className="py-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-[#2D3436]">
+                  <p className="text-sm font-semibold text-foreground">
                     {t("account.guidesLabel")}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#4B5563]">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {hasCompletedGuides
                       ? t("account.guidesDesc")
                       : t("account.guidesAlreadyActive")}
@@ -821,7 +832,7 @@ export function AccountClient({
                   type="button"
                   disabled={resettingGuides || !hasCompletedGuides}
                   onClick={handleResetGuides}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -852,22 +863,22 @@ export function AccountClient({
         <section aria-labelledby="active-features-heading">
           <h2
             id="active-features-heading"
-            className="heading-2 border-b border-[#E5E7EB] pb-4"
+            className="heading-2 border-b border-border pb-4"
           >
             {t("account.activeFeaturesHeading")}
           </h2>
 
           {user.plan === "pro" ? (
-            <ul className="divide-y divide-[#E5E7EB]">
+            <ul className="divide-y divide-border">
               {[
-                { icon: RouteIcon, color: "text-[#1B4332]", text: t("pricing.proF1") },
+                { icon: RouteIcon, color: "text-primary", text: t("pricing.proF1") },
                 { icon: MapPin, color: "text-[#E76F51]", text: t("pricing.proF2") },
                 { icon: Compass, color: "text-[#2A9D8F]", text: t("pricing.proF3") },
-                { icon: ShieldCheck, color: "text-[#1B4332]", text: t("pricing.proF4") },
-                { icon: Clock, color: "text-[#1B4332]", text: t("pricing.proF5") },
+                { icon: ShieldCheck, color: "text-primary", text: t("pricing.proF4") },
+                { icon: Clock, color: "text-primary", text: t("pricing.proF5") },
                 { icon: CheckCircle2, color: "text-[#2A9D8F]", text: t("pricing.proF6") },
                 { icon: CloudSun, color: "text-[#2A9D8F]", text: t("pricing.proF7") },
-                { icon: Globe, color: "text-[#1B4332]", text: t("pricing.proF8") },
+                { icon: Globe, color: "text-primary", text: t("pricing.proF8") },
               ].map((item) => {
                 const Icon = item.icon
                 return (
@@ -876,7 +887,7 @@ export function AccountClient({
                       className={`mt-0.5 h-4 w-4 shrink-0 ${item.color}`}
                       aria-hidden="true"
                     />
-                    <p className="text-sm font-medium text-[#2D3436]">
+                    <p className="text-sm font-medium text-foreground">
                       {item.text}
                     </p>
                   </li>
@@ -885,10 +896,10 @@ export function AccountClient({
             </ul>
           ) : (
             <>
-              <ul className="divide-y divide-[#E5E7EB]">
+              <ul className="divide-y divide-border">
                 {[
-                  { icon: RouteIcon, color: "text-[#1B4332]", text: t("pricing.freeF1") },
-                  { icon: ShieldCheck, color: "text-[#1B4332]", text: t("pricing.freeF2") },
+                  { icon: RouteIcon, color: "text-primary", text: t("pricing.freeF1") },
+                  { icon: ShieldCheck, color: "text-primary", text: t("pricing.freeF2") },
                   { icon: MapPin, color: "text-[#E76F51]", text: t("pricing.freeF3") },
                   { icon: CloudSun, color: "text-[#2A9D8F]", text: t("pricing.freeF4") },
                   { icon: CheckCircle2, color: "text-[#2A9D8F]", text: t("pricing.freeF6") },
@@ -900,7 +911,7 @@ export function AccountClient({
                         className={`mt-0.5 h-4 w-4 shrink-0 ${item.color}`}
                         aria-hidden="true"
                       />
-                      <p className="text-sm font-medium text-[#2D3436]">
+                      <p className="text-sm font-medium text-foreground">
                         {item.text}
                       </p>
                     </li>
@@ -908,27 +919,27 @@ export function AccountClient({
                 })}
               </ul>
 
-              <div className="mt-2 border-t border-[#D1D5DB] pt-6">
+              <div className="mt-2 border-t border-border pt-6">
                 <div className="flex items-start gap-4">
                   <Compass
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#1B4332]"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-primary"
                     aria-hidden="true"
                   />
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-[#2D3436]">
+                      <h3 className="text-base font-bold text-foreground">
                         {t("account.proPlanTitle")}
                       </h3>
-                      <span className="rounded-full bg-[#F1EDE8] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+                      <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                         {t("account.proPlanBadge")}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                       {t("account.proPlanDesc")}
                     </p>
                     <Link
                       href="/pricing"
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#1B4332] hover:underline"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                     >
                       <span>{t("pricing.upgradeCtaShort")}</span>
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -943,13 +954,13 @@ export function AccountClient({
         {/* 5. Data & Account Control (Permanent Delete) */}
         <section
           aria-labelledby="danger-heading"
-          className="border-t border-[#E5E7EB] pt-8"
+          className="border-t border-border pt-8"
         >
-          <h2 id="danger-heading" className="heading-2 text-[#2D3436]">
+          <h2 id="danger-heading" className="heading-2 text-foreground">
             {t("account.dangerHeading")}
           </h2>
 
-          <div className="mt-4 rounded-2xl border border-[#F3D5CE] bg-white p-5">
+          <div className="mt-4 rounded-2xl border border-[#F3D5CE] bg-card p-5 dark:border-red-900/50">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3">
                 <AlertTriangle
@@ -957,10 +968,10 @@ export function AccountClient({
                   aria-hidden="true"
                 />
                 <div>
-                  <p className="text-sm font-semibold text-[#2D3436]">
+                  <p className="text-sm font-semibold text-foreground">
                     {t("account.deleteAccountTitle")}
                   </p>
-                  <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#4B5563]">
+                  <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
                     {t("account.deleteAccountDesc")}
                   </p>
                 </div>
@@ -974,7 +985,7 @@ export function AccountClient({
                     setConfirmEmail("")
                     setIsDeletingOpen(true)
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E76F51] bg-white px-3.5 py-2 text-xs font-semibold text-[#C44528] transition hover:bg-[#FFF5F2]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E76F51] bg-card px-3.5 py-2 text-xs font-semibold text-[#C44528] transition hover:bg-[#FFF5F2] dark:text-[#F48468] dark:hover:bg-red-950/40"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t("account.deleteAccountBtn")}</span>
@@ -985,9 +996,9 @@ export function AccountClient({
             {isDeletingOpen && (
               <form
                 onSubmit={handleDeleteAccount}
-                className="mt-4 space-y-3 border-t border-[#F3D5CE] pt-4"
+                className="mt-4 space-y-3 border-t border-[#F3D5CE] pt-4 dark:border-red-900/50"
               >
-                <p className="text-xs font-medium text-[#2D3436]">
+                <p className="text-xs font-medium text-foreground">
                   {t("account.deleteConfirmPrompt", { email: user.email })}
                 </p>
                 <input
@@ -997,11 +1008,11 @@ export function AccountClient({
                   placeholder={t("account.deleteConfirmPlaceholder")}
                   required
                   disabled={deletingAccount}
-                  className="w-full max-w-md rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-sm text-[#2D3436] focus:border-[#E76F51] focus:outline-none focus:ring-2 focus:ring-[#E76F51]/20 disabled:opacity-60"
+                  className="w-full max-w-md rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-[#E76F51] focus:outline-none focus:ring-2 focus:ring-[#E76F51]/20 disabled:opacity-60"
                 />
 
                 {deleteError && (
-                  <p role="alert" className="text-xs font-medium text-[#C44528]">
+                  <p role="alert" className="text-xs font-medium text-[#C44528] dark:text-red-400">
                     {deleteError}
                   </p>
                 )}
@@ -1028,7 +1039,7 @@ export function AccountClient({
                       setConfirmEmail("")
                       setDeleteError(null)
                     }}
-                    className="cursor-pointer rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] disabled:opacity-50"
+                    className="cursor-pointer rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
                   >
                     {t("account.cancelBtn")}
                   </button>

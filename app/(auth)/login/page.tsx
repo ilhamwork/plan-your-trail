@@ -107,11 +107,11 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center bg-white px-4 py-8 sm:min-h-screen sm:px-6 sm:py-12 lg:min-h-0">
+    <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center bg-background px-4 py-8 sm:min-h-screen sm:px-6 sm:py-12 lg:min-h-0">
       <div className="w-full max-w-md">
         {/* Brand mark & heading */}
         <div className="flex flex-col items-center text-center">
-          <h1 className="mt-3 heading-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#2D3436]">
+          <h1 className="mt-3 heading-1 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
             {t("auth.loginTitle")}
           </h1>
         </div>
@@ -119,9 +119,9 @@ function LoginForm() {
         {isOffline && (
           <div
             role="status"
-            className="mt-4 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900"
+            className="mt-4 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
           >
-            <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
+            <WifiOff className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
             <span>{t("auth.offlineBanner")}</span>
           </div>
         )}
@@ -129,7 +129,7 @@ function LoginForm() {
         {error && (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#B91C1C]/30 bg-red-50 p-3 text-xs font-medium text-[#B91C1C]"
+            className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-300/60 bg-red-50 p-3 text-xs font-medium text-[#B91C1C] dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
@@ -150,7 +150,7 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t("auth.emailLabel")}
-              className="block h-12 w-full rounded-xl border border-[#6B7280] bg-white px-4 text-base text-[#2D3436] placeholder:text-[#6B7280] transition outline-none focus-visible:border-[#1B4332] focus-visible:ring-2 focus-visible:ring-[#1B4332]/25"
+              className="block h-12 w-full rounded-xl border border-input bg-card px-4 text-base text-foreground placeholder:text-muted-foreground transition outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25"
             />
           </div>
 
@@ -167,12 +167,12 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t("auth.passwordLabel")}
-              className="block h-12 w-full rounded-xl border border-[#6B7280] bg-white px-4 text-base text-[#2D3436] placeholder:text-[#6B7280] transition outline-none focus-visible:border-[#1B4332] focus-visible:ring-2 focus-visible:ring-[#1B4332]/25"
+              className="block h-12 w-full rounded-xl border border-input bg-card px-4 text-base text-foreground placeholder:text-muted-foreground transition outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25"
             />
             <div className="flex justify-end">
               <Link
                 href="/forgot-password"
-                className="inline-flex min-h-11 items-center text-xs font-semibold text-[#1B4332] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                className="inline-flex min-h-11 items-center text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {t("auth.forgotPasswordLink")}
               </Link>
@@ -182,7 +182,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading || googleLoading}
-            className="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-[#1B4332] px-4 text-base font-semibold text-[#FAF6F1] transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -194,9 +194,9 @@ function LoginForm() {
 
         {/* Divider */}
         <div className="my-4 flex items-center gap-4">
-          <div className="h-px flex-1 bg-[#E5E7EB]" />
-          <span className="text-xs font-normal text-[#6B7280]">{t("auth.or")}</span>
-          <div className="h-px flex-1 bg-[#E5E7EB]" />
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs font-normal text-muted-foreground">{t("auth.or")}</span>
+          <div className="h-px flex-1 bg-border" />
         </div>
 
         {/* Google OAuth tile (Airbnb style) */}
@@ -207,10 +207,10 @@ function LoginForm() {
             disabled={loading || googleLoading}
             aria-label={t("auth.googleLogin")}
             title={t("auth.googleLogin")}
-            className="flex h-12 w-14 cursor-pointer items-center justify-center rounded-2xl border border-[#6B7280] bg-white transition hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-12 w-14 cursor-pointer items-center justify-center rounded-2xl border border-border bg-card transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {googleLoading ? (
-              <Loader2 className="h-5 w-5 animate-spin text-[#1B4332]" />
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
             ) : (
               <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -234,11 +234,11 @@ function LoginForm() {
           </button>
         </div>
 
-        <p className="mt-3 text-center text-xs text-[#6B7280]">
+        <p className="mt-3 text-center text-xs text-muted-foreground">
           {t("auth.noAccount")}{" "}
           <Link
             href="/register"
-            className="inline-flex min-h-11 items-center px-1 font-semibold text-[#1B4332] underline underline-offset-4 hover:text-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            className="inline-flex min-h-11 items-center px-1 font-semibold text-primary underline underline-offset-4 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("auth.registerHere")}
           </Link>
@@ -252,8 +252,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white">
-          <Loader2 className="h-8 w-8 animate-spin text-[#1B4332]" />
+        <div className="flex min-h-screen items-center justify-center bg-background">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       }
     >
