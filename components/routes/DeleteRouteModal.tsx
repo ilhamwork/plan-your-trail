@@ -81,10 +81,10 @@ export function DeleteRouteModal({
           initial={{ opacity: 0, scale: 0.96, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 10 }}
-          className="relative w-full max-w-md rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-2xl sm:p-8"
+          className="relative w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl sm:p-8"
         >
-          <div className="flex items-center gap-3 text-[#B91C1C]">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-100">
+          <div className="flex items-center gap-3 text-[#B91C1C] dark:text-red-400">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-950/70">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <h3
@@ -95,20 +95,20 @@ export function DeleteRouteModal({
             </h3>
           </div>
 
-          <p className="mt-4 body-base text-[#4B5563]">
+          <p className="mt-4 body-base text-muted-foreground">
             {t("routes.deleteConfirmQuestion")}{" "}
-            <span className="font-semibold text-[#2D3436]">
+            <span className="font-semibold text-foreground">
               &ldquo;{routeName}&rdquo;
             </span>
             ?
           </p>
 
-          <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-[#B91C1C]">
+          <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-[#B91C1C] dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
             {t("routes.deleteConfirmDesc")}
           </div>
 
           {error && (
-            <p role="alert" className="mt-3 text-xs font-medium text-[#B91C1C]">
+            <p role="alert" className="mt-3 text-xs font-medium text-destructive">
               {error}
             </p>
           )}
@@ -118,7 +118,7 @@ export function DeleteRouteModal({
               type="button"
               disabled={isDeleting}
               onClick={onClose}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-[#2D3436] bg-white px-5 text-sm font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] disabled:opacity-50"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-secondary px-5 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
             >
               {t("common.cancel")}
             </button>

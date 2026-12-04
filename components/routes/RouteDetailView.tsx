@@ -38,8 +38,8 @@ import { downloadGPX } from "@/lib/gpx-export"
 function MapLoadingFallback() {
   const { t } = useI18n()
   return (
-    <div className="flex h-87.5 items-center justify-center rounded-xl bg-gray-100 lg:h-112.5">
-      <div className="text-sm text-gray-400">{t("home.loadingMap")}</div>
+    <div className="flex h-87.5 items-center justify-center rounded-xl bg-muted lg:h-112.5">
+      <div className="text-sm text-muted-foreground">{t("home.loadingMap")}</div>
     </div>
   )
 }
@@ -425,15 +425,15 @@ export function RouteDetailView({
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-6 flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm font-medium text-emerald-900 shadow-xs"
+            className="mb-6 flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm font-medium text-emerald-900 shadow-xs dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
           >
             <div className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-emerald-600" />
+              <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               <span>{saveMessage}</span>
             </div>
             <Link
               href="/routes"
-              className="inline-flex min-h-10 items-center rounded-xl bg-[#1B4332] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2D5A46]"
+              className="inline-flex min-h-10 items-center rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90"
             >
               {t("routeDetail.toMyRoutes")}
             </Link>
@@ -455,8 +455,8 @@ export function RouteDetailView({
                 actionSlot={
                   <div className="flex flex-wrap items-center gap-2.5">
                     {formattedDate && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1EDE8] px-3 py-1.5 text-xs font-semibold text-[#1B4332]">
-                        <CloudCheck className="h-3.5 w-3.5 text-[#1B4332]" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-primary">
+                        <CloudCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                         <span>{t("routeDetail.savedBadge", { date: formattedDate })}</span>
                       </span>
                     )}
@@ -471,7 +471,7 @@ export function RouteDetailView({
                         )
                       }
                       disabled={gpxData.trackPoints.length === 0}
-                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#1B4332] bg-[#1B4332] px-3.5 text-xs font-semibold text-[#FAF6F1] shadow-[0_1px_2px_rgba(27,67,50,0.18)] transition hover:border-[#143326] hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
                       title={t("routeDetail.downloadTitle")}
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -483,7 +483,7 @@ export function RouteDetailView({
                         type="button"
                         onClick={handleExportPdf}
                         disabled={gpxData.trackPoints.length === 0 || isExportingPdf}
-                        className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#1B4332] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
                         title={t("raceBrief.exportBtn")}
                       >
                         {isExportingPdf ? (
@@ -502,7 +502,7 @@ export function RouteDetailView({
                     <button
                       type="button"
                       onClick={() => setShowShareModal(true)}
-                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#1B4332] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px"
+                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
                       title={t("shareLink.title")}
                     >
                       <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -512,7 +512,7 @@ export function RouteDetailView({
                     <button
                       type="button"
                       onClick={() => setIsEditingDetails(true)}
-                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#2D3436] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] hover:text-[#1B4332] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px"
+                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
                       title={t("routeDetail.editDetailsAria")}
                       aria-label={t("routeDetail.editDetailsAria")}
                     >
@@ -523,7 +523,7 @@ export function RouteDetailView({
                     <button
                       type="button"
                       onClick={() => setShowDeleteModal(true)}
-                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-[#B91C1C] shadow-[0_1px_2px_rgba(185,28,28,0.06)] transition hover:border-[#B91C1C] hover:bg-[#B91C1C] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B91C1C] active:translate-y-px"
+                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 text-xs font-semibold text-[#B91C1C] shadow-[0_1px_2px_rgba(185,28,28,0.06)] transition hover:border-[#B91C1C] hover:bg-[#B91C1C] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B91C1C] active:translate-y-px dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-700 dark:hover:text-white"
                       title={t("routeDetail.deleteRouteAria")}
                       aria-label={t("routeDetail.deleteRouteAria")}
                     >
@@ -536,7 +536,7 @@ export function RouteDetailView({
             </div>
 
             {/* 3. Waypoint Management (placed right before Segment Breakdown) */}
-            <div id="waypoint-management" className="border-t border-[#D1D5DB] py-6 sm:py-8">
+            <div id="waypoint-management" className="border-t border-border py-6 sm:py-8">
               <WaypointPanel
                 totalDistanceKm={gpxData.stats.totalDistance / 1000}
                 waypoints={waypoints}
@@ -550,7 +550,7 @@ export function RouteDetailView({
             </div>
 
             {/* 4. Segment Breakdown */}
-            <div className="border-t border-[#D1D5DB] py-6 sm:py-8">
+            <div className="border-t border-border py-6 sm:py-8">
               <SegmentList
                 key={routeId}
                 segments={gpxData.segments}
@@ -565,14 +565,14 @@ export function RouteDetailView({
             </div>
 
             {/* 5. Gradient Distribution */}
-            <div className="border-t border-[#D1D5DB] py-6 sm:py-8">
+            <div className="border-t border-border py-6 sm:py-8">
               <GradientDistribution points={gpxData.trackPoints} />
             </div>
           </div>
 
           {/* Right Sticky Planning Sidebar */}
           <aside className="flex flex-col gap-5 lg:sticky lg:top-20 lg:col-span-5 xl:col-span-4">
-            <div className="flex flex-col gap-5 border-t border-[#D1D5DB] pt-6 lg:border-t-0 lg:pt-0">
+            <div className="flex flex-col gap-5 border-t border-border pt-6 lg:border-t-0 lg:pt-0">
               <FinishTimeEstimator
                 stats={gpxData.stats}
                 trackPoints={gpxData.trackPoints}
@@ -602,7 +602,7 @@ export function RouteDetailView({
             </div>
 
             {/* Pro Features Teaser (Cutoff Estimator + Hourly Weather) */}
-            <div className="border-t border-[#D1D5DB] pt-6 lg:border-t-0 lg:pt-0">
+            <div className="border-t border-border pt-6 lg:border-t-0 lg:pt-0">
               <ProFeaturesTeaser waypoints={sortedWaypoints} />
             </div>
           </aside>

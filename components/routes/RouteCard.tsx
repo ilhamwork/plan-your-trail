@@ -110,10 +110,10 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
     <article className="group relative">
       <div>
         {/* 1. AllTrails-Style 2D Topo Map Route Preview (Unboxed, directly in feed) */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#E8EDE6] shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#E8EDE6] shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:bg-[#16231D]">
           <Link
             href={`/routes/${route.id}`}
-            className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             aria-label={t("routes.cardOpenAria", { name: route.name })}
           >
             {mapData ? (
@@ -136,6 +136,17 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
                     <stop offset="45%" stopColor="#E9EFE7" />
                     <stop offset="100%" stopColor="#D5DFD1" />
                   </linearGradient>
+                  <linearGradient
+                    id={`terrain-dark-${route.id}`}
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor="#15221C" />
+                    <stop offset="45%" stopColor="#1B2B24" />
+                    <stop offset="100%" stopColor="#121D18" />
+                  </linearGradient>
 
                   {/* Topographic organic contour curves */}
                   <pattern
@@ -147,7 +158,7 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
                     <path
                       d="M 0 30 Q 30 10 60 30 T 120 30 M 0 60 Q 30 40 60 60 T 120 60 M 0 90 Q 30 70 60 90 T 120 90"
                       fill="none"
-                      stroke="#CBD7C8"
+                      stroke="currentColor"
                       strokeWidth="1"
                       strokeOpacity="0.45"
                     />
@@ -157,7 +168,7 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
                       rx="35"
                       ry="22"
                       fill="none"
-                      stroke="#CBD7C8"
+                      stroke="currentColor"
                       strokeWidth="1"
                       strokeOpacity="0.35"
                     />
@@ -165,8 +176,11 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
                 </defs>
 
                 {/* Base terrain */}
-                <rect width="360" height="260" fill={`url(#terrain-${route.id})`} />
-                <rect width="360" height="260" fill={`url(#topo-${route.id})`} />
+                <rect width="360" height="260" fill={`url(#terrain-${route.id})`} className="dark:hidden" />
+                <rect width="360" height="260" fill={`url(#terrain-dark-${route.id})`} className="hidden dark:block" />
+                <g className="text-[#CBD7C8] dark:text-[#2D4439]">
+                  <rect width="360" height="260" fill={`url(#topo-${route.id})`} />
+                </g>
 
                 {/* Trail line shadow casing */}
                 <path
@@ -212,13 +226,13 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
         <div className="mt-3">
           <Link
             href={`/routes/${route.id}`}
-            className="block text-lg sm:text-xl font-bold tracking-tight text-[#111827] transition hover:text-[#1B4332] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            className="block text-lg sm:text-xl font-bold tracking-tight text-foreground transition hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="line-clamp-1">{route.name}</span>
           </Link>
 
           {formattedDate && (
-            <p className="mt-0.5 text-xs sm:text-sm font-medium text-[#6B7280]">
+            <p className="mt-0.5 text-xs sm:text-sm font-medium text-muted-foreground">
               {formattedDate}
             </p>
           )}
@@ -230,30 +244,30 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
         <div className="flex items-center gap-5 sm:gap-7">
           {/* Jarak */}
           <div>
-            <span className="block text-[11px] sm:text-xs text-[#6B7280]">
+            <span className="block text-[11px] sm:text-xs text-muted-foreground">
               {t("routes.cardDistance")}
             </span>
-            <span className="mt-0.5 block text-xs sm:text-sm font-bold text-[#111827] tabular-nums whitespace-nowrap">
+            <span className="mt-0.5 block text-xs sm:text-sm font-bold text-foreground tabular-nums whitespace-nowrap">
               {distanceKm} km
             </span>
           </div>
 
           {/* Elevasi Gain */}
           <div>
-            <span className="block text-[11px] sm:text-xs text-[#6B7280]">
+            <span className="block text-[11px] sm:text-xs text-muted-foreground">
               {t("routes.cardElevGain")}
             </span>
-            <span className="mt-0.5 block text-xs sm:text-sm font-bold text-[#111827] tabular-nums whitespace-nowrap">
+            <span className="mt-0.5 block text-xs sm:text-sm font-bold text-foreground tabular-nums whitespace-nowrap">
               +{elevationGainM.toLocaleString(dateLocale)} m
             </span>
           </div>
 
           {/* KM Effort */}
           <div>
-            <span className="block text-[11px] sm:text-xs text-[#6B7280]">
+            <span className="block text-[11px] sm:text-xs text-muted-foreground">
               {t("routes.cardKmEffort")}
             </span>
-            <span className="mt-0.5 block text-xs sm:text-sm font-bold text-[#111827] tabular-nums whitespace-nowrap">
+            <span className="mt-0.5 block text-xs sm:text-sm font-bold text-foreground tabular-nums whitespace-nowrap">
               {kmEffort} km
             </span>
           </div>
@@ -264,7 +278,7 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
           <a
             href={`/api/routes/${route.id}/gpx`}
             download
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D1D5DB] text-[#4B5563] transition hover:border-[#1B4332] hover:bg-white hover:text-[#1B4332] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:border-primary hover:bg-card hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             title={t("routes.cardDownloadAria")}
             aria-label={t("routes.cardDownloadAria")}
           >
@@ -274,7 +288,7 @@ export function RouteCard({ route, onDelete }: RouteCardProps) {
           <button
             type="button"
             onClick={() => onDelete(route)}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-red-200 text-[#B91C1C] transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B91C1C]"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-red-200 text-[#B91C1C] transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B91C1C] dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/50"
             title={t("routes.cardDeleteAria")}
             aria-label={t("routes.cardDeleteAria")}
           >

@@ -82,7 +82,7 @@ export default async function PublicSharePage({ params }: PublicSharePageProps) 
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF6F1] pb-20 sm:pb-0">
+    <div className="min-h-screen bg-background pb-20 sm:pb-0">
       <Header />
       <main>
         <PublicRouteView

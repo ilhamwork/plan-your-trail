@@ -16,8 +16,8 @@ import { useI18n } from "@/lib/i18n/context"
 function MapLoadingFallback() {
   const { t } = useI18n()
   return (
-    <div className="flex h-87.5 items-center justify-center rounded-xl bg-gray-100 lg:h-112.5">
-      <div className="text-sm text-gray-400">{t("home.loadingMap")}</div>
+    <div className="flex h-87.5 items-center justify-center rounded-xl bg-muted lg:h-112.5">
+      <div className="text-sm text-muted-foreground">{t("home.loadingMap")}</div>
     </div>
   )
 }
@@ -104,15 +104,15 @@ export function PublicRouteView({
   return (
     <div>
       {/* Public View-Only Banner */}
-      <div className="border-b border-[#E5E7EB] bg-white px-4 py-2.5 sm:px-6 lg:px-8">
+      <div className="border-b border-border bg-card px-4 py-2.5 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#4B5563]">
-            <Globe className="h-3.5 w-3.5 text-[#1B4332]" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <Globe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span>{t("publicShare.bannerText")}</span>
           </div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B4332] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           >
             <span>{t("publicShare.tryOwnCta")}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -152,7 +152,7 @@ export function PublicRouteView({
         </div>
 
         {/* Segment Breakdown */}
-        <div className="border-t border-[#D1D5DB] py-6 sm:py-8">
+        <div className="border-t border-border py-6 sm:py-8">
           <SegmentList
             segments={gpxData.segments}
             waypointSegments={gpxData.waypointSegments}
@@ -169,21 +169,21 @@ export function PublicRouteView({
         </div>
 
         {/* Gradient Distribution */}
-        <div className="border-t border-[#D1D5DB] py-6 sm:py-8">
+        <div className="border-t border-border py-6 sm:py-8">
           <GradientDistribution points={gpxData.trackPoints} />
         </div>
 
         {/* Bottom CTA */}
-        <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 text-center shadow-2xs">
-          <h2 className="text-lg font-bold text-[#111827]">
+        <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-center shadow-2xs">
+          <h2 className="text-lg font-bold text-foreground">
             {t("publicShare.ctaTitle")}
           </h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t("publicShare.ctaDesc")}
           </p>
           <Link
             href="/"
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#143326]"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
             <span>{t("publicShare.ctaBtn")}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
