@@ -1,7 +1,15 @@
 "use client"
 
-import { memo, useCallback, useMemo, useRef, useState } from "react"
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import Link from "next/link"
+import { useTheme } from "next-themes"
 import {
   AreaChart,
   Area,
@@ -48,6 +56,8 @@ interface ElevationChartProps {
   hideGradientControls?: boolean
 }
 
+const emptySubscribe = () => () => {}
+
 export const ElevationChart = memo(function ElevationChart({
   trackPoints,
   waypoints = [],
@@ -67,6 +77,16 @@ export const ElevationChart = memo(function ElevationChart({
   const lastHoveredIdxRef = useRef<number | string | null>(null)
   const { can, user } = useEntitlements()
   const { t, locale } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
+  const isDark = mounted && resolvedTheme === "dark"
+  const primaryChartColor = isDark ? "#52B788" : "#1B4332"
+  const gridStrokeColor = isDark ? "#28362F" : "#E5E7EB"
+  const axisTickColor = isDark ? "#9CA8A1" : "#6B7280"
   const canShowGpxWaypoints = can("waypoint_gpx_chart")
   const canShowUserWaypoints = can("waypoint_user_chart")
   const canGradientChart = can("elevation_gradient_chart")
@@ -268,7 +288,7 @@ export const ElevationChart = memo(function ElevationChart({
   const activeDotFill =
     isGradientActive && hoveredPoint
       ? getGradientHexColor(hoveredPoint.gradient)
-      : "#1B4332"
+      : primaryChartColor
 
   const legendItems = [
     { color: GRADIENT_CHART_COLORS.descent, label: t("routeChart.legendDescent") },
@@ -283,10 +303,10 @@ export const ElevationChart = memo(function ElevationChart({
       {showSubHeader && (
         <div>
           {waypoints.length > 0 && !canShowGpxWaypoints && (
-            <div className="mb-3 flex justify-end border-b border-[#E5E7EB] pb-3">
+            <div className="mb-3 flex justify-end border-b border-border pb-3">
               <Link
                 href="/login"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 transition hover:bg-amber-200"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 transition hover:bg-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
               >
                 <Lock className="h-3 w-3" />
                 <span>
@@ -299,20 +319,20 @@ export const ElevationChart = memo(function ElevationChart({
           {/* Primary Dual Telemetry Readout */}
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <p className="body-sm-medium text-[#4B5563]">{distanceLabel}</p>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#2D3436] tabular-nums sm:text-3xl">
+              <p className="body-sm-medium text-muted-foreground">{distanceLabel}</p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-foreground tabular-nums sm:text-3xl">
                 {distanceValue}
               </p>
             </div>
 
             {showSubHeader && (
               <div className="mt-3 flex items-center justify-center">
-                <div className="inline-flex items-center gap-1 rounded-full border border-[#D1D5DB] bg-white p-0.5 shadow-2xs">
+                <div className="inline-flex items-center gap-1 rounded-full border border-border bg-card p-0.5 shadow-2xs">
                   <button
                     type="button"
                     onClick={onPrevSegment}
                     disabled={!hasPrevSegment}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#2D3436] transition hover:bg-[#FAF6F1] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#1B4332]"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-foreground transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-ring"
                     title={t("routeChart.prevSegment")}
                     aria-label={t("routeChart.prevSegment")}
                   >
@@ -320,7 +340,7 @@ export const ElevationChart = memo(function ElevationChart({
                   </button>
 
                   <span
-                    className="inline-flex h-8 max-w-[140px] items-center truncate px-2 text-xs font-semibold text-[#2D3436] select-none sm:max-w-[200px]"
+                    className="inline-flex h-8 max-w-[140px] items-center truncate px-2 text-xs font-semibold text-foreground select-none sm:max-w-[200px]"
                     title={currentSegmentLabel ?? t("routeChart.allRoute")}
                   >
                     {currentSegmentLabel ?? t("routeChart.allRoute")}
@@ -330,7 +350,7 @@ export const ElevationChart = memo(function ElevationChart({
                     type="button"
                     onClick={onNextSegment}
                     disabled={!hasNextSegment}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#2D3436] transition hover:bg-[#FAF6F1] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#1B4332]"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-foreground transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-ring"
                     title={t("routeChart.nextSegment")}
                     aria-label={t("routeChart.nextSegment")}
                   >
@@ -341,9 +361,9 @@ export const ElevationChart = memo(function ElevationChart({
             )}
 
             <div className="text-right">
-              <p className="body-sm-medium text-[#4B5563]">{elevationLabel}</p>
+              <p className="body-sm-medium text-muted-foreground">{elevationLabel}</p>
               <div className="mt-0.5 flex items-baseline justify-end gap-2">
-                <p className="text-2xl font-extrabold tracking-tight text-[#1B4332] tabular-nums sm:text-3xl">
+                <p className="text-2xl font-extrabold tracking-tight text-primary tabular-nums sm:text-3xl">
                   {elevationValue}
                 </p>
               </div>
@@ -369,8 +389,8 @@ export const ElevationChart = memo(function ElevationChart({
                 x2="0"
                 y2="1"
               >
-                <stop offset="10%" stopColor="#1B4332" stopOpacity={0.26} />
-                <stop offset="95%" stopColor="#1B4332" stopOpacity={0.02} />
+                <stop offset="10%" stopColor={primaryChartColor} stopOpacity={isDark ? 0.32 : 0.26} />
+                <stop offset="95%" stopColor={primaryChartColor} stopOpacity={0.02} />
               </linearGradient>
 
               {isGradientActive && gradientStops.length > 0 && (
@@ -413,17 +433,17 @@ export const ElevationChart = memo(function ElevationChart({
 
             <CartesianGrid
               vertical={false}
-              stroke="#E5E7EB"
+              stroke={gridStrokeColor}
               strokeOpacity={0.75}
             />
 
             <XAxis
               dataKey="distance"
-              tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
+              tick={{ fontSize: 11, fill: axisTickColor, fontWeight: 500 }}
               tickFormatter={(v: number) =>
                 `${v >= 20 ? Math.round(v) : v.toFixed(1)} km`
               }
-              axisLine={{ stroke: "#E5E7EB" }}
+              axisLine={{ stroke: gridStrokeColor }}
               tickLine={false}
               type="number"
               domain={["dataMin", "dataMax"]}
@@ -431,7 +451,7 @@ export const ElevationChart = memo(function ElevationChart({
             />
 
             <YAxis
-              tick={{ fontSize: 10, fill: "#6B7280", fontWeight: 500 }}
+              tick={{ fontSize: 10, fill: axisTickColor, fontWeight: 500 }}
               tickFormatter={(v: number) => v.toLocaleString(numLocale)}
               tickLine={false}
               axisLine={false}
@@ -442,7 +462,7 @@ export const ElevationChart = memo(function ElevationChart({
 
             <Tooltip
               cursor={{
-                stroke: "#6B7280",
+                stroke: axisTickColor,
                 strokeWidth: 1.25,
                 strokeOpacity: 0.7,
               }}
@@ -451,7 +471,7 @@ export const ElevationChart = memo(function ElevationChart({
                 const data = payload[0].payload
                 const gradeStr = `${data.gradient > 0 ? "+" : ""}${Math.round(data.gradient)}%`
                 return (
-                  <div className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-[#111827] px-3 py-1.5 text-xs font-bold text-white shadow-md tabular-nums">
+                  <div className="pointer-events-none inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#111827] px-3 py-1.5 text-xs font-bold text-white shadow-md tabular-nums dark:bg-[#1A2520]">
                     <span>km {data.distance.toFixed(1)}</span>
                     <span className="text-white/40">·</span>
                     <span>{data.elevation.toLocaleString(numLocale)} m</span>
@@ -488,7 +508,7 @@ export const ElevationChart = memo(function ElevationChart({
               stroke={
                 isGradientActive && gradientStops.length > 0
                   ? "url(#elevationStrokeByGrade)"
-                  : "#1B4332"
+                  : primaryChartColor
               }
               strokeWidth={2.25}
               fill={
@@ -500,7 +520,7 @@ export const ElevationChart = memo(function ElevationChart({
               activeDot={{
                 r: 5,
                 fill: activeDotFill,
-                stroke: "#FFFFFF",
+                stroke: isDark ? "#0F1512" : "#FFFFFF",
                 strokeWidth: 2,
               }}
               animationDuration={800}
@@ -517,15 +537,15 @@ export const ElevationChart = memo(function ElevationChart({
                   x={x}
                   y={y}
                   r={showLabel ? 4.5 : 3}
-                  fill={isCustom ? "#1B4332" : "#2D3436"}
-                  stroke="#FFFFFF"
+                  fill={isCustom ? primaryChartColor : isDark ? "#ECEFEB" : "#2D3436"}
+                  stroke={isDark ? "#0F1512" : "#FFFFFF"}
                   strokeWidth={1.75}
                   label={
                     showLabel
                       ? {
                           value: labelText.toUpperCase(),
                           position: "top",
-                          fill: isCustom ? "#1B4332" : "#1F2937",
+                          fill: isCustom ? primaryChartColor : isDark ? "#ECEFEB" : "#1F2937",
                           fontSize: 9.5,
                           fontWeight: 700,
                           offset: 8,
@@ -542,7 +562,7 @@ export const ElevationChart = memo(function ElevationChart({
       {/* Bottom Controls Bar: Gradient Toggle (Pro) + UTMB-style Dash Legend + Hover Hint */}
       {trackPoints.length > 1 && (
         <div
-          className={`mt-2 flex flex-wrap items-center gap-2.5 border-t border-[#E5E7EB]/70 pt-2 ${
+          className={`mt-2 flex flex-wrap items-center gap-2.5 border-t border-border/70 pt-2 ${
             showGradientControls ? "justify-between" : "justify-end"
           }`}
         >
@@ -555,10 +575,10 @@ export const ElevationChart = memo(function ElevationChart({
                   aria-checked={gradientModeEnabled}
                   aria-label={t("routeChart.gradientModeAria")}
                   onClick={() => setGradientModeEnabled((v) => !v)}
-                  className={`inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[#1B4332] ${
+                  className={`inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-ring ${
                     gradientModeEnabled
-                      ? "border-[#1B4332] bg-[#1B4332]/8 text-[#1B4332]"
-                      : "border-[#D1D5DB] bg-white text-[#4B5563] hover:border-[#9CA3AF] hover:text-[#111827]"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border bg-card text-muted-foreground hover:border-ring/50 hover:text-foreground"
                   }`}
                 >
                   <Palette className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -566,7 +586,7 @@ export const ElevationChart = memo(function ElevationChart({
                   <span
                     aria-hidden="true"
                     className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                      gradientModeEnabled ? "bg-[#1B4332]" : "bg-[#D1D5DB]"
+                      gradientModeEnabled ? "bg-primary" : "bg-muted-foreground/40"
                     }`}
                   >
                     <span
@@ -580,7 +600,7 @@ export const ElevationChart = memo(function ElevationChart({
                 <Link
                   href="/pricing"
                   title={t("routeChart.gradientModeLockedTitle")}
-                  className="group inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-950 shadow-2xs transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                  className="group inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-950 shadow-2xs transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
                 >
                   <span className="flex items-center gap-0.5" aria-hidden="true">
                     {legendItems.map((item) => (
@@ -591,17 +611,17 @@ export const ElevationChart = memo(function ElevationChart({
                       />
                     ))}
                   </span>
-                  <Lock className="h-3 w-3 shrink-0 text-amber-700" aria-hidden="true" />
+                  <Lock className="h-3 w-3 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
                   <span>{t("routeChart.gradientModeLocked")}</span>
                   <ChevronRight
-                    className="h-3.5 w-3.5 shrink-0 text-amber-800 transition-transform group-hover:translate-x-0.5"
+                    className="h-3.5 w-3.5 shrink-0 text-amber-800 transition-transform group-hover:translate-x-0.5 dark:text-amber-300"
                     aria-hidden="true"
                   />
                 </Link>
               )}
 
               {isGradientActive && (
-                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-medium text-[#4B5563]">
+                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-medium text-muted-foreground">
                   {legendItems.map((item) => (
                     <span
                       key={item.label}
@@ -620,7 +640,7 @@ export const ElevationChart = memo(function ElevationChart({
             </div>
           )}
 
-          <p className="hidden text-[11px] text-[#6B7280] sm:block">
+          <p className="hidden text-[11px] text-muted-foreground sm:block">
             {t("routeChart.hoverHint")}
           </p>
         </div>

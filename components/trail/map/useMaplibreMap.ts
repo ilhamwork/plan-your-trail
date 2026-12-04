@@ -16,6 +16,7 @@ interface UseMaplibreMapOptions {
   waypoints: Waypoint[]
   bounds: [[number, number], [number, number]]
   isSatellite: boolean
+  isDark?: boolean
   hoveredPoint?: TrackPoint | null
   highlightRange?: HighlightRange | null
   useGradientHighlight?: boolean
@@ -29,6 +30,7 @@ export function useMaplibreMap({
   waypoints,
   bounds,
   isSatellite,
+  isDark = false,
   hoveredPoint,
   highlightRange,
   useGradientHighlight = false,
@@ -47,6 +49,8 @@ export function useMaplibreMap({
   const initialIs3DRef = useRef(is3D)
   const prevIs3DRef = useRef(is3D)
   const initialSatelliteRef = useRef(isSatellite)
+  const initialDarkRef = useRef(isDark)
+  initialDarkRef.current = isDark
 
   // Initialize MapLibre map (supports both 2D and 3D with 360° rotation)
   useEffect(() => {
@@ -59,6 +63,7 @@ export function useMaplibreMap({
 
       const startIn3D = initialIs3DRef.current
       const startInSatellite = initialSatelliteRef.current
+      const startInDark = initialDarkRef.current
 
       const map = new maplibregl.Map({
         container: containerRef.current!,
@@ -70,6 +75,12 @@ export function useMaplibreMap({
               tiles: [TILE_URLS.osm3D],
               tileSize: 256,
               attribution: ATTRIBUTIONS.osm,
+            },
+            "osm-dark": {
+              type: "raster" as const,
+              tiles: [TILE_URLS.osmDark],
+              tileSize: 256,
+              attribution: ATTRIBUTIONS.osmDark,
             },
             satellite: {
               type: "raster" as const,
@@ -89,7 +100,19 @@ export function useMaplibreMap({
               id: "osm",
               type: "raster" as const,
               source: "osm",
-              layout: { visibility: startInSatellite ? "none" : "visible" },
+              layout: {
+                visibility:
+                  !startInSatellite && !startInDark ? "visible" : "none",
+              },
+            },
+            {
+              id: "osm-dark",
+              type: "raster" as const,
+              source: "osm-dark",
+              layout: {
+                visibility:
+                  !startInSatellite && startInDark ? "visible" : "none",
+              },
             },
             {
               id: "satellite",
@@ -143,9 +166,11 @@ export function useMaplibreMap({
             paint: {
               "line-color": startInSatellite
                 ? ROUTE_LINE_COLORS.satellite
-                : ROUTE_LINE_COLORS.default,
+                : startInDark
+                  ? ROUTE_LINE_COLORS.dark
+                  : ROUTE_LINE_COLORS.default,
               "line-width": 4,
-              "line-opacity": 0.85,
+              "line-opacity": 0.9,
             },
           })
 
@@ -294,7 +319,7 @@ export function useMaplibreMap({
     }
   }, [is3D, maplibreReady])
 
-  // Toggle satellite layer
+  // Toggle satellite & dark basemap layers
   useEffect(() => {
     const map = maplibreMapRef.current
     if (!map || !maplibreReady) return
@@ -303,7 +328,14 @@ export function useMaplibreMap({
       map.setLayoutProperty(
         "osm",
         "visibility",
-        isSatellite ? "none" : "visible"
+        !isSatellite && !isDark ? "visible" : "none"
+      )
+    }
+    if (map.getLayer("osm-dark")) {
+      map.setLayoutProperty(
+        "osm-dark",
+        "visibility",
+        !isSatellite && isDark ? "visible" : "none"
       )
     }
     if (map.getLayer("satellite")) {
@@ -317,10 +349,14 @@ export function useMaplibreMap({
       map.setPaintProperty(
         "route-line",
         "line-color",
-        isSatellite ? ROUTE_LINE_COLORS.satellite : ROUTE_LINE_COLORS.default
+        isSatellite
+          ? ROUTE_LINE_COLORS.satellite
+          : isDark
+            ? ROUTE_LINE_COLORS.dark
+            : ROUTE_LINE_COLORS.default
       )
     }
-  }, [isSatellite, maplibreReady])
+  }, [isSatellite, isDark, maplibreReady])
 
   // Hover marker
   useEffect(() => {

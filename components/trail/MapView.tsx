@@ -1,6 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import type {
   TrackPoint,
   Waypoint,
@@ -19,6 +25,7 @@ import {
   Loader2,
 } from "lucide-react"
 import "maplibre-gl/dist/maplibre-gl.css"
+import { useTheme } from "next-themes"
 import { ElevationChart } from "./ElevationChart"
 import { useMaplibreMap } from "./map/useMaplibreMap"
 import { useEntitlements } from "@/lib/entitlements"
@@ -51,6 +58,8 @@ interface MapViewProps {
   hideGradientControls?: boolean
 }
 
+const emptySubscribe = () => () => {}
+
 export function MapView({
   trackPoints,
   waypoints,
@@ -78,6 +87,13 @@ export function MapView({
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const { t } = useI18n()
   const { can } = useEntitlements()
+  const { resolvedTheme } = useTheme()
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
+  const isDark = mounted && resolvedTheme === "dark"
   const useGradientHighlight =
     !hideGradientControls && can("elevation_gradient_chart")
 
@@ -110,6 +126,7 @@ export function MapView({
     waypoints,
     bounds,
     isSatellite,
+    isDark,
     hoveredPoint: activeHoveredPoint,
     highlightRange,
     useGradientHighlight,
@@ -159,7 +176,7 @@ export function MapView({
       aria-label={t("home.map.ariaLabel")}
       className={`w-full transition-all duration-300 ${
         isFullscreen
-          ? "fixed inset-0 z-1003 flex flex-col bg-[#FAF6F1]"
+          ? "fixed inset-0 z-1003 flex flex-col bg-background"
           : ""
       }`}
     >
@@ -189,7 +206,7 @@ export function MapView({
             <button
               type="button"
               onClick={handleRecenter}
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white/95 text-[#2D3436] shadow-md transition hover:border-[#1B4332] hover:bg-[#1B4332] hover:text-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-95"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border bg-card/95 text-foreground shadow-md transition hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95"
               title={t("home.map.recenter")}
               aria-label={t("home.map.recenter")}
             >
@@ -199,10 +216,10 @@ export function MapView({
             <button
               type="button"
               onClick={() => setIs3D(!is3D)}
-              className={`flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3.5 text-xs font-bold shadow-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-95 ${
+              className={`flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3.5 text-xs font-bold shadow-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 ${
                 is3D
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF6F1]"
-                  : "border-[#D1D5DB] bg-white/95 text-[#2D3436] hover:border-[#1B4332] hover:bg-[#1B4332] hover:text-[#FAF6F1]"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card/95 text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground"
               }`}
               title={is3D ? t("home.map.disable3D") : t("home.map.enable3D")}
               aria-label={is3D ? t("home.map.disable3D") : t("home.map.enable3D")}
@@ -214,10 +231,10 @@ export function MapView({
             <button
               type="button"
               onClick={() => setIsSatellite(!isSatellite)}
-              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border shadow-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-95 ${
+              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border shadow-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 ${
                 isSatellite
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF6F1]"
-                  : "border-[#D1D5DB] bg-white/95 text-[#2D3436] hover:border-[#1B4332] hover:bg-[#1B4332] hover:text-[#FAF6F1]"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card/95 text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground"
               }`}
               title={isSatellite ? t("home.map.useTopography") : t("home.map.useSatellite")}
               aria-label={
@@ -231,10 +248,10 @@ export function MapView({
             <button
               type="button"
               onClick={() => setIsFullscreen(!isFullscreen)}
-              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border shadow-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-95 ${
+              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border shadow-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 ${
                 isFullscreen
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF6F1]"
-                  : "border-[#D1D5DB] bg-white/95 text-[#2D3436] hover:border-[#1B4332] hover:bg-[#1B4332] hover:text-[#FAF6F1]"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card/95 text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground"
               }`}
               title={isFullscreen ? t("home.map.exitFullscreenTitle") : t("home.map.fullscreen")}
               aria-label={
@@ -256,17 +273,17 @@ export function MapView({
                 type="button"
                 onClick={onSave}
                 disabled={isSaving || (!onSave && isSaved)}
-                className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border shadow-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-95 disabled:opacity-80 ${
+                className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border shadow-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 disabled:opacity-80 ${
                   isSaved
-                    ? "border-[#E76F51]/40 bg-white text-[#E76F51]"
-                    : "border-[#D1D5DB] bg-white/95 text-[#2D3436] hover:border-[#E76F51] hover:text-[#E76F51]"
+                    ? "border-[#E76F51]/40 bg-card text-[#E76F51]"
+                    : "border-border bg-card/95 text-foreground hover:border-[#E76F51] hover:text-[#E76F51]"
                 }`}
                 title={isSaved ? t("routeChart.routeSaved") : t("routeChart.saveRoute")}
                 aria-label={isSaved ? t("routeChart.saved") : t("routeChart.saveRoute")}
                 aria-pressed={isSaved}
               >
                 {isSaving ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#1B4332]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
                 ) : (
                   <Heart
                     className={`h-4 w-4 transition-transform ${
@@ -283,7 +300,7 @@ export function MapView({
         {saveError && (
           <div
             role="alert"
-            className="pointer-events-auto absolute bottom-4 left-1/2 z-20 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50/95 px-4 py-3 text-xs font-medium text-[#B91C1C] shadow-lg backdrop-blur-xs"
+            className="pointer-events-auto absolute bottom-4 left-1/2 z-20 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50/95 px-4 py-3 text-xs font-medium text-[#B91C1C] shadow-lg backdrop-blur-xs dark:border-red-800/60 dark:bg-red-950/90 dark:text-red-200"
           >
             <span className="leading-relaxed">{saveError}</span>
             {onDismissSaveError && (
@@ -291,7 +308,7 @@ export function MapView({
                 type="button"
                 onClick={onDismissSaveError}
                 aria-label={t("home.map.dismissError")}
-                className="shrink-0 rounded-lg p-1 text-[#B91C1C]/80 transition hover:bg-red-100 hover:text-[#B91C1C]"
+                className="shrink-0 rounded-lg p-1 text-[#B91C1C]/80 transition hover:bg-red-100 hover:text-[#B91C1C] dark:text-red-300 dark:hover:bg-red-900/50"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -305,8 +322,8 @@ export function MapView({
       {/* Elevation Profile Section (Flat, aligned with desktop content grid) */}
       {isChartVisible ? (
         <div
-          className={`relative z-20 border-b border-[#E5E7EB] ${
-            isFullscreen ? "mx-auto w-full max-w-5xl bg-[#FAF6F1] p-4" : "lg:bg-white/40"
+          className={`relative z-20 border-b border-border ${
+            isFullscreen ? "mx-auto w-full max-w-5xl bg-background p-4" : "lg:bg-card/40"
           }`}
         >
           <div className={isFullscreen ? "" : "mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8"}>
@@ -316,7 +333,7 @@ export function MapView({
                 <button
                   type="button"
                   onClick={() => setShowChart(false)}
-                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[#2D3436] shadow-md transition hover:border-[#1B4332] hover:bg-[#1B4332] hover:text-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-95"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md transition hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95"
                   title={t("routeChart.hideChart")}
                   aria-label={t("routeChart.hideChart")}
                 >
@@ -345,11 +362,11 @@ export function MapView({
           </div>
         </div>
       ) : (
-        <div className="relative z-20 flex justify-center border-b border-[#E5E7EB] py-3">
+        <div className="relative z-20 flex justify-center border-b border-border py-3">
           <button
             type="button"
             onClick={() => setShowChart(true)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-bold text-[#1B4332] shadow-xs transition hover:border-[#1B4332] hover:bg-[#1B4332] hover:text-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-primary shadow-xs transition hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             title={t("routeChart.showChart")}
             aria-label={t("routeChart.showChart")}
           >
