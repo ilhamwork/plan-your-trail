@@ -80,7 +80,14 @@ export function useMaplibreMap({
               type: "raster" as const,
               tiles: [TILE_URLS.osmDark],
               tileSize: 256,
+              maxzoom: 16,
               attribution: ATTRIBUTIONS.osmDark,
+            },
+            "osm-dark-labels": {
+              type: "raster" as const,
+              tiles: [TILE_URLS.osmDarkLabels],
+              tileSize: 256,
+              maxzoom: 16,
             },
             satellite: {
               type: "raster" as const,
@@ -109,6 +116,15 @@ export function useMaplibreMap({
               id: "osm-dark",
               type: "raster" as const,
               source: "osm-dark",
+              layout: {
+                visibility:
+                  !startInSatellite && startInDark ? "visible" : "none",
+              },
+            },
+            {
+              id: "osm-dark-labels",
+              type: "raster" as const,
+              source: "osm-dark-labels",
               layout: {
                 visibility:
                   !startInSatellite && startInDark ? "visible" : "none",
@@ -334,6 +350,13 @@ export function useMaplibreMap({
     if (map.getLayer("osm-dark")) {
       map.setLayoutProperty(
         "osm-dark",
+        "visibility",
+        !isSatellite && isDark ? "visible" : "none"
+      )
+    }
+    if (map.getLayer("osm-dark-labels")) {
+      map.setLayoutProperty(
+        "osm-dark-labels",
         "visibility",
         !isSatellite && isDark ? "visible" : "none"
       )

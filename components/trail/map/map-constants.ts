@@ -1,7 +1,10 @@
 export const TILE_URLS = {
   osm: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
   osm3D: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  osmDark: "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
+  osmDark:
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  osmDarkLabels:
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
   satellite:
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   terrainDem:
@@ -10,7 +13,7 @@ export const TILE_URLS = {
 
 export const ATTRIBUTIONS = {
   osm: "&copy; OpenStreetMap",
-  osmDark: "&copy; OpenStreetMap &copy; CARTO",
+  osmDark: "&copy; Esri &copy; OpenStreetMap",
   satellite: "&copy; Esri",
 }
 
