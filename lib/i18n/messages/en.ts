@@ -30,6 +30,11 @@ const enMessages: TranslationSchema = {
     menu: "Menu",
     menuAria: "Open navigation menu",
   },
+  theme: {
+    label: "Appearance theme",
+    light: "Light",
+    dark: "Dark",
+  },
   home: {
     tierBanner: {
       regionAria: "Service update announcement",
@@ -380,7 +385,7 @@ const enMessages: TranslationSchema = {
     editTitle: "Edit Waypoint",
     subtitle: "Manage checkpoints, water stations, or aid stations along the route",
     editSubtitle: "Update selected waypoint details",
-    proBadge: "Pro (Unlimited)",
+    proBadge: "Pro",
     freeBadge: "Free ({used}/{max} Waypoints)",
     downloadGpx: "Download GPX",
     downloadTitle: "Download GPX with waypoints",

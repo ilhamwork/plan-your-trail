@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next"
 
 import "./globals.css"
 import ErrorBoundary from "@/components/Error/ErrorBoundary"
+import { ThemeProvider } from "@/components/theme/ThemeProvider"
 import { I18nProvider } from "@/lib/i18n/context"
 import { getServerLocale } from "@/lib/i18n/server"
 
@@ -66,12 +67,18 @@ export default async function RootLayout({
   const locale = await getServerLocale()
 
   return (
-    <html lang={locale} className={`${fontSans.variable} font-sans antialiased`}>
+    <html
+      lang={locale}
+      suppressHydrationWarning
+      className={`${fontSans.variable} font-sans antialiased`}
+    >
       <head />
       <body>
-        <I18nProvider initialLocale={locale}>
-          <ErrorBoundary>{children}</ErrorBoundary>
-        </I18nProvider>
+        <ThemeProvider>
+          <I18nProvider initialLocale={locale}>
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </I18nProvider>
+        </ThemeProvider>
         <Analytics />
         <SpeedInsights />
       </body>

@@ -28,6 +28,11 @@ const idMessages = {
     menu: "Menu",
     menuAria: "Buka menu navigasi",
   },
+  theme: {
+    label: "Tema tampilan",
+    light: "Terang",
+    dark: "Gelap",
+  },
   home: {
     tierBanner: {
       regionAria: "Pengumuman perubahan layanan",
@@ -378,7 +383,7 @@ const idMessages = {
     editTitle: "Ubah Waypoint",
     subtitle: "Kelola checkpoint, pos air, atau aid station sepanjang jalur",
     editSubtitle: "Ubah rincian waypoint terpilih",
-    proBadge: "Pro (Tanpa Batas)",
+    proBadge: "Pro",
     freeBadge: "Gratis ({used}/{max} Waypoint)",
     downloadGpx: "Unduh GPX",
     downloadTitle: "Unduh GPX dengan waypoint",

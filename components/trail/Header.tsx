@@ -9,6 +9,7 @@ import { MobileBottomNav } from "@/components/trail/MobileBottomNav"
 import { useSession } from "@/lib/auth/client"
 import { SignOutButton } from "@/components/auth/SignOutButton"
 import { LanguageSwitcher } from "@/components/trail/LanguageSwitcher"
+import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { useI18n } from "@/lib/i18n/context"
 import { dispatchStartTourEvent } from "@/components/trail/hooks/useGuidedTour"
 import {
@@ -32,7 +33,7 @@ export function Header() {
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.4 }}
-        className="sticky top-0 z-1001 border-b border-[#1B4332]/10 bg-[#1B4332] shadow-md"
+        className="sticky top-0 z-1001 border-b border-[#1B4332]/10 bg-[#1B4332] shadow-md dark:border-border dark:bg-[#12291F]"
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2">
@@ -57,6 +58,7 @@ export function Header() {
                 <HelpCircle className="h-4.5 w-4.5" aria-hidden="true" />
               </button>
             )}
+            <ThemeToggle />
             <LanguageSwitcher />
 
             {/* Desktop navigation (hidden on mobile where bottom navbar is used) */}
@@ -79,17 +81,17 @@ export function Header() {
                   <DropdownMenuContent
                     align="end"
                     sideOffset={8}
-                    className="w-56 rounded-xl border border-[#E5E7EB] bg-white p-1.5 text-[#2D3436] shadow-xl"
+                    className="w-56 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
                   >
-                    <div className="border-b border-[#E5E7EB] px-3 py-2">
-                      <p className="text-[11px] font-medium tracking-wider text-[#6B7280] uppercase">
+                    <div className="border-b border-border px-3 py-2">
+                      <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
                         {t("nav.profile")}
                       </p>
-                      <p className="truncate text-xs font-semibold text-[#2D3436]">
+                      <p className="truncate text-xs font-semibold text-foreground">
                         {user.name || user.email}
                       </p>
                       {user.name && user.email && (
-                        <p className="truncate text-[11px] text-[#6B7280]">{user.email}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
                       )}
                     </div>
 
@@ -100,11 +102,11 @@ export function Header() {
                           data-tour="nav-routes"
                           className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                             pathname.startsWith("/routes")
-                              ? "bg-[#1B4332]/10 font-semibold text-[#1B4332]"
-                              : "text-[#2D3436] hover:bg-[#FAF6F1]"
+                              ? "bg-primary/10 font-semibold text-primary"
+                              : "text-foreground hover:bg-muted"
                           }`}
                         >
-                          <Map className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
+                          <Map className="h-4 w-4 text-primary" aria-hidden="true" />
                           <span>{t("nav.myRoutes")}</span>
                         </Link>
                       </DropdownMenuItem>
@@ -114,11 +116,11 @@ export function Header() {
                           href="/account"
                           className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                             pathname === "/account"
-                              ? "bg-[#1B4332]/10 font-semibold text-[#1B4332]"
-                              : "text-[#2D3436] hover:bg-[#FAF6F1]"
+                              ? "bg-primary/10 font-semibold text-primary"
+                              : "text-foreground hover:bg-muted"
                           }`}
                         >
-                          <User className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
+                          <User className="h-4 w-4 text-primary" aria-hidden="true" />
                           <span>{t("nav.profile")}</span>
                         </Link>
                       </DropdownMenuItem>
@@ -128,8 +130,8 @@ export function Header() {
                           href="/pricing"
                           className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                             pathname.startsWith("/pricing") || pathname.startsWith("/account/subscription")
-                              ? "bg-[#1B4332]/10 font-semibold text-[#1B4332]"
-                              : "text-[#2D3436] hover:bg-[#FAF6F1]"
+                              ? "bg-primary/10 font-semibold text-primary"
+                              : "text-foreground hover:bg-muted"
                           }`}
                         >
                           <span>{t("pricing.navLabel")}</span>
@@ -139,19 +141,19 @@ export function Header() {
                       {isHome && (
                         <DropdownMenuItem
                           onClick={dispatchStartTourEvent}
-                          className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#2D3436] hover:bg-[#FAF6F1]"
+                          className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-foreground hover:bg-muted"
                         >
-                          <HelpCircle className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
+                          <HelpCircle className="h-4 w-4 text-primary" aria-hidden="true" />
                           <span>{t("tour.triggerButton")}</span>
                         </DropdownMenuItem>
                       )}
                     </div>
 
-                    <DropdownMenuSeparator className="my-1 border-t border-[#E5E7EB]" />
+                    <DropdownMenuSeparator className="my-1 border-t border-border" />
 
                     <DropdownMenuItem asChild onSelect={(e) => e.preventDefault()}>
                       <div className="w-full">
-                        <SignOutButton className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50 focus-visible:outline-hidden">
+                        <SignOutButton className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-destructive transition hover:bg-destructive/10 focus-visible:outline-hidden">
                           <span>{t("nav.signOut")}</span>
                         </SignOutButton>
                       </div>

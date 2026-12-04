@@ -26,16 +26,16 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label={t("nav.mobileNavAria")}
-      className="fixed inset-x-0 bottom-0 z-1001 border-t border-[#E5E7EB] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-1001 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-md sm:hidden dark:shadow-[0_-2px_12px_rgba(0,0,0,0.35)]"
     >
       <div className="mx-auto flex h-16 max-w-md items-center justify-evenly px-4">
         <Link
           href="/"
           aria-current={isHomeActive ? "page" : undefined}
-          className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+          className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
             isHomeActive
-              ? "font-semibold text-[#1B4332]"
-              : "font-medium text-[#6B7280] hover:text-[#2D3436]"
+              ? "font-semibold text-primary"
+              : "font-medium text-muted-foreground hover:text-foreground"
           }`}
         >
           <Home
@@ -49,10 +49,10 @@ export function MobileBottomNav() {
           href="/routes"
           data-tour="mobile-nav-routes"
           aria-current={isRoutesActive ? "page" : undefined}
-          className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+          className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
             isRoutesActive
-              ? "font-semibold text-[#1B4332]"
-              : "font-medium text-[#6B7280] hover:text-[#2D3436]"
+              ? "font-semibold text-primary"
+              : "font-medium text-muted-foreground hover:text-foreground"
           }`}
         >
           <Route
@@ -66,10 +66,10 @@ export function MobileBottomNav() {
           <Link
             href="/account"
             aria-current={isAccountActive ? "page" : undefined}
-            className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+            className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               isAccountActive
-                ? "font-semibold text-[#1B4332]"
-                : "font-medium text-[#6B7280] hover:text-[#2D3436]"
+                ? "font-semibold text-primary"
+                : "font-medium text-muted-foreground hover:text-foreground"
             }`}
           >
             <CircleUserRound
@@ -83,10 +83,10 @@ export function MobileBottomNav() {
             href="/login"
             data-tour="mobile-nav-auth"
             aria-current={isAuthActive ? "page" : undefined}
-            className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+            className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl px-3 py-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               isAuthActive
-                ? "font-semibold text-[#1B4332]"
-                : "font-medium text-[#6B7280] hover:text-[#2D3436]"
+                ? "font-semibold text-primary"
+                : "font-medium text-muted-foreground hover:text-foreground"
             }`}
           >
             <CircleUserRound

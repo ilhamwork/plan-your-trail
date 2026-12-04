@@ -25,17 +25,17 @@ export function LanguageSwitcher({
 
   const containerClass =
     variant === "light"
-      ? "inline-flex items-center rounded-lg border border-[#E5E7EB] bg-[#F1EDE8] p-0.5 text-xs font-semibold"
+      ? "inline-flex items-center rounded-lg border border-border bg-secondary p-0.5 text-xs font-semibold"
       : "inline-flex items-center rounded-lg bg-white/10 p-0.5 text-xs font-semibold backdrop-blur-sm"
 
   const activeBtnClass =
     variant === "light"
-      ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
+      ? "bg-primary text-primary-foreground shadow-xs"
       : "bg-white text-[#1B4332] shadow-xs"
 
   const inactiveBtnClass =
     variant === "light"
-      ? "text-[#4B5563] hover:text-[#2D3436]"
+      ? "text-muted-foreground hover:text-foreground"
       : "text-white/80 hover:text-white"
 
   return (
