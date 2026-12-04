@@ -11,3 +11,8 @@ export const ATTRIBUTIONS = {
   osm: "&copy; OpenStreetMap",
   satellite: "&copy; Esri",
 }
+
+export const ROUTE_LINE_COLORS = {
+  default: "#1B4332",
+  satellite: "#E76F51",
+} as const

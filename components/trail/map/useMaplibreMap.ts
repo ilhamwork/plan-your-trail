@@ -6,7 +6,7 @@ import { escapeHtml } from "@/lib/html"
 import { formatKmLabel, formatElevation } from "@/lib/format"
 import { getGradientHexColor } from "@/lib/terrain-colors"
 import { createMarkerSvg3D } from "./markers"
-import { TILE_URLS, ATTRIBUTIONS } from "./map-constants"
+import { TILE_URLS, ATTRIBUTIONS, ROUTE_LINE_COLORS } from "./map-constants"
 
 interface UseMaplibreMapOptions {
   containerRef: RefObject<HTMLDivElement | null>
@@ -141,7 +141,9 @@ export function useMaplibreMap({
             source: "route",
             layout: { "line-join": "round", "line-cap": "round" },
             paint: {
-              "line-color": "#1B4332",
+              "line-color": startInSatellite
+                ? ROUTE_LINE_COLORS.satellite
+                : ROUTE_LINE_COLORS.default,
               "line-width": 4,
               "line-opacity": 0.85,
             },
@@ -309,6 +311,13 @@ export function useMaplibreMap({
         "satellite",
         "visibility",
         isSatellite ? "visible" : "none"
+      )
+    }
+    if (map.getLayer("route-line")) {
+      map.setPaintProperty(
+        "route-line",
+        "line-color",
+        isSatellite ? ROUTE_LINE_COLORS.satellite : ROUTE_LINE_COLORS.default
       )
     }
   }, [isSatellite, maplibreReady])
