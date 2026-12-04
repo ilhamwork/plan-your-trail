@@ -289,13 +289,13 @@ export const UploadCard = memo(function UploadCard({
         {error && (
           <div
             role="alert"
-            className="flex flex-col items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center sm:flex-row sm:text-left"
+            className="flex flex-col items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center sm:flex-row sm:text-left dark:border-red-900/60 dark:bg-red-950/50"
           >
-            <p className="text-sm font-medium text-[#B91C1C]">{error}</p>
+            <p className="text-sm font-medium text-[#B91C1C] dark:text-red-300">{error}</p>
             <button
               type="button"
               onClick={handleRetry}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#B91C1C]/30 bg-white px-3.5 py-2 text-xs font-semibold text-[#B91C1C] transition hover:bg-red-100/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B91C1C]"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#B91C1C]/30 bg-card px-3.5 py-2 text-xs font-semibold text-[#B91C1C] transition hover:bg-red-100/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B91C1C] dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-900/40"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{t("home.upload.retryBtn")}</span>
@@ -314,18 +314,18 @@ export const UploadCard = memo(function UploadCard({
             className="flex flex-col items-center gap-3"
           >
             <div className="flex w-full items-center gap-3">
-              <div className="h-px flex-1 bg-[#E5E7EB]" />
-              <span className="text-xs font-medium text-[#4B5563]">
+              <div className="h-px flex-1 bg-border" />
+              <span className="text-xs font-medium text-muted-foreground">
                 {t("home.upload.orDivider")}
               </span>
-              <div className="h-px flex-1 bg-[#E5E7EB]" />
+              <div className="h-px flex-1 bg-border" />
             </div>
 
             <button
               type="button"
               onClick={handleLoadExample}
               disabled={isBlocked}
-              className="flex min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-[#1B4332] bg-white px-4 py-2.5 text-[#1B4332] shadow-2xs transition-colors hover:bg-[#1B4332] hover:text-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-[0.99] disabled:opacity-50"
+              className="flex min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-primary bg-card px-4 py-2.5 text-primary shadow-2xs transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] disabled:opacity-50"
             >
               {isLoadingExample ? (
                 <div className="flex items-center gap-2 text-sm font-semibold">

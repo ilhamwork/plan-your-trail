@@ -141,17 +141,17 @@ export function ShareModal({
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-              <h3 className="heading-3 flex items-center gap-2 text-[#1B4332]">
+            <div className="flex items-center justify-between border-b border-border px-6 py-4">
+              <h3 className="heading-3 flex items-center gap-2 text-primary">
                 <Link2 className="h-5 w-5 text-[#2A9D8F]" aria-hidden="true" />
                 {t("shareLink.title")}
               </h3>
               <button
                 onClick={onClose}
                 aria-label={t("common.close")}
-                className="cursor-pointer rounded-full p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                className="cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -162,18 +162,18 @@ export function ShareModal({
                 {/* Public Share Link Section (Pro) */}
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-sm font-bold text-[#111827]">
-                      <Link2 className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                      <Link2 className="h-4 w-4 text-primary" aria-hidden="true" />
                       <span>{t("shareLink.title")}</span>
                     </div>
                     {!canShareLink && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
                         <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                         PRO
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {t("shareLink.desc")}
                   </p>
 
@@ -188,12 +188,12 @@ export function ShareModal({
                                 readOnly
                                 value={fullShareUrl}
                                 aria-label={t("shareLink.urlAria")}
-                                className="min-h-10 min-w-0 flex-1 rounded-xl border border-[#D1D5DB] bg-[#FAF6F1] px-3 text-xs font-medium text-[#111827]"
+                                className="min-h-10 min-w-0 flex-1 rounded-xl border border-input bg-secondary px-3 text-xs font-medium text-foreground"
                               />
                               <button
                                 type="button"
                                 onClick={handleCopyLink}
-                                className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#1B4332] px-3 text-xs font-semibold text-white transition hover:bg-[#143326]"
+                                className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:opacity-90"
                               >
                                 {copied ? (
                                   <>
@@ -212,7 +212,7 @@ export function ShareModal({
                               type="button"
                               onClick={handleRevokeLink}
                               disabled={isLoadingLink}
-                              className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#B91C1C] hover:underline disabled:opacity-50"
+                              className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-destructive hover:underline disabled:opacity-50"
                             >
                               <Trash2 className="h-3 w-3" aria-hidden="true" />
                               <span>{t("shareLink.revoke")}</span>
@@ -223,7 +223,7 @@ export function ShareModal({
                             type="button"
                             onClick={handleCreateLink}
                             disabled={isLoadingLink}
-                            className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#1B4332] bg-white px-4 text-xs font-semibold text-[#1B4332] transition hover:bg-[#FAF6F1] disabled:opacity-50"
+                            className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary bg-card px-4 text-xs font-semibold text-primary transition hover:bg-secondary disabled:opacity-50"
                           >
                             {isLoadingLink ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -234,14 +234,14 @@ export function ShareModal({
                           </button>
                         )}
                         {linkError && (
-                          <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                          <p role="alert" className="text-xs font-medium text-destructive">
                             {linkError}
                           </p>
                         )}
                       </div>
                     ) : (
-                      <div className="mt-3 space-y-2.5 rounded-xl border border-[#E5E7EB] bg-[#FAF6F1] p-3">
-                        <p className="text-xs text-[#4B5563]">
+                      <div className="mt-3 space-y-2.5 rounded-xl border border-border bg-secondary p-3">
+                        <p className="text-xs text-muted-foreground">
                           {t("shareLink.saveFirstNote")}
                         </p>
                         {onSaveRoute && (
@@ -249,7 +249,7 @@ export function ShareModal({
                             type="button"
                             onClick={onSaveRoute}
                             disabled={isSavingRoute}
-                            className="inline-flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#1B4332] px-4 text-xs font-semibold text-white transition hover:bg-[#143326] disabled:opacity-50"
+                            className="inline-flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
                           >
                             {isSavingRoute && (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -264,12 +264,12 @@ export function ShareModal({
                       </div>
                     )
                   ) : (
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-200">
                       <span>{t("shareLink.proLockedNote")}</span>
                       {PRO_LAUNCHED && (
                         <Link
                           href="/pricing"
-                          className="font-bold text-[#1B4332] underline underline-offset-2 hover:text-[#143326]"
+                          className="font-bold text-primary underline underline-offset-2 hover:opacity-80"
                         >
                           {t("pricing.upgradeCtaShort")}
                         </Link>

@@ -366,22 +366,22 @@ export const WeatherForecast = memo(function WeatherForecast({
     return (
       <section
         aria-label={t("weather.lockedTitle")}
-        className="rounded-2xl border border-[#E5E7EB] bg-white p-5"
+        className="rounded-2xl border border-border bg-card p-5"
       >
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FAF6F1] text-[#1B4332]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
             <CloudSun className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-bold leading-snug tracking-tight text-[#111827]">
+              <h3 className="text-base font-bold leading-snug tracking-tight text-foreground">
                 {t("weather.lockedTitle")}
               </h3>
-              <span className="shrink-0 rounded-full bg-[#1B4332]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                 {t("authWall.exampleBadge")}
               </span>
             </div>
-            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#4B5563]">
+            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
               {t("authWall.weatherDesc")}
             </p>
           </div>
@@ -389,33 +389,33 @@ export const WeatherForecast = memo(function WeatherForecast({
 
         {/* Metadata pills preview */}
         <div aria-hidden="true" className="mt-3.5 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#F1EDE8] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4332]">
-            <MapPin className="h-3 w-3 shrink-0 text-[#1B4332]" />
+          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+            <MapPin className="h-3 w-3 shrink-0 text-primary" />
             <span className="max-w-[140px] truncate">{activeLocationName}</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#2D3436] tabular-nums">
-            <Clock className="h-3 w-3 shrink-0 text-[#1B4332]" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+            <Clock className="h-3 w-3 shrink-0 text-primary" />
             <span>{window.startTime}</span>
           </span>
         </div>
 
         {/* 4-session divide-y list matching real WeatherForecast */}
-        <ul aria-hidden="true" className="mt-2.5 divide-y divide-[#E5E7EB]">
+        <ul aria-hidden="true" className="mt-2.5 divide-y divide-border">
           {sampleSessions.map((s) => (
             <li
               key={s.label}
               className="flex items-center justify-between gap-3 py-2"
             >
               <div className="flex min-w-0 items-center gap-2.5">
-                <s.icon className="h-4 w-4 shrink-0 text-[#2D3436]" />
-                <span className="text-xs font-medium text-[#2D3436]">
+                <s.icon className="h-4 w-4 shrink-0 text-foreground" />
+                <span className="text-xs font-medium text-foreground">
                   {s.label}
                 </span>
-                <span className="truncate text-xs text-[#4B5563]">
+                <span className="truncate text-xs text-muted-foreground">
                   {s.condition}
                 </span>
               </div>
-              <span className="shrink-0 text-xs font-bold text-[#2D3436] tabular-nums">
+              <span className="shrink-0 text-xs font-bold text-foreground tabular-nums">
                 {s.temp}
               </span>
             </li>
@@ -449,13 +449,13 @@ export const WeatherForecast = memo(function WeatherForecast({
   return (
     <section
       aria-label={t("weatherPanel.title")}
-      className={hasPaceAccess ? "border-t border-[#D1D5DB] pt-8" : ""}
+      className={hasPaceAccess ? "border-t border-border pt-8" : ""}
     >
       <div>
-        <h3 className="text-xl font-bold tracking-tight text-[#111827]">
+        <h3 className="text-xl font-bold tracking-tight text-foreground">
           {t("weatherPanel.title")}
         </h3>
-        <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
+        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
           {window.isMultiDay
             ? t("weatherPanel.subtitleMultiDay", { days: window.dates.length })
             : t("weatherPanel.subtitle")}
@@ -464,20 +464,20 @@ export const WeatherForecast = memo(function WeatherForecast({
 
       {/* Read-only Route Location & Schedule Metadata (driven by Route Info) */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#F1EDE8] px-2.5 py-1 text-xs font-semibold text-[#1B4332]">
-          <MapPin className="h-3 w-3 shrink-0 text-[#1B4332]" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-primary">
+          <MapPin className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
           <span className="truncate max-w-[180px]">{activeLocationName}</span>
         </span>
 
         {dateSummary && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#2D3436] tabular-nums">
-            <Calendar className="h-3 w-3 shrink-0 text-[#1B4332]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground tabular-nums">
+            <Calendar className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
             <span>{dateSummary}</span>
           </span>
         )}
 
-        <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#2D3436] tabular-nums">
-          <Clock className="h-3 w-3 shrink-0 text-[#1B4332]" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground tabular-nums">
+          <Clock className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
           <span>
             {window.hasCutoffWindow && window.endClockTime
               ? t("weatherPanel.raceWindowBadge", {
@@ -496,17 +496,17 @@ export const WeatherForecast = memo(function WeatherForecast({
         <div
           role="tablist"
           aria-label={t("hourlyWeather.modeAria")}
-          className="mt-4 inline-flex w-full rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1"
+          className="mt-4 inline-flex w-full rounded-full border border-border bg-muted p-1"
         >
           <button
             type="button"
             role="tab"
             aria-selected={viewMode === "session"}
             onClick={() => setViewMode("session")}
-            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               viewMode === "session"
-                ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
-                : "text-[#4B5563] hover:text-[#111827]"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {t("hourlyWeather.sessionTabLabel")}
@@ -516,10 +516,10 @@ export const WeatherForecast = memo(function WeatherForecast({
             role="tab"
             aria-selected={viewMode === "hourly"}
             onClick={() => setViewMode("hourly")}
-            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               viewMode === "hourly"
-                ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
-                : "text-[#4B5563] hover:text-[#111827]"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {t("hourlyWeather.tabLabel")}
@@ -532,13 +532,13 @@ export const WeatherForecast = memo(function WeatherForecast({
           {error && (
             <div
               role="alert"
-              className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#B91C1C]"
+              className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#B91C1C] dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
             >
               <span>{error}</span>
               <button
                 type="button"
                 onClick={fetchWeather}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#B91C1C] ring-1 ring-red-200 hover:bg-red-50"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-card px-2.5 py-1 text-xs font-semibold text-[#B91C1C] ring-1 ring-red-200 hover:bg-red-50 dark:text-red-300 dark:ring-red-800/60 dark:hover:bg-red-900/40"
               >
                 <RefreshCw className="h-3 w-3" aria-hidden="true" />
                 <span>{t("weatherPanel.retryBtn")}</span>
@@ -547,7 +547,7 @@ export const WeatherForecast = memo(function WeatherForecast({
           )}
 
           {loading && !weather && !error && (
-            <p className="mt-4 text-sm text-[#4B5563]">
+            <p className="mt-4 text-sm text-muted-foreground">
               {t("weatherPanel.loadingFor", { location: activeLocationName })}
             </p>
           )}
@@ -565,12 +565,12 @@ export const WeatherForecast = memo(function WeatherForecast({
                     key={day.date}
                     className={
                       sessionDays.length > 1
-                        ? "rounded-xl border border-[#E5E7EB] bg-white/80 px-3.5 py-2.5"
+                        ? "rounded-xl border border-border bg-card/80 px-3.5 py-2.5"
                         : ""
                     }
                   >
                     {sessionDays.length > 1 && (
-                      <div className="mb-1 border-b border-[#E5E7EB] pb-2 text-xs font-bold text-[#1B4332]">
+                      <div className="mb-1 border-b border-border pb-2 text-xs font-bold text-primary">
                         {t("weatherPanel.dayHeader", {
                           day: dayIdx + 1,
                           date: formatDayShort(day.date, locale),
@@ -578,7 +578,7 @@ export const WeatherForecast = memo(function WeatherForecast({
                       </div>
                     )}
                     {day.periods && day.periods.length > 0 && (
-                      <ul className="divide-y divide-[#E5E7EB]">
+                      <ul className="divide-y divide-border">
                         {day.periods.map((p, idx) => (
                           <li
                             key={idx}
@@ -587,19 +587,19 @@ export const WeatherForecast = memo(function WeatherForecast({
                             <div className="flex min-w-0 items-center gap-3.5">
                               <WeatherIcon
                                 code={p.weatherCode}
-                                className="h-5 w-5 shrink-0 text-[#2D3436]"
+                                className="h-5 w-5 shrink-0 text-foreground"
                               />
-                              <span className="text-[15px] font-medium text-[#2D3436]">
+                              <span className="text-[15px] font-medium text-foreground">
                                 {getPeriodLabel(p.name, t)}
                               </span>
-                              <span className="truncate text-sm text-[#4B5563]">
+                              <span className="truncate text-sm text-muted-foreground">
                                 {WMO_KEY_MAP[p.weatherCode]
                                   ? t(WMO_KEY_MAP[p.weatherCode])
                                   : t("weatherPanel.clearDefault")}
                               </span>
                             </div>
 
-                            <span className="shrink-0 text-base font-bold text-[#2D3436] tabular-nums">
+                            <span className="shrink-0 text-base font-bold text-foreground tabular-nums">
                               {Math.round(p.temperature)}°C
                             </span>
                           </li>
@@ -617,13 +617,13 @@ export const WeatherForecast = memo(function WeatherForecast({
           {hourlyError && (
             <div
               role="alert"
-              className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#B91C1C]"
+              className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#B91C1C] dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
             >
               <span>{hourlyError}</span>
               <button
                 type="button"
                 onClick={fetchHourlyWeather}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#B91C1C] ring-1 ring-red-200 hover:bg-red-50"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-card px-2.5 py-1 text-xs font-semibold text-[#B91C1C] ring-1 ring-red-200 hover:bg-red-50 dark:text-red-300 dark:ring-red-800/60 dark:hover:bg-red-900/40"
               >
                 <RefreshCw className="h-3 w-3" aria-hidden="true" />
                 <span>{t("weatherPanel.retryBtn")}</span>
@@ -632,7 +632,7 @@ export const WeatherForecast = memo(function WeatherForecast({
           )}
 
           {hourlyLoading && !hourlyWeather && !hourlyError && (
-            <p className="text-sm text-[#4B5563]">
+            <p className="text-sm text-muted-foreground">
               {t("weatherPanel.loadingFor", { location: activeLocationName })}
             </p>
           )}
@@ -640,16 +640,16 @@ export const WeatherForecast = memo(function WeatherForecast({
           {hourlyWeather &&
             hourlyDays.every((d) => d.hours.length === 0) &&
             !hourlyLoading && (
-              <p className="text-sm text-[#4B5563]">{t("hourlyWeather.noData")}</p>
+              <p className="text-sm text-muted-foreground">{t("hourlyWeather.noData")}</p>
             )}
 
           {hourlyDays.some((d) => d.hours.length > 0) && (
             <div className="space-y-4">
               {window.hasCutoffWindow && window.endClockTime && (
-                <div className="flex items-center gap-2 text-xs font-medium text-[#1B4332]">
+                <div className="flex items-center gap-2 text-xs font-medium text-primary">
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#1B4332] ring-2 ring-[#1B4332]/20"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary ring-2 ring-primary/20"
                   />
                   <span>
                     {t("hourlyWeather.raceWindowLegend", {
@@ -665,7 +665,7 @@ export const WeatherForecast = memo(function WeatherForecast({
                 <div key={day.date} className="space-y-2">
                   {hourlyDays.length > 1 && (
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#1B4332]">
+                      <span className="text-xs font-bold text-primary">
                         {t("weatherPanel.dayHeader", {
                           day: dayIdx + 1,
                           date: formatDayShort(day.date, locale),
@@ -695,25 +695,25 @@ export const WeatherForecast = memo(function WeatherForecast({
                         (b) => b.dayIndex === dayIdx && b.hour === slot.hour
                       )
 
-                      let cardClass = "border-[#E5E7EB] bg-[#FAF6F1]/60"
+                      let cardClass = "border-border bg-secondary/60"
                       if (window.hasCutoffWindow) {
                         if (isEndSlot) {
                           cardClass =
-                            "border-red-300 bg-red-50/50 ring-1 ring-red-200/80 shadow-2xs"
+                            "border-red-300 bg-red-50/50 ring-1 ring-red-200/80 shadow-2xs dark:border-red-700/60 dark:bg-red-950/40 dark:ring-red-800/50"
                         } else if (slotCops.length > 0) {
                           cardClass =
-                            "border-orange-300 bg-orange-50/50 ring-1 ring-orange-200/80 shadow-2xs"
+                            "border-orange-300 bg-orange-50/50 ring-1 ring-orange-200/80 shadow-2xs dark:border-orange-700/60 dark:bg-orange-950/40 dark:ring-orange-800/50"
                         } else if (inWindow) {
                           cardClass =
-                            "border-[#1B4332] bg-[#1B4332]/[0.08] ring-1 ring-[#1B4332]/25 shadow-2xs"
+                            "border-primary bg-primary/[0.08] ring-1 ring-primary/25 shadow-2xs"
                         } else {
-                          cardClass = "border-[#E5E7EB]/80 bg-[#F9FAFB] opacity-50"
+                          cardClass = "border-border/80 bg-muted/60 opacity-50"
                         }
                       } else if (slotCops.length > 0) {
                         cardClass =
-                          "border-orange-300 bg-orange-50/50 ring-1 ring-orange-200/80"
+                          "border-orange-300 bg-orange-50/50 ring-1 ring-orange-200/80 dark:border-orange-700/60 dark:bg-orange-950/40 dark:ring-orange-800/50"
                       } else if (isRainAlert) {
-                        cardClass = "border-amber-300 bg-amber-50/70"
+                        cardClass = "border-amber-300 bg-amber-50/70 dark:border-amber-700/60 dark:bg-amber-950/40"
                       }
 
                       const showStartBadge = isStartSlot || isFallbackStartSlot
@@ -730,7 +730,7 @@ export const WeatherForecast = memo(function WeatherForecast({
                           {hasAnyBadge ? (
                             <div className="mb-1 flex flex-wrap items-center justify-center gap-0.5">
                               {showStartBadge && (
-                                <span className="rounded-full bg-[#1B4332] px-1.5 py-0.2 text-[9px] font-bold tracking-wide text-[#FAF6F1]">
+                                <span className="rounded-full bg-primary px-1.5 py-0.2 text-[9px] font-bold tracking-wide text-primary-foreground">
                                   {t("hourlyWeather.startTag")}
                                 </span>
                               )}
@@ -761,7 +761,7 @@ export const WeatherForecast = memo(function WeatherForecast({
 
                           <span
                             className={`text-[11px] font-semibold ${
-                              inWindow ? "text-[#1B4332]" : "text-[#4B5563]"
+                              inWindow ? "text-primary" : "text-muted-foreground"
                             }`}
                           >
                             {slot.hour.toString().padStart(2, "0")}:00
@@ -770,19 +770,19 @@ export const WeatherForecast = memo(function WeatherForecast({
                           <WeatherIcon
                             code={slot.weatherCode}
                             className={`my-1.5 h-4 w-4 ${
-                              isRainAlert ? "text-amber-700" : "text-[#1B4332]"
+                              isRainAlert ? "text-amber-700 dark:text-amber-400" : "text-primary"
                             }`}
                           />
 
-                          <span className="text-xs font-bold text-[#111827]">
+                          <span className="text-xs font-bold text-foreground">
                             {slot.temperature}°C
                           </span>
 
                           <span
                             className={`mt-1 inline-flex items-center gap-0.5 text-[10px] font-medium ${
                               isRainAlert
-                                ? "rounded-full bg-amber-100 px-1.5 text-amber-900"
-                                : "text-[#4B5563]"
+                                ? "rounded-full bg-amber-100 px-1.5 text-amber-900 dark:bg-amber-950/80 dark:text-amber-200"
+                                : "text-muted-foreground"
                             }`}
                             title={t("hourlyWeather.rainLabel")}
                           >
@@ -791,7 +791,7 @@ export const WeatherForecast = memo(function WeatherForecast({
                           </span>
 
                           <span
-                            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-[#6B7280]"
+                            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-muted-foreground"
                             title={t("hourlyWeather.windLabel")}
                           >
                             <Wind className="h-2.5 w-2.5" aria-hidden="true" />

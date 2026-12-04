@@ -219,11 +219,11 @@ export const SegmentList = memo(function SegmentList({
       {/* Editorial Section Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-xl font-bold tracking-tight text-[#111827]">
+          <h3 className="text-xl font-bold tracking-tight text-foreground">
             {t("segments.title")}
           </h3>
           <div className="mt-0.5 flex items-center gap-1.5">
-            <p className="text-xs font-medium text-[#4B5563]">
+            <p className="text-xs font-medium text-muted-foreground">
               {tab === "waypoints"
                 ? t("segments.subtitleWaypoints", { count: waypointSegments.length })
                 : t("segments.subtitleGradient", { count: segments.length })}
@@ -234,14 +234,14 @@ export const SegmentList = memo(function SegmentList({
                 aria-label={t("segments.gradeGuideToggleAria")}
                 aria-expanded={showGradeGuide}
                 onClick={() => setShowGradeGuide((prev) => !prev)}
-                className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F1EDE8] hover:text-[#1B4332] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Info className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
           {tab === "gradient" && showGradeGuide && (
-            <p className="mt-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs leading-relaxed text-[#4B5563]">
+            <p className="mt-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               {t("segments.gradeGuideText")}
             </p>
           )}
@@ -251,7 +251,7 @@ export const SegmentList = memo(function SegmentList({
         <div
           role="tablist"
           aria-label={t("segments.modeAria")}
-          className="w-full inline-flex rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1"
+          className="w-full inline-flex rounded-full border border-border bg-muted p-1"
         >
           <button
             type="button"
@@ -264,10 +264,10 @@ export const SegmentList = memo(function SegmentList({
                 onTabChange?.("waypoints")
               }
             }}
-            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               tab === "waypoints"
-                ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
-                : "text-[#4B5563] hover:text-[#111827]"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {t("segments.tabWaypoints")}
@@ -283,10 +283,10 @@ export const SegmentList = memo(function SegmentList({
                 onTabChange?.("gradient")
               }
             }}
-            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+            className={`min-h-8 w-full cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               tab === "gradient"
-                ? "bg-[#1B4332] text-[#FAF6F1] shadow-xs"
-                : "text-[#4B5563] hover:text-[#111827]"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {t("segments.tabGradient")}
@@ -295,7 +295,7 @@ export const SegmentList = memo(function SegmentList({
       </div>
 
       {/* Single-row segment list (flat without card box) */}
-      <div className="mt-3 divide-y divide-[#E5E7EB]">
+      <div className="mt-3 divide-y divide-border">
         {tab === "waypoints" ? (
           hasWaypoints ? (
             waypointSegments.map((seg, idx) => (
@@ -317,14 +317,14 @@ export const SegmentList = memo(function SegmentList({
               />
             ))
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#FAF6F1]/50 px-5 py-8 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1B4332]/10 text-[#1B4332]">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-secondary/50 px-5 py-8 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <MapPin className="h-5 w-5" aria-hidden="true" />
               </div>
-              <p className="mt-3 text-sm font-semibold text-[#111827]">
+              <p className="mt-3 text-sm font-semibold text-foreground">
                 {t("segments.emptyWaypointsTitle")}
               </p>
-              <p className="mt-1 max-w-md text-xs leading-relaxed text-[#4B5563]">
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
                 {user
                   ? t("segments.emptyWaypointsDescLoggedIn")
                   : t("segments.emptyWaypointsDescGuest")}
@@ -337,7 +337,7 @@ export const SegmentList = memo(function SegmentList({
                       .getElementById("waypoint-management")
                       ?.scrollIntoView({ behavior: "smooth", block: "start" })
                   }}
-                  className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#1B4332] px-4 py-2 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                  className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t("segments.emptyWaypointsAddCta")}</span>
@@ -345,7 +345,7 @@ export const SegmentList = memo(function SegmentList({
               ) : (
                 <Link
                   href="/login"
-                  className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1B4332] px-4 py-2 text-xs font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                  className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t("segments.emptyWaypointsLoginCta")}</span>
@@ -422,17 +422,17 @@ function ProTipDismissMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="w-48 rounded-xl border border-[#E5E7EB] bg-white p-1.5 text-[#2D3436] shadow-lg"
+          className="w-48 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
         >
           <DropdownMenuItem
             onClick={onDismissOnce}
-            className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-[#2D3436] focus:bg-[#FAF6F1] focus:text-[#1B4332]"
+            className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-foreground focus:bg-muted focus:text-primary"
           >
             {t("segments.proTipCloseOnce")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={onDismissForever}
-            className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-[#2D3436] focus:bg-[#FAF6F1] focus:text-[#1B4332]"
+            className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-foreground focus:bg-muted focus:text-primary"
           >
             {t("segments.proTipDontShowAgain")}
           </DropdownMenuItem>
@@ -588,14 +588,14 @@ function WaypointSegmentRow({
           onClick()
         }}
         aria-expanded={expanded}
-        className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B4332] ${
-          expanded ? "bg-[#1B4332] text-[#FAF6F1]" : "hover:bg-[#FAF6F1]/70"
+        className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+          expanded ? "bg-[#1B4332] text-[#FAF6F1]" : "hover:bg-secondary/70"
         }`}
       >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <p
             className={`truncate text-sm font-semibold ${
-              expanded ? "text-[#FAF6F1]" : "text-[#2D3436]"
+              expanded ? "text-[#FAF6F1]" : "text-foreground"
             }`}
           >
             {segment.name}
@@ -605,7 +605,7 @@ function WaypointSegmentRow({
         <div className="flex shrink-0 items-center gap-3 tabular-nums">
           <span
             className={`text-xs font-medium ${
-              expanded ? "text-[#FAF6F1]/85" : "text-[#4B5563]"
+              expanded ? "text-[#FAF6F1]/85" : "text-muted-foreground"
             }`}
           >
             {t("segments.kmRange", {
@@ -615,7 +615,7 @@ function WaypointSegmentRow({
           </span>
           <span
             className={`text-sm font-bold ${
-              expanded ? "text-[#FAF6F1]" : "text-[#2D3436]"
+              expanded ? "text-[#FAF6F1]" : "text-foreground"
             }`}
           >
             {formatKmLabel(segment.distance, 2)}
@@ -623,7 +623,7 @@ function WaypointSegmentRow({
           {expanded ? (
             <ChevronDown className="h-4 w-4 shrink-0" />
           ) : (
-            <ChevronRight className="h-4 w-4 shrink-0 text-[#4B5563]" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
         </div>
       </button>
@@ -714,8 +714,8 @@ function GradientSegmentRow({
           onClick()
         }}
         aria-expanded={expanded}
-        className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B4332] ${
-          expanded ? "bg-[#1B4332] text-[#FAF6F1]" : "hover:bg-[#FAF6F1]/70"
+        className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+          expanded ? "bg-[#1B4332] text-[#FAF6F1]" : "hover:bg-secondary/70"
         }`}
       >
         <div className="flex min-w-0 items-center gap-2.5 tabular-nums">
@@ -730,7 +730,7 @@ function GradientSegmentRow({
           </span>
           <span
             className={`text-xs font-medium ${
-              expanded ? "text-[#FAF6F1]/85" : "text-[#4B5563]"
+              expanded ? "text-[#FAF6F1]/85" : "text-muted-foreground"
             }`}
           >
             {t("segments.kmRange", {
@@ -743,7 +743,7 @@ function GradientSegmentRow({
         <div className="flex shrink-0 items-center gap-2.5 tabular-nums">
           <span
             className={`text-sm font-bold ${
-              expanded ? "text-[#FAF6F1]" : "text-[#2D3436]"
+              expanded ? "text-[#FAF6F1]" : "text-foreground"
             }`}
           >
             {formatKmLabel(segment.distance, 2)}
@@ -751,7 +751,7 @@ function GradientSegmentRow({
           {expanded ? (
             <ChevronDown className="h-4 w-4" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-[#4B5563]" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
           )}
         </div>
       </button>

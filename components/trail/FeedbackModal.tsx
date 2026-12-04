@@ -71,7 +71,7 @@ export function FeedbackModal({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
           >
             <div className="bg-[#1B4332] p-4 text-white">
               <div className="flex items-center justify-between">
@@ -96,20 +96,20 @@ export function FeedbackModal({
                   animate={{ opacity: 1, scale: 1 }}
                   className="flex flex-col items-center py-6 text-center"
                 >
-                  <CheckCircle2 className="mb-3 h-12 w-12 text-green-500" />
-                  <p className="font-bold text-[#1B4332]">{t("feedback.thankYou")}</p>
-                  <p className="text-sm text-gray-500">
+                  <CheckCircle2 className="mb-3 h-12 w-12 text-emerald-500" />
+                  <p className="font-bold text-primary">{t("feedback.thankYou")}</p>
+                  <p className="text-sm text-muted-foreground">
                     {t("feedback.sentDesc")}
                   </p>
                 </motion.div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-500">
+                    <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
                       {t("feedback.nameLabel")}
                     </label>
                     <div className="relative">
-                      <User className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                      <User className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         value={name}
                         onChange={(e) => setName(e.target.value)}
@@ -120,11 +120,11 @@ export function FeedbackModal({
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-500">
+                    <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
                       {t("feedback.emailLabel")}
                     </label>
                     <div className="relative">
-                      <Mail className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                      <Mail className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         type="email"
                         value={email}
@@ -136,7 +136,7 @@ export function FeedbackModal({
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-500">
+                    <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
                       {t("feedback.messageLabel")} <span className="text-red-500">*</span>
                     </label>
                     <textarea
@@ -145,18 +145,18 @@ export function FeedbackModal({
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder={t("feedback.messagePlaceholder")}
                       rows={4}
-                      className="w-full rounded-md border border-gray-200 p-3 text-sm transition-all outline-none focus:border-[#1B4332] focus:ring-1 focus:ring-[#1B4332]"
+                      className="w-full rounded-md border border-input bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground transition-all outline-none focus:border-primary focus:ring-1 focus:ring-ring"
                     />
                   </div>
 
                   {error && (
-                    <p className="text-xs font-medium text-red-500">{error}</p>
+                    <p className="text-xs font-medium text-destructive">{error}</p>
                   )}
 
                   <Button
                     type="submit"
                     disabled={isSubmitting || !message.trim()}
-                    className="w-full cursor-pointer bg-[#1B4332] hover:bg-[#2D5A46]"
+                    className="w-full cursor-pointer bg-primary text-primary-foreground hover:opacity-90"
                   >
                     {isSubmitting ? (
                       <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white" />

@@ -25,10 +25,10 @@ export function UnsavedChangesBar({
 
   return (
     <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-4 right-4 z-1000 mx-auto max-w-md animate-in fade-in slide-in-from-bottom-3 duration-200 sm:bottom-4">
-      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-300 bg-white/95 px-3.5 py-2.5 shadow-xl backdrop-blur-md sm:gap-3 sm:px-4 sm:py-3">
+      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-300 bg-card/95 px-3.5 py-2.5 shadow-xl backdrop-blur-md sm:gap-3 sm:px-4 sm:py-3 dark:border-amber-700/60">
         <div className="flex min-w-0 items-center gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-          <span className="truncate text-xs font-semibold text-amber-900">
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span className="truncate text-xs font-semibold text-amber-900 dark:text-amber-200">
             {t("routeDetail.unsavedBanner")}
           </span>
         </div>
@@ -37,7 +37,7 @@ export function UnsavedChangesBar({
             type="button"
             onClick={onCancel}
             disabled={isSaving}
-            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-semibold text-[#2D3436] shadow-xs transition hover:border-[#1B4332] hover:bg-[#FAF6F1] hover:text-[#1B4332] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px disabled:opacity-50"
+            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground shadow-xs transition hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:opacity-50"
             title={t("routeDetail.cancelChangesAria")}
             aria-label={t("routeDetail.cancelChangesAria")}
           >
@@ -48,7 +48,7 @@ export function UnsavedChangesBar({
             type="button"
             onClick={onSave}
             disabled={isSaving}
-            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#1B4332] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px disabled:opacity-50"
+            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:opacity-50"
           >
             {isSaving ? (
               <>

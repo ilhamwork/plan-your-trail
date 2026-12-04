@@ -17,28 +17,28 @@ const FEATURES = [
     icon: Map,
     titleKey: "home.features.routeMapTitle",
     descKey: "home.features.routeMapDesc",
-    color: "text-[#1E7A6E]",
+    color: "text-[#1E7A6E] dark:text-[#4ECDC4]",
     bg: "bg-[#2A9D8F]/16",
   },
   {
     icon: BarChart3,
     titleKey: "home.features.elevationTitle",
     descKey: "home.features.elevationDesc",
-    color: "text-[#C8553D]",
+    color: "text-[#C8553D] dark:text-[#F48468]",
     bg: "bg-[#E76F51]/16",
   },
   {
     icon: Waypoints,
     titleKey: "home.features.segmentsTitle",
     descKey: "home.features.segmentsDesc",
-    color: "text-[#1B4332]",
-    bg: "bg-[#1B4332]/14",
+    color: "text-primary",
+    bg: "bg-primary/14",
   },
   {
     icon: CloudSun,
     titleKey: "home.features.weatherTitle",
     descKey: "home.features.weatherDesc",
-    color: "text-[#2E6282]",
+    color: "text-[#2E6282] dark:text-[#74B3D6]",
     bg: "bg-[#457B9D]/16",
   },
 ] as const
@@ -83,11 +83,11 @@ export function EmptyState({
           className="mb-5 text-center lg:col-span-6 lg:col-start-1 lg:mb-0 lg:pt-2 lg:text-left"
         >
           {sessionRunnerName && (
-            <p className="text-sm font-medium text-[#4B5563]">
+            <p className="text-sm font-medium text-muted-foreground">
               {t("home.empty.greeting", { name: sessionRunnerName })}
             </p>
           )}
-          <h1 className="mt-1 text-[22px] leading-snug font-semibold tracking-tight text-[#1F2937] sm:text-2xl lg:text-4xl lg:leading-[1.15] lg:font-bold">
+          <h1 className="mt-1 text-[22px] leading-snug font-semibold tracking-tight text-foreground sm:text-2xl lg:text-4xl lg:leading-[1.15] lg:font-bold">
             {t("home.empty.headline")}
           </h1>
         </motion.div>
@@ -109,8 +109,8 @@ export function EmptyState({
 
           {/* Trust Hint */}
           <div className="mt-4 flex flex-col items-center text-center">
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5563]">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" aria-hidden="true" />
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>{t("home.privacy.hint")}</span>
             </p>
           </div>
@@ -129,15 +129,15 @@ export function EmptyState({
           {FEATURES.map((f) => (
             <div
               key={f.titleKey}
-              className="rounded-xl border border-[#E5E7EB] bg-white/85 p-4 transition hover:border-[#D1D5DB] hover:bg-white"
+              className="rounded-xl border border-border bg-card/85 p-4 transition hover:border-ring/40 hover:bg-card"
             >
               <div
                 className={`mb-2.5 flex h-11 w-11 items-center justify-center rounded-xl ${f.bg}`}
               >
                 <f.icon className={`h-6 w-6 ${f.color}`} aria-hidden="true" />
               </div>
-              <p className="heading-4 text-[#1F2937]">{t(f.titleKey)}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#4B5563]">
+              <p className="heading-4 text-foreground">{t(f.titleKey)}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                 {t(f.descKey)}
               </p>
             </div>

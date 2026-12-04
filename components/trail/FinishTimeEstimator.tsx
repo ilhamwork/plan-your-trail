@@ -127,21 +127,21 @@ function CutoffStatusBadge({
   switch (status) {
     case "safe":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200/80 tabular-nums">
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200/80 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-700/60">
           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
           {formatted}
         </span>
       )
     case "warning":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200/80 tabular-nums">
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200/80 tabular-nums dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-700/60">
           <AlertTriangle className="h-3 w-3" aria-hidden="true" />
           {formatted}
         </span>
       )
     case "missed":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-800 ring-1 ring-red-200/80 tabular-nums">
+        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-800 ring-1 ring-red-200/80 tabular-nums dark:bg-red-950/60 dark:text-red-200 dark:ring-red-700/60">
           <MinusCircle className="h-3 w-3" aria-hidden="true" />
           {formatted}
         </span>
@@ -355,10 +355,10 @@ export function FinishTimeEstimator({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="text-xl font-bold tracking-tight text-[#111827]">
+          <h3 className="text-xl font-bold tracking-tight text-foreground">
             {t("paceCalc.title")}
           </h3>
-          <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
             {t("paceCalc.subtitle")}
           </p>
         </div>
@@ -368,7 +368,7 @@ export function FinishTimeEstimator({
             type="button"
             onClick={onExportPdf}
             disabled={isExportingPdf}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#1B4332] px-3.5 py-2 text-xs font-semibold text-[#FAF6F1] shadow-2xs transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-2xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isExportingPdf ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -387,13 +387,13 @@ export function FinishTimeEstimator({
       <div className="mt-4 space-y-4">
         {/* 1. Runner Level Preset (3-segment horizontal row) */}
         <div>
-          <span className="block text-xs font-semibold text-[#2D3436]">
+          <span className="block text-xs font-semibold text-foreground">
             {t("paceCalc.levelLabel")}
           </span>
           <div
             role="radiogroup"
             aria-label={t("paceCalc.levelLabel")}
-            className="mt-2 grid grid-cols-3 gap-1 rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] p-1"
+            className="mt-2 grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted p-1"
           >
             {levelOptions.map((opt) => {
               const active = runnerLevel === opt.value
@@ -404,10 +404,10 @@ export function FinishTimeEstimator({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setRunnerLevel(opt.value)}
-                  className={`min-h-10 cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+                  className={`min-h-10 cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                     active
-                      ? "bg-[#1B4332] text-[#FAF6F1] shadow-2xs"
-                      : "text-[#4B5563] hover:text-[#111827]"
+                      ? "bg-primary text-primary-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {opt.label}
@@ -415,7 +415,7 @@ export function FinishTimeEstimator({
               )
             })}
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-[#4B5563]">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
             {levelDescription}
           </p>
         </div>
@@ -423,10 +423,10 @@ export function FinishTimeEstimator({
         {/* 2. Target Effort (Low / Medium / High) */}
         <div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#2D3436]">
+            <span className="text-xs font-semibold text-foreground">
               {t("paceCalc.effortLabel")}
             </span>
-            <span className="text-[11px] font-semibold text-[#1B4332] tabular-nums">
+            <span className="text-[11px] font-semibold text-primary tabular-nums">
               {estimate.hrGuidance.zoneCode}
             </span>
           </div>
@@ -434,7 +434,7 @@ export function FinishTimeEstimator({
           <div
             role="radiogroup"
             aria-label={t("paceCalc.effortLabel")}
-            className="mt-2 grid grid-cols-3 gap-1 rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] p-1"
+            className="mt-2 grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted p-1"
           >
             {effortOptions.map((opt) => {
               const active = effortLevel === opt.value
@@ -445,10 +445,10 @@ export function FinishTimeEstimator({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setEffortLevel(opt.value)}
-                  className={`min-h-10 cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+                  className={`min-h-10 cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                     active
-                      ? "bg-[#1B4332] text-[#FAF6F1] shadow-2xs"
-                      : "text-[#4B5563] hover:text-[#111827]"
+                      ? "bg-primary text-primary-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {opt.label}
@@ -457,22 +457,22 @@ export function FinishTimeEstimator({
             })}
           </div>
 
-          <p className="mt-1.5 text-[11px] leading-relaxed text-[#4B5563]">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
             {effortDescription}
           </p>
         </div>
 
         {/* 3. Progressive Heart Rate Calibration (Age, Max HR, Resting HR) */}
-        <div className="rounded-xl border border-[#E5E7EB] bg-white">
+        <div className="rounded-xl border border-border bg-card">
           <button
             type="button"
             aria-expanded={showHrPanel}
             onClick={() => setShowHrPanel((prev) => !prev)}
-            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#2D3436]">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
               <HeartPulse
-                className="h-3.5 w-3.5 shrink-0 text-[#1B4332]"
+                className="h-3.5 w-3.5 shrink-0 text-primary"
                 aria-hidden="true"
               />
               <span>{t("paceCalc.hrToggleLabel")}</span>
@@ -480,12 +480,12 @@ export function FinishTimeEstimator({
 
             <span className="inline-flex items-center gap-1.5">
               {estimate.hrGuidance.avgBpmRange && (
-                <span className="rounded-md bg-[#FAF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1B4332] ring-1 ring-[#1B4332]/15">
+                <span className="rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-primary/15">
                   {t("paceCalc.hrActiveBadge")}
                 </span>
               )}
               <ChevronDown
-                className={`h-4 w-4 text-[#4B5563] transition-transform ${
+                className={`h-4 w-4 text-muted-foreground transition-transform ${
                   showHrPanel ? "rotate-180" : ""
                 }`}
                 aria-hidden="true"
@@ -494,16 +494,16 @@ export function FinishTimeEstimator({
           </button>
 
           {showHrPanel && (
-            <div className="border-t border-[#E5E7EB] px-3.5 py-3">
+            <div className="border-t border-border px-3.5 py-3">
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label
                     htmlFor="estimator-age"
-                    className="block text-[11px] font-semibold text-[#374151]"
+                    className="block text-[11px] font-semibold text-muted-foreground"
                   >
                     {t("paceCalc.ageLabel")}
                   </label>
-                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-[#D1D5DB] bg-white px-2.5 focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-input bg-background px-2.5 focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
                     <input
                       ref={ageInputRef}
                       id="estimator-age"
@@ -515,7 +515,7 @@ export function FinishTimeEstimator({
                       onChange={(e) =>
                         updateHrField("age", parseOptionalInt(e.target.value))
                       }
-                      className="w-full bg-transparent text-sm font-bold text-[#111827] tabular-nums placeholder:font-normal placeholder:text-[#9CA3AF] focus:outline-none"
+                      className="w-full bg-transparent text-sm font-bold text-foreground tabular-nums placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
                     />
                   </div>
                 </div>
@@ -523,11 +523,11 @@ export function FinishTimeEstimator({
                 <div>
                   <label
                     htmlFor="estimator-max-hr"
-                    className="block text-[11px] font-semibold text-[#374151]"
+                    className="block text-[11px] font-semibold text-muted-foreground"
                   >
                     {t("paceCalc.maxHrLabel")}
                   </label>
-                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-[#D1D5DB] bg-white px-2.5 focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-input bg-background px-2.5 focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
                     <input
                       id="estimator-max-hr"
                       type="number"
@@ -544,7 +544,7 @@ export function FinishTimeEstimator({
                       onChange={(e) =>
                         updateHrField("maxHr", parseOptionalInt(e.target.value))
                       }
-                      className="w-full bg-transparent text-sm font-bold text-[#111827] tabular-nums placeholder:text-xs placeholder:font-normal placeholder:text-[#9CA3AF] focus:outline-none"
+                      className="w-full bg-transparent text-sm font-bold text-foreground tabular-nums placeholder:text-xs placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
                     />
                   </div>
                 </div>
@@ -552,11 +552,11 @@ export function FinishTimeEstimator({
                 <div>
                   <label
                     htmlFor="estimator-resting-hr"
-                    className="block text-[11px] font-semibold text-[#374151]"
+                    className="block text-[11px] font-semibold text-muted-foreground"
                   >
                     {t("paceCalc.restingHrLabel")}
                   </label>
-                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-[#D1D5DB] bg-white px-2.5 focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                  <div className="mt-1 flex min-h-11 items-center rounded-lg border border-input bg-background px-2.5 focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
                     <input
                       id="estimator-resting-hr"
                       type="number"
@@ -570,13 +570,13 @@ export function FinishTimeEstimator({
                           parseOptionalInt(e.target.value)
                         )
                       }
-                      className="w-full bg-transparent text-sm font-bold text-[#111827] tabular-nums placeholder:font-normal placeholder:text-[#9CA3AF] focus:outline-none"
+                      className="w-full bg-transparent text-sm font-bold text-foreground tabular-nums placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
-              <p className="mt-2 text-[11px] leading-relaxed text-[#4B5563]">
+              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
                 {t("paceCalc.hrHelper")}
               </p>
             </div>
@@ -584,21 +584,21 @@ export function FinishTimeEstimator({
         </div>
 
         {/* 4. Primary Finish Time, COT Buffer & HR Output Card */}
-        <div className="rounded-2xl border border-[#1B4332]/20 bg-[#FAF6F1] p-4">
+        <div className="rounded-2xl border border-primary/20 bg-secondary p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-xs font-semibold text-[#374151]">
+            <span className="text-xs font-semibold text-muted-foreground">
               {t("paceCalc.outputLabel")}
             </span>
-            <span className="text-[11px] font-medium text-[#4B5563] tabular-nums">
+            <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
               {t("paceCalc.kmEffortUnit", { val: estimate.kmEffort.toFixed(1) })}
             </span>
           </div>
 
           <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-2xl font-extrabold tracking-tight text-[#1B4332] tabular-nums sm:text-3xl">
+            <p className="text-2xl font-extrabold tracking-tight text-primary tabular-nums sm:text-3xl">
               {formatDurationCompact(estimate.totalMinutes, hourUnit, minUnit)}
             </p>
-            <p className="text-xs font-semibold text-[#374151] tabular-nums">
+            <p className="text-xs font-semibold text-foreground tabular-nums">
               {t("paceCalc.likelyRangeLabel", {
                 min: formatDurationCompact(
                   estimate.likelyRangeMinutes.min,
@@ -615,7 +615,7 @@ export function FinishTimeEstimator({
           </div>
 
           {/* Moving / Stop / Altitude sub-strip */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-[#4B5563] tabular-nums">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-muted-foreground tabular-nums">
             <span>
               {t("paceCalc.movingBreakdown", {
                 moving: formatDurationCompact(
@@ -640,7 +640,7 @@ export function FinishTimeEstimator({
               </>
             )}
             {estimate.hasAltitudePenalty && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332] ring-1 ring-[#1B4332]/15">
+              <span className="inline-flex items-center gap-1 rounded-md bg-card/80 px-2 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-primary/15">
                 <Mountain className="h-3 w-3" aria-hidden="true" />
                 {t("paceCalc.altitudeFactorBadge", {
                   ele: estimate.maxElevationM,
@@ -654,29 +654,29 @@ export function FinishTimeEstimator({
             <div
               className={`mt-3 rounded-xl border px-3 py-2.5 ${
                 cotComp.status === "missed"
-                  ? "border-red-200 bg-red-50/90 text-red-950"
+                  ? "border-red-200 bg-red-50/90 text-red-950 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200"
                   : cotComp.status === "warning" ||
                       cotComp.status === "caution_range"
-                    ? "border-amber-300/80 bg-amber-50/90 text-amber-950"
-                    : "border-emerald-200 bg-emerald-50/90 text-emerald-950"
+                    ? "border-amber-300/80 bg-amber-50/90 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
+                    : "border-emerald-200 bg-emerald-50/90 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
                   {cotComp.status === "missed" ? (
                     <MinusCircle
-                      className="h-3.5 w-3.5 shrink-0 text-red-700"
+                      className="h-3.5 w-3.5 shrink-0 text-red-700 dark:text-red-400"
                       aria-hidden="true"
                     />
                   ) : cotComp.status === "warning" ||
                     cotComp.status === "caution_range" ? (
                     <AlertTriangle
-                      className="h-3.5 w-3.5 shrink-0 text-amber-700"
+                      className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400"
                       aria-hidden="true"
                     />
                   ) : (
                     <CheckCircle2
-                      className="h-3.5 w-3.5 shrink-0 text-emerald-700"
+                      className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                       aria-hidden="true"
                     />
                   )}
@@ -699,7 +699,7 @@ export function FinishTimeEstimator({
                       minUnit
                     )}
                   </span>
-                  <span className="rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-bold">
+                  <span className="rounded-md bg-card/80 px-1.5 py-0.5 text-[10px] font-bold">
                     {cotComp.status === "missed"
                       ? t("paceCalc.cotStatusMissed")
                       : cotComp.status === "warning"
@@ -712,7 +712,7 @@ export function FinishTimeEstimator({
               </div>
 
               {cotComp.status === "caution_range" && (
-                <p className="mt-1 text-[11px] leading-relaxed font-medium text-amber-900 tabular-nums">
+                <p className="mt-1 text-[11px] leading-relaxed font-medium text-amber-900 tabular-nums dark:text-amber-200">
                   {t("paceCalc.cotCautionDetail", {
                     over: formatSignedBuffer(
                       cotComp.worstCaseBufferMinutes,
@@ -726,22 +726,22 @@ export function FinishTimeEstimator({
           )}
 
           {/* Target Heart Rate Zone strip */}
-          <div className="mt-3 border-t border-[#1B4332]/15 pt-3">
+          <div className="mt-3 border-t border-primary/15 pt-3">
             {estimate.hrGuidance.avgBpmRange ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-[#374151]">
+                    <span className="text-xs font-semibold text-foreground">
                       {t("paceCalc.targetHrLabel")}
                     </span>
                     {hrMethodLabel && (
-                      <span className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#4B5563] ring-1 ring-[#E5E7EB]">
+                      <span className="rounded bg-card/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground ring-1 ring-border">
                         {hrMethodLabel}
                       </span>
                     )}
                   </div>
                   {estimate.hrGuidance.climbCapBpm && (
-                    <p className="mt-0.5 text-[11px] text-[#4B5563] tabular-nums">
+                    <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                       {t("paceCalc.climbCapLabel", {
                         bpm: estimate.hrGuidance.climbCapBpm,
                       })}
@@ -749,23 +749,23 @@ export function FinishTimeEstimator({
                   )}
                 </div>
 
-                <p className="text-base font-extrabold text-[#1B4332] tabular-nums">
+                <p className="text-base font-extrabold text-primary tabular-nums">
                   {estimate.hrGuidance.avgBpmRange.min} -{" "}
                   {estimate.hrGuidance.avgBpmRange.max} bpm
                 </p>
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#374151]">
+                <span className="text-xs font-medium text-foreground">
                   {t("paceCalc.targetHrLabel")}:{" "}
-                  <strong className="font-bold text-[#1B4332]">
+                  <strong className="font-bold text-primary">
                     {estimate.hrGuidance.zoneCode}
                   </strong>
                 </span>
                 <button
                   type="button"
                   onClick={handleOpenAndFocusAge}
-                  className="cursor-pointer text-xs font-semibold text-[#1B4332] underline underline-offset-4 hover:text-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                  className="cursor-pointer text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {t("paceCalc.setAgeCta")}
                 </button>
@@ -775,9 +775,9 @@ export function FinishTimeEstimator({
 
           {/* High effort ultra warning */}
           {estimate.highEffortLongRouteWarning && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-2 text-[11px] leading-relaxed font-medium text-amber-950">
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-2 text-[11px] leading-relaxed font-medium text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200">
               <AlertTriangle
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400"
                 aria-hidden="true"
               />
               <span>{t("paceCalc.highEffortWarning")}</span>
@@ -787,40 +787,40 @@ export function FinishTimeEstimator({
 
         {/* 5. Pro COP & COT Schedule */}
         {hasCutoffAccess && trackPoints.length > 0 && (
-          <div className="border-t border-[#E5E7EB] pt-5">
+          <div className="border-t border-border pt-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <Clock
-                    className="h-4 w-4 shrink-0 text-[#1B4332]"
+                    className="h-4 w-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
-                  <h4 className="text-sm font-bold tracking-tight text-[#111827]">
+                  <h4 className="text-sm font-bold tracking-tight text-foreground">
                     {t("cutoff.title")}
                   </h4>
                 </div>
-                <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
+                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
                   {t("cutoff.subtitle")}
                 </p>
               </div>
             </div>
 
-            <div className="mt-3 divide-y divide-[#E5E7EB]">
+            <div className="mt-3 divide-y divide-border">
               {/* Default Stop WS */}
               <div className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <label
                     htmlFor="cutoff-default-stop"
-                    className="block text-xs font-semibold text-[#2D3436]"
+                    className="block text-xs font-semibold text-foreground"
                   >
                     {t("cutoff.defaultStopLabel")}
                   </label>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-muted-foreground">
                     {t("cutoff.defaultStopHelper")}
                   </p>
                 </div>
 
-                <div className="flex min-h-11 w-24 shrink-0 items-center rounded-xl border border-[#D1D5DB] bg-white px-3 focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                <div className="flex min-h-11 w-24 shrink-0 items-center rounded-xl border border-input bg-card px-3 focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
                   <input
                     id="cutoff-default-stop"
                     type="number"
@@ -830,9 +830,9 @@ export function FinishTimeEstimator({
                     onChange={(e) =>
                       setDefaultStop(parseInt(e.target.value, 10) || 0)
                     }
-                    className="w-full bg-transparent text-center text-sm font-bold text-[#2D3436] tabular-nums focus:outline-none"
+                    className="w-full bg-transparent text-center text-sm font-bold text-foreground tabular-nums focus:outline-none"
                   />
-                  <span className="shrink-0 text-xs font-semibold text-[#4B5563]">
+                  <span className="shrink-0 text-xs font-semibold text-muted-foreground">
                     {cutoffMinUnit}
                   </span>
                 </div>
@@ -842,10 +842,10 @@ export function FinishTimeEstimator({
               {finishEstimate && (
                 <div className="flex items-center justify-between gap-3 py-3">
                   <div>
-                    <p className="text-xs font-semibold text-[#2D3436]">
+                    <p className="text-xs font-semibold text-foreground">
                       {t("cutoff.totalFinish")}
                     </p>
-                    <p className="text-[11px] text-[#4B5563] tabular-nums">
+                    <p className="text-[11px] text-muted-foreground tabular-nums">
                       {formatDurationCompact(
                         finishEstimate.projectedElapsedTimeMinutes,
                         cutoffHourUnit,
@@ -859,21 +859,21 @@ export function FinishTimeEstimator({
                     <div className="flex items-center justify-end gap-1.5">
                       {finishEstimate.isNight && (
                         <Moon
-                          className="h-3.5 w-3.5 text-indigo-700"
+                          className="h-3.5 w-3.5 text-indigo-700 dark:text-indigo-300"
                           aria-label={t("cutoff.nightBadge")}
                         />
                       )}
-                      <span className="text-lg font-extrabold text-[#1B4332]">
+                      <span className="text-lg font-extrabold text-primary">
                         {finishEstimate.projectedClockTime}
                       </span>
                       {finishEstimate.dayOffset > 0 && (
-                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">
+                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">
                           +{finishEstimate.dayOffset}d
                         </span>
                       )}
                     </div>
                     {hasAnyNight && (
-                      <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-indigo-800">
+                      <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-indigo-800 dark:text-indigo-300">
                         <Moon className="h-2.5 w-2.5" aria-hidden="true" />
                         <span>{t("cutoff.nightBadge")}</span>
                       </p>
@@ -888,25 +888,25 @@ export function FinishTimeEstimator({
               <div
                 className={`mt-2.5 flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed font-semibold tabular-nums ${
                   cutoffSummary.missedCount > 0
-                    ? "border-red-200 bg-red-50/80 text-red-900"
+                    ? "border-red-200 bg-red-50/80 text-red-900 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200"
                     : cutoffSummary.warningCount > 0
-                      ? "border-amber-200 bg-amber-50/80 text-amber-900"
-                      : "border-emerald-200 bg-emerald-50/80 text-emerald-900"
+                      ? "border-amber-200 bg-amber-50/80 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
+                      : "border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
                 }`}
               >
                 {cutoffSummary.missedCount > 0 ? (
                   <MinusCircle
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700 dark:text-red-400"
                     aria-hidden="true"
                   />
                 ) : cutoffSummary.warningCount > 0 ? (
                   <AlertTriangle
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400"
                     aria-hidden="true"
                   />
                 ) : (
                   <CheckCircle2
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                     aria-hidden="true"
                   />
                 )}
@@ -945,7 +945,7 @@ export function FinishTimeEstimator({
 
             {/* Hint when user has not added checkpoints yet */}
             {waypoints.length === 0 && (
-              <p className="mt-2 rounded-xl border border-dashed border-[#D1D5DB] bg-[#FAF6F1]/70 px-3 py-2 text-[11px] leading-relaxed text-[#4B5563]">
+              <p className="mt-2 rounded-xl border border-dashed border-border bg-secondary/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
                 {t("cutoff.noWaypointsHint")}
               </p>
             )}
@@ -964,12 +964,12 @@ export function FinishTimeEstimator({
                       key={est.waypointId || idx}
                       className={`rounded-xl border p-3 transition ${
                         est.status === "missed"
-                          ? "border-red-200 bg-red-50/40"
+                          ? "border-red-200 bg-red-50/40 dark:border-red-800/60 dark:bg-red-950/30"
                           : est.status === "warning"
-                            ? "border-amber-200 bg-amber-50/40"
+                            ? "border-amber-200 bg-amber-50/40 dark:border-amber-700/60 dark:bg-amber-950/30"
                             : est.isFinish
-                              ? "border-[#1B4332]/30 bg-[#FAF6F1]"
-                              : "border-[#E5E7EB] bg-white"
+                              ? "border-primary/30 bg-secondary"
+                              : "border-border bg-card"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -977,15 +977,15 @@ export function FinishTimeEstimator({
                           <div className="flex flex-wrap items-center gap-1.5">
                             {est.isFinish && (
                               <Flag
-                                className="h-3.5 w-3.5 shrink-0 text-[#1B4332]"
+                                className="h-3.5 w-3.5 shrink-0 text-primary"
                                 aria-hidden="true"
                               />
                             )}
-                            <span className="truncate text-sm font-bold text-[#111827]">
+                            <span className="truncate text-sm font-bold text-foreground">
                               {est.name}
                             </span>
                             {!est.isFinish && est.isCop && (
-                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
                                 {t("cutoff.copBadgeLabel")}{" "}
                                 {copNumberByIndex[idx] ?? ""}
                               </span>
@@ -993,24 +993,24 @@ export function FinishTimeEstimator({
                             {est.isNight && (
                               <span
                                 title={t("cutoff.nightBadge")}
-                                className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800"
+                                className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200"
                               >
                                 <Moon className="h-2.5 w-2.5" aria-hidden="true" />
                               </span>
                             )}
                           </div>
 
-                          <p className="mt-0.5 text-[11px] font-medium text-[#4B5563] tabular-nums">
+                          <p className="mt-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                             KM {est.distanceKm.toFixed(1)}{" "}
-                            <span className="text-[#6B7280]">
+                            <span className="text-muted-foreground/80">
                               (+{est.legDistanceKm.toFixed(1)})
                             </span>{" "}
                             ·{" "}
-                            <span className="text-emerald-800">
+                            <span className="text-emerald-800 dark:text-emerald-400">
                               +{est.legElevationGainM}m
                             </span>{" "}
                             /{" "}
-                            <span className="text-[#457B9D]">
+                            <span className="text-[#457B9D] dark:text-sky-400">
                               -{est.legElevationLossM}m
                             </span>{" "}
                             ·{" "}
@@ -1024,11 +1024,11 @@ export function FinishTimeEstimator({
 
                         <div className="shrink-0 text-right tabular-nums">
                           <div className="flex items-center justify-end gap-1">
-                            <span className="text-sm font-extrabold text-[#111827]">
+                            <span className="text-sm font-extrabold text-foreground">
                               {est.projectedClockTime}
                             </span>
                             {est.dayOffset > 0 && (
-                              <span className="text-[10px] font-bold text-indigo-700">
+                              <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
                                 +{est.dayOffset}d
                               </span>
                             )}
@@ -1045,12 +1045,12 @@ export function FinishTimeEstimator({
                       </div>
 
                       {(isEditableWp || est.officialCutoffClockTime) && (
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB]/80 pt-2">
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
                           <div className="flex flex-wrap items-center gap-2">
                             {!est.isFinish && isEditableWp && (
-                              <label className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#FAF6F1]/70 px-2 py-1 text-[11px] font-medium text-[#374151] focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                              <label className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-secondary/70 px-2 py-1 text-[11px] font-medium text-foreground focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
                                 <Coffee
-                                  className="h-3 w-3 text-[#4B5563]"
+                                  className="h-3 w-3 text-muted-foreground"
                                   aria-hidden="true"
                                 />
                                 <input
@@ -1069,9 +1069,9 @@ export function FinishTimeEstimator({
                                         : Math.min(120, Math.max(0, parsed)),
                                     })
                                   }}
-                                  className="w-9 bg-transparent text-center font-bold text-[#111827] tabular-nums focus:outline-none"
+                                  className="w-9 bg-transparent text-center font-bold text-foreground tabular-nums focus:outline-none"
                                 />
-                                <span className="text-[10px] text-[#6B7280]">
+                                <span className="text-[10px] text-muted-foreground">
                                   {cutoffMinUnit}
                                 </span>
                               </label>
@@ -1090,16 +1090,16 @@ export function FinishTimeEstimator({
                                     isCop: !est.isCop,
                                   })
                                 }
-                                className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
+                                className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                                   est.isCop
-                                    ? "border-[#1B4332]/30 bg-[#1B4332]/10 text-[#1B4332]"
-                                    : "border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#D1D5DB] hover:text-[#111827]"
+                                    ? "border-primary/30 bg-primary/10 text-primary"
+                                    : "border-border bg-card text-muted-foreground hover:border-ring/40 hover:text-foreground"
                                 }`}
                               >
                                 <span
                                   aria-hidden="true"
                                   className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                                    est.isCop ? "bg-[#1B4332]" : "bg-[#D1D5DB]"
+                                    est.isCop ? "bg-primary" : "bg-muted-foreground/40"
                                   }`}
                                 >
                                   <span
@@ -1115,9 +1115,9 @@ export function FinishTimeEstimator({
                             )}
 
                             {!est.isFinish && isEditableWp && est.isCop ? (
-                              <label className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#1B4332]/30 bg-white px-2 py-1 text-[11px] font-medium text-[#374151] focus-within:border-[#1B4332] focus-within:outline-2 focus-within:outline-[#1B4332]">
+                              <label className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-primary/30 bg-card px-2 py-1 text-[11px] font-medium text-foreground focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
                                 <Clock
-                                  className="h-3 w-3 text-[#1B4332]"
+                                  className="h-3 w-3 text-primary"
                                   aria-hidden="true"
                                 />
                                 <input
@@ -1132,12 +1132,12 @@ export function FinishTimeEstimator({
                                       cutoffTime: e.target.value || undefined,
                                     })
                                   }
-                                  className="bg-transparent text-xs font-bold text-[#111827] tabular-nums focus:outline-none"
+                                  className="bg-transparent text-xs font-bold text-foreground tabular-nums focus:outline-none"
                                 />
                               </label>
                             ) : est.officialCutoffClockTime ? (
-                              <span className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-bold text-[#374151] tabular-nums">
-                                <span className="text-[10px] font-bold text-[#1B4332]">
+                              <span className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-bold text-foreground tabular-nums">
+                                <span className="text-[10px] font-bold text-primary">
                                   {est.isFinish
                                     ? t("cutoff.cotBadgeLabel")
                                     : t("cutoff.copBadgeLabel")}

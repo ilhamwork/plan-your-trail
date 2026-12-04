@@ -52,15 +52,15 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
   return (
     <section aria-label={t("proTeaser.title")} className="py-1">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-xl font-bold tracking-tight text-[#111827]">
+        <h3 className="text-xl font-bold tracking-tight text-foreground">
           {t("proTeaser.title")}
         </h3>
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
           <Flag className="h-3 w-3" aria-hidden="true" />
           {t("proTeaser.badge")}
         </span>
       </div>
-      <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
+      <p className="mt-0.5 text-xs font-medium text-muted-foreground">
         {t("proTeaser.subtitle")}
       </p>
 
@@ -70,48 +70,48 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
           <div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Timer className="h-4 w-4 shrink-0 text-[#1B4332]" aria-hidden="true" />
-                <h4 className="text-sm font-bold text-[#111827]">
+                <Timer className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <h4 className="text-sm font-bold text-foreground">
                   {t("pace.lockedCutoffTitle")}
                 </h4>
               </div>
-              <span className="shrink-0 rounded-full bg-[#1B4332]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                 {t("authWall.exampleBadge")}
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#4B5563]">
+            <p className="mt-1 text-xs text-muted-foreground">
               {t("authWall.paceDesc")}
             </p>
 
             <div aria-hidden="true" className="mt-3 space-y-2.5">
               {/* Segmented level control preview */}
-              <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] p-1 text-center text-[11px] font-semibold">
-                <span className="rounded-lg py-1.5 text-[#4B5563]">
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted p-1 text-center text-[11px] font-semibold">
+                <span className="rounded-lg py-1.5 text-muted-foreground">
                   {t("paceCalc.levelBeginner")}
                 </span>
-                <span className="rounded-lg bg-[#1B4332] py-1.5 text-[#FAF6F1] shadow-2xs">
+                <span className="rounded-lg bg-primary py-1.5 text-primary-foreground shadow-2xs">
                   {t("paceCalc.levelIntermediate")}
                 </span>
-                <span className="rounded-lg py-1.5 text-[#4B5563]">
+                <span className="rounded-lg py-1.5 text-muted-foreground">
                   {t("paceCalc.levelCompetitive")}
                 </span>
               </div>
 
               {/* Hero output card preview */}
-              <div className="rounded-2xl border border-[#1B4332]/20 bg-[#FAF6F1] p-3.5">
+              <div className="rounded-2xl border border-primary/20 bg-secondary p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-[#374151]">
+                  <span className="text-[11px] font-semibold text-muted-foreground">
                     {t("paceCalc.outputLabel")}
                   </span>
-                  <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#1B4332] ring-1 ring-[#E5E7EB]">
+                  <span className="rounded-md bg-card px-2 py-0.5 text-[10px] font-bold text-primary ring-1 ring-border">
                     {t("paceCalc.examplePresetBadge")}
                   </span>
                 </div>
                 <div className="mt-1 flex items-baseline justify-between gap-2">
-                  <span className="text-xl font-extrabold tracking-tight text-[#1B4332] tabular-nums">
+                  <span className="text-xl font-extrabold tracking-tight text-primary tabular-nums">
                     {t("pace.exampleDuration")}
                   </span>
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 </div>
               </div>
             </div>
@@ -120,19 +120,19 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
 
         {/* 2. Cutoff Estimator per Checkpoint (matches per-leg COP & Finish COT cards) */}
         {!hasCutoffAccess && (
-          <div className={!hasPaceAccess ? "border-t border-[#E5E7EB] pt-5" : ""}>
+          <div className={!hasPaceAccess ? "border-t border-border pt-5" : ""}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 shrink-0 text-[#1B4332]" aria-hidden="true" />
-                <h4 className="text-sm font-bold text-[#111827]">
+                <Clock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <h4 className="text-sm font-bold text-foreground">
                   {t("proTeaser.cutoffTitle")}
                 </h4>
               </div>
-              <span className="shrink-0 rounded-full bg-[#1B4332]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                 {t("authWall.exampleBadge")}
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#4B5563]">
+            <p className="mt-1 text-xs text-muted-foreground">
               {t("proTeaser.cutoffDesc")}
             </p>
 
@@ -143,35 +143,35 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
               ).map((wp, i) => (
                 <div
                   key={wp.id || i}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-bold text-[#111827]">
+                      <span className="truncate text-xs font-bold text-foreground">
                         {wp.name}
                       </span>
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
                         {t("cutoff.copBadgeLabel")} {i + 1}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] font-medium text-[#4B5563] tabular-nums">
+                    <p className="mt-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                       KM {(wp.distance / 1000).toFixed(1)}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[#FAF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1B4332] ring-1 ring-[#E5E7EB]">
+                  <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-border">
                     {t("proTeaser.proCell")}
                   </span>
                 </div>
               ))}
 
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#1B4332]/30 bg-[#FAF6F1] px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/30 bg-secondary px-3 py-2.5">
                 <div className="flex items-center gap-1.5">
-                  <Flag className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" />
-                  <span className="text-xs font-bold text-[#111827]">
+                  <Flag className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span className="text-xs font-bold text-foreground">
                     {t("cutoff.finishLabel")}
                   </span>
                 </div>
-                <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1B4332] ring-1 ring-[#1B4332]/20">
+                <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-primary/20">
                   {t("proTeaser.proCell")}
                 </span>
               </div>
@@ -181,19 +181,19 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
 
         {/* 3. Hourly Weather Forecast (matches WeatherForecast hourly race-window cards) */}
         {!hasHourlyAccess && (
-          <div className={!hasPaceAccess || !hasCutoffAccess ? "border-t border-[#E5E7EB] pt-5" : ""}>
+          <div className={!hasPaceAccess || !hasCutoffAccess ? "border-t border-border pt-5" : ""}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <CloudSun className="h-4 w-4 shrink-0 text-[#1B4332]" aria-hidden="true" />
-                <h4 className="text-sm font-bold text-[#111827]">
+                <CloudSun className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <h4 className="text-sm font-bold text-foreground">
                   {t("proTeaser.hourlyTitle")}
                 </h4>
               </div>
-              <span className="shrink-0 rounded-full bg-[#1B4332]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                 {t("authWall.exampleBadge")}
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#4B5563]">
+            <p className="mt-1 text-xs text-muted-foreground">
               {t("proTeaser.hourlyDesc")}
             </p>
 
@@ -209,11 +209,11 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                   rain: "10%",
                   Icon: Sun,
                   tag: t("hourlyWeather.startTag"),
-                  tagClass: "bg-[#1B4332] text-[#FAF6F1]",
+                  tagClass: "bg-primary text-primary-foreground",
                   cardClass:
-                    "border-[#1B4332] bg-[#1B4332]/[0.08] ring-1 ring-[#1B4332]/25",
-                  iconClass: "text-[#1B4332]",
-                  rainClass: "text-[#4B5563]",
+                    "border-primary bg-primary/[0.08] ring-1 ring-primary/25",
+                  iconClass: "text-primary",
+                  rainClass: "text-muted-foreground",
                 },
                 {
                   time: "06:00",
@@ -223,9 +223,9 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                   tag: null,
                   tagClass: "",
                   cardClass:
-                    "border-[#1B4332] bg-[#1B4332]/[0.08] ring-1 ring-[#1B4332]/25",
-                  iconClass: "text-[#1B4332]",
-                  rainClass: "text-[#4B5563]",
+                    "border-primary bg-primary/[0.08] ring-1 ring-primary/25",
+                  iconClass: "text-primary",
+                  rainClass: "text-muted-foreground",
                 },
                 {
                   time: "07:00",
@@ -235,9 +235,9 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                   tag: t("hourlyWeather.copTag", { num: 1 }),
                   tagClass: "bg-orange-500 text-white",
                   cardClass:
-                    "border-orange-300 bg-orange-50/50 ring-1 ring-orange-200/80",
-                  iconClass: "text-[#1B4332]",
-                  rainClass: "text-[#4B5563]",
+                    "border-orange-300 bg-orange-50/50 ring-1 ring-orange-200/80 dark:border-orange-700/60 dark:bg-orange-950/40 dark:ring-orange-800/50",
+                  iconClass: "text-primary",
+                  rainClass: "text-muted-foreground",
                 },
                 {
                   time: "08:00",
@@ -246,9 +246,9 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                   Icon: CloudRain,
                   tag: null,
                   tagClass: "",
-                  cardClass: "border-amber-300 bg-amber-50/70",
-                  iconClass: "text-amber-700",
-                  rainClass: "text-amber-800",
+                  cardClass: "border-amber-300 bg-amber-50/70 dark:border-amber-700/60 dark:bg-amber-950/40",
+                  iconClass: "text-amber-700 dark:text-amber-400",
+                  rainClass: "text-amber-800 dark:text-amber-300",
                 },
               ].map((slot) => (
                 <div
@@ -264,11 +264,11 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                   ) : (
                     <span className="mb-1 h-[14px]" />
                   )}
-                  <span className="text-[11px] font-semibold text-[#4B5563]">
+                  <span className="text-[11px] font-semibold text-muted-foreground">
                     {slot.time}
                   </span>
                   <slot.Icon className={`my-1 h-4 w-4 ${slot.iconClass}`} />
-                  <span className="text-xs font-bold text-[#111827]">
+                  <span className="text-xs font-bold text-foreground">
                     {slot.temp}
                   </span>
                   <span
@@ -280,12 +280,12 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                 </div>
               ))}
 
-              <div className="flex min-w-[72px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-2 py-2 text-center">
-                <span className="text-[11px] font-semibold text-[#6B7280]">
+              <div className="flex min-w-[72px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/60 px-2 py-2 text-center">
+                <span className="text-[11px] font-semibold text-muted-foreground">
                   09:00+
                 </span>
-                <Lock className="my-1.5 h-3.5 w-3.5 text-[#6B7280]" />
-                <span className="text-[10px] font-semibold text-[#1B4332]">
+                <Lock className="my-1.5 h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-[10px] font-semibold text-primary">
                   Pro
                 </span>
               </div>
@@ -294,7 +294,7 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
         )}
       </div>
 
-      <p className="mt-5 rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#4B5563]">
+      <p className="mt-5 rounded-xl border border-border bg-secondary/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
         {t("proTeaser.alsoIncluded")}
       </p>
 
@@ -302,7 +302,7 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
       <div className="mt-4">
         <Link
           href="/pricing"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span>{t("pricing.upgradeCtaShort")}</span>
         </Link>

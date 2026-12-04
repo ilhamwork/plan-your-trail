@@ -91,16 +91,16 @@ export const GradientDistribution = memo(function GradientDistribution({
   return (
     <section aria-label={t("gradientDist.title")} className="py-1">
       <div>
-        <h3 className="text-xl font-bold tracking-tight text-[#111827]">
+        <h3 className="text-xl font-bold tracking-tight text-foreground">
           {t("gradientDist.title")}
         </h3>
-        <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
+        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
           {t("gradientDist.subtitle")}
         </p>
       </div>
 
       {/* Stacked 5-zone terrain proportion bar */}
-      <div className="mt-4 flex h-4 gap-1 overflow-hidden rounded-full bg-[#E5E7EB] p-0.5">
+      <div className="mt-4 flex h-4 gap-1 overflow-hidden rounded-full bg-muted p-0.5">
         {categories.map((cat) =>
           cat.percentage > 0 ? (
             <div
@@ -114,7 +114,7 @@ export const GradientDistribution = memo(function GradientDistribution({
       </div>
 
       {/* Breakdown list with unified 5-zone color swatches */}
-      <ul className="mt-4 divide-y divide-[#E5E7EB]">
+      <ul className="mt-4 divide-y divide-border">
         {categories.map((cat) => (
           <li
             key={cat.key}
@@ -129,13 +129,13 @@ export const GradientDistribution = memo(function GradientDistribution({
                 className={`h-4 w-4 shrink-0 ${cat.tokens.text}`}
                 aria-hidden="true"
               />
-              <span className="truncate text-sm font-medium text-[#374151]">
+              <span className="truncate text-sm font-medium text-foreground">
                 {cat.label}
               </span>
             </div>
 
             <div className="flex shrink-0 items-baseline gap-2.5 tabular-nums">
-              <span className="text-xs font-medium text-[#4B5563]">
+              <span className="text-xs font-medium text-muted-foreground">
                 {fmtKm(cat.distance)}
               </span>
               <span

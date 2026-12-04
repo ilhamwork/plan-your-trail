@@ -236,7 +236,7 @@ export function GuidedTour({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-            className="fixed z-[1101] rounded-2xl border border-[#1B4332]/15 bg-[#FAF6F1] p-5 shadow-2xl"
+            className="fixed z-[1101] rounded-2xl border border-primary/20 bg-popover p-5 shadow-2xl"
             style={{
               top: popoverPos.top,
               left: popoverPos.left,
@@ -245,7 +245,7 @@ export function GuidedTour({
           >
             {/* Header row: badge + close */}
             <div className="mb-2.5 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332]/10 px-2.5 py-1 text-[11px] font-semibold text-[#1B4332]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
                 {audience === "guest" ? (
                   <Compass className="h-3 w-3" aria-hidden="true" />
                 ) : (
@@ -258,7 +258,7 @@ export function GuidedTour({
                 type="button"
                 onClick={onClose}
                 aria-label={t("tour.closeAria")}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#4B5563] transition hover:bg-black/5 hover:text-[#111827] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -267,20 +267,20 @@ export function GuidedTour({
             {/* Content */}
             <h3
               id="guided-tour-title"
-              className="text-base font-bold tracking-tight text-[#111827]"
+              className="text-base font-bold tracking-tight text-foreground"
             >
               {t(currentStep.titleKey)}
             </h3>
             <p
               id="guided-tour-desc"
-              className="mt-1.5 text-sm leading-relaxed text-[#4B5563]"
+              className="mt-1.5 text-sm leading-relaxed text-muted-foreground"
             >
               {t(currentStep.descriptionKey)}
             </p>
 
             {/* Step progress bar */}
             <div className="mt-4 flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#6B7280]">
+              <span className="text-xs font-medium text-muted-foreground">
                 {t("tour.stepCounter", {
                   current: stepIndex + 1,
                   total: totalSteps,
@@ -292,10 +292,10 @@ export function GuidedTour({
                     key={idx}
                     className={`h-1.5 rounded-full transition-all ${
                       idx === stepIndex
-                        ? "w-4 bg-[#1B4332]"
+                        ? "w-4 bg-primary"
                         : idx < stepIndex
-                          ? "w-1.5 bg-[#1B4332]/45"
-                          : "w-1.5 bg-[#D1D5DB]"
+                          ? "w-1.5 bg-primary/45"
+                          : "w-1.5 bg-border"
                     }`}
                   />
                 ))}
@@ -303,11 +303,11 @@ export function GuidedTour({
             </div>
 
             {/* Footer actions */}
-            <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E5E7EB] pt-3.5">
+            <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-9 rounded-lg px-2.5 text-xs font-medium text-[#6B7280] transition hover:bg-black/5 hover:text-[#111827]"
+                className="min-h-9 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
               >
                 {t("tour.skip")}
               </button>
@@ -317,7 +317,7 @@ export function GuidedTour({
                   <button
                     type="button"
                     onClick={onPrev}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-semibold text-[#374151] transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t("tour.prev")}</span>
@@ -326,7 +326,7 @@ export function GuidedTour({
                 <button
                   type="button"
                   onClick={onNext}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-[#1B4332] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span>{isLastStep ? t("tour.finish") : t("tour.next")}</span>
                   {!isLastStep && (

@@ -46,24 +46,24 @@ export function ProFeatureLock({
   }
 
   return (
-    <div className={`rounded-2xl border border-[#E5E7EB] bg-white p-5 ${className}`}>
+    <div className={`rounded-2xl border border-border bg-card p-5 ${className}`}>
       <div className="flex items-start gap-3">
         {Icon && (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FAF6F1] text-[#1B4332]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-bold leading-snug tracking-tight text-[#111827]">
+          <h3 className="text-base font-bold leading-snug tracking-tight text-foreground">
             {title}
           </h3>
           {description && (
-            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#4B5563]">
+            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
               {description}
             </p>
           )}
           {resolvedBadgeText && (
-            <p className="mt-1 text-xs font-medium text-[#525B66]">
+            <p className="mt-1 text-xs font-medium text-muted-foreground">
               {resolvedBadgeText}
             </p>
           )}
@@ -77,7 +77,7 @@ export function ProFeatureLock({
           {user ? (
             <Link
               href="/pricing"
-              className="flex min-h-11 w-full items-center justify-center rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+              className="flex min-h-11 w-full items-center justify-center rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {t("pricing.upgradeCtaShort")}
             </Link>
@@ -85,7 +85,7 @@ export function ProFeatureLock({
             <Link
               href="/login"
               onClick={handleRegisterClick}
-              className="flex min-h-11 w-full items-center justify-center rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+              className="flex min-h-11 w-full items-center justify-center rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {t("proLock.loginBtn")}
             </Link>

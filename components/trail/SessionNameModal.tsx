@@ -82,7 +82,7 @@ export function SessionNameModal({ isOpen, onSubmit }: SessionNameModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="w-full max-w-md rounded-3xl border border-[#E5E7EB] bg-white px-6 py-8 shadow-xl select-text sm:px-8 sm:py-9"
+            className="w-full max-w-md rounded-3xl border border-border bg-card px-6 py-8 shadow-xl select-text sm:px-8 sm:py-9"
           >
             {/* Brand mark & heading */}
             <div className="flex flex-col items-center text-center">
@@ -95,7 +95,15 @@ export function SessionNameModal({ isOpen, onSubmit }: SessionNameModalProps) {
                 width={148}
                 height={36}
                 priority
-                className="h-auto w-36"
+                className="h-auto w-36 dark:hidden"
+              />
+              <Image
+                src="/text-logo-white.png"
+                alt="PlanYourTrail"
+                width={148}
+                height={36}
+                priority
+                className="hidden h-auto w-36 dark:block"
               />
               <p
                 id="session-modal-desc"
@@ -110,7 +118,7 @@ export function SessionNameModal({ isOpen, onSubmit }: SessionNameModalProps) {
               <Link
                 href="/login"
                 onClick={handleLoginClick}
-                className="flex h-12 w-full items-center justify-center rounded-xl bg-[#1B4332] px-4 text-base font-semibold text-[#FAF6F1] transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-[0.99]"
+                className="flex h-12 w-full items-center justify-center rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99]"
               >
                 {t("home.guestModal.loginLink")}
               </Link>
@@ -118,7 +126,7 @@ export function SessionNameModal({ isOpen, onSubmit }: SessionNameModalProps) {
               <Link
                 href="/register"
                 onClick={handleLoginClick}
-                className="flex h-12 w-full items-center justify-center rounded-xl border border-[#6B7280] bg-white px-4 text-sm font-semibold text-[#2D3436] transition hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-[0.99]"
+                className="flex h-12 w-full items-center justify-center rounded-xl border border-border bg-secondary px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99]"
               >
                 {t("nav.register")}
               </Link>
@@ -126,18 +134,18 @@ export function SessionNameModal({ isOpen, onSubmit }: SessionNameModalProps) {
 
             {/* Divider */}
             <div className="my-6 flex items-center gap-4">
-              <div className="h-px flex-1 bg-[#E5E7EB]" />
-              <span className="text-xs font-normal text-[#6B7280]">
+              <div className="h-px flex-1 bg-border" />
+              <span className="text-xs font-normal text-muted-foreground">
                 {t("home.guestModal.or")}
               </span>
-              <div className="h-px flex-1 bg-[#E5E7EB]" />
+              <div className="h-px flex-1 bg-border" />
             </div>
 
             {/* Secondary Option: Guest mode */}
             <div>
               <label
                 htmlFor="guest-runner-name"
-                className="mb-2 block text-xs font-medium text-[#6B7280]"
+                className="mb-2 block text-xs font-medium text-muted-foreground"
               >
                 {t("home.guestModal.guestContinueLabel")}
               </label>
@@ -153,10 +161,10 @@ export function SessionNameModal({ isOpen, onSubmit }: SessionNameModalProps) {
                   }}
                   onKeyDown={handleKeyDown}
                   placeholder={t("home.guestModal.namePlaceholder")}
-                  className={`block h-12 w-full rounded-xl border bg-white px-4 text-sm font-normal text-[#2D3436] placeholder:text-[#6B7280] transition outline-none focus-visible:ring-2 ${
+                  className={`block h-12 w-full rounded-xl border bg-background px-4 text-sm font-normal text-foreground placeholder:text-muted-foreground transition outline-none focus-visible:ring-2 ${
                     error
-                      ? "border-[#B91C1C] focus-visible:border-[#B91C1C] focus-visible:ring-[#B91C1C]/25"
-                      : "border-[#6B7280] focus-visible:border-[#1B4332] focus-visible:ring-[#1B4332]/25"
+                      ? "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/25"
+                      : "border-input focus-visible:border-primary focus-visible:ring-ring/25"
                   }`}
                 />
 
@@ -164,7 +172,7 @@ export function SessionNameModal({ isOpen, onSubmit }: SessionNameModalProps) {
                   type="button"
                   onClick={handleGuestSubmit}
                   disabled={!name.trim()}
-                  className="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-[#1B4332] px-4 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#2D5A46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t("home.guestModal.startGuest")}
                 </button>
@@ -173,7 +181,7 @@ export function SessionNameModal({ isOpen, onSubmit }: SessionNameModalProps) {
               {error && (
                 <p
                   role="alert"
-                  className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#B91C1C]"
+                  className="mt-2 flex items-center gap-1.5 text-xs font-medium text-destructive"
                 >
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{error}</span>

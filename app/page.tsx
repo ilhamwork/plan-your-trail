@@ -40,8 +40,8 @@ import { useEntitlements } from "@/lib/entitlements"
 function MapLoadingFallback() {
   const { t } = useI18n()
   return (
-    <div className="flex h-87.5 items-center justify-center rounded-xl bg-gray-100 lg:h-112.5">
-      <div className="text-sm text-gray-400">{t("home.loadingMap")}</div>
+    <div className="flex h-87.5 items-center justify-center rounded-xl bg-muted lg:h-112.5">
+      <div className="text-sm text-muted-foreground">{t("home.loadingMap")}</div>
     </div>
   )
 }
@@ -501,7 +501,7 @@ export default function Home() {
   }, [gpxData, sortedWaypoints, routeDetails.raceName, fileName, t])
 
   return (
-    <div className="min-h-screen bg-[#FAF6F1] pb-14 sm:pb-4">
+    <div className="min-h-screen bg-background pb-14 sm:pb-4">
       <Header />
       {/* <TierBanner /> */}
 
@@ -557,12 +557,12 @@ export default function Home() {
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="mb-6 flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm font-medium text-emerald-900 shadow-xs"
+                    className="mb-6 flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm font-medium text-emerald-900 shadow-xs dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
                   >
                     <span>{saveMessage}</span>
                     <Link
                       href="/routes"
-                      className="inline-flex min-h-10 items-center rounded-xl bg-[#1B4332] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2D5A46]"
+                      className="inline-flex min-h-10 items-center rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90"
                     >
                       {t("nav.myRoutes")}
                     </Link>
@@ -590,7 +590,7 @@ export default function Home() {
                                 type="button"
                                 onClick={handleExportPdf}
                                 disabled={gpxData.trackPoints.length === 0 || isExportingPdf}
-                                className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#1B4332] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
+                                className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
                                 title={t("raceBrief.exportBtn")}
                               >
                                 {isExportingPdf ? (
@@ -609,7 +609,7 @@ export default function Home() {
                             <button
                               type="button"
                               onClick={handleShare}
-                              className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#1B4332] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px"
+                              className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
                               title={t("shareLink.title")}
                             >
                               <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -619,7 +619,7 @@ export default function Home() {
                             <button
                               type="button"
                               onClick={openEditDetailsModal}
-                              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-semibold text-[#2D3436] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-[#1B4332] hover:bg-[#FAF6F1] hover:text-[#1B4332] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] active:translate-y-px"
+                              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
                               title={t("routeDetail.editDetailsAria")}
                               aria-label={t("routeDetail.editDetailsAria")}
                             >
@@ -651,7 +651,7 @@ export default function Home() {
                       <div
                         id="waypoint-management"
                         data-tour="waypoint-panel"
-                        className="border-t border-[#D1D5DB] py-6 sm:py-8"
+                        className="border-t border-border py-6 sm:py-8"
                       >
                         <WaypointPanel
                           totalDistanceKm={gpxData.stats.totalDistance / 1000}
@@ -668,7 +668,7 @@ export default function Home() {
                     {/* 3. Segment Breakdown */}
                     <div
                       data-tour="segment-list"
-                      className="border-t border-[#D1D5DB] py-6 sm:py-8"
+                      className="border-t border-border py-6 sm:py-8"
                     >
                       <SegmentList
                         key={fileName}
@@ -686,7 +686,7 @@ export default function Home() {
                     {/* 5. Gradient Distribution */}
                     <div
                       data-tour="gradient-distribution"
-                      className="border-t border-[#D1D5DB] py-6 sm:py-8"
+                      className="border-t border-border py-6 sm:py-8"
                     >
                       <GradientDistribution points={gpxData.trackPoints} />
                     </div>
@@ -712,14 +712,14 @@ export default function Home() {
                     {/* 6. Account Features Group (Pace, Waypoints when locked, Weather) — 1 unified section with 1 CTA when locked */}
                     <div
                       data-tour={!user ? "guest-locked-features" : undefined}
-                      className="flex flex-col gap-5 border-t border-[#D1D5DB] pt-6 lg:border-t-0 lg:pt-0"
+                      className="flex flex-col gap-5 border-t border-border pt-6 lg:border-t-0 lg:pt-0"
                     >
                       {!authLoading && !user && (
                         <div className="mb-1">
-                          <h2 className="text-lg font-bold tracking-tight text-[#111827]">
+                          <h2 className="text-lg font-bold tracking-tight text-foreground">
                             {t("authWall.heading")}
                           </h2>
-                          <p className="mt-1 text-sm text-[#4B5563]">
+                          <p className="mt-1 text-sm text-muted-foreground">
                             {t("authWall.subheading")}
                           </p>
                         </div>
@@ -772,21 +772,21 @@ export default function Home() {
 
                       {!authLoading && !user && (
                         <>
-                          <p className="rounded-xl border border-[#E5E7EB]/80 bg-[#FAF6F1]/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#4B5563]">
+                          <p className="rounded-xl border border-border bg-secondary/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
                             {t("authWall.alsoIncluded")}
                           </p>
                           <div className="pt-1 text-center">
                           <Link
                             href="/login"
-                            className="flex min-h-12 w-full items-center justify-center rounded-full bg-[#1B4332] px-6 py-3 text-sm font-semibold text-[#FAF6F1] transition hover:bg-[#143326] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                            className="flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                           >
                             {t("authWall.ctaPrimary")}
                           </Link>
-                          <p className="mt-3 text-xs font-medium text-[#4B5563]">
+                          <p className="mt-3 text-xs font-medium text-muted-foreground">
                             {t("authWall.ctaSecondaryPrompt")}{" "}
                             <Link
                               href="/register"
-                              className="font-semibold text-[#1B4332] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+                              className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             >
                               {t("authWall.ctaSecondaryLink")}
                             </Link>
@@ -798,7 +798,7 @@ export default function Home() {
 
                     {/* Pro Features Teaser (Cutoff Estimator + Hourly Weather) — only when logged in */}
                     {user && (
-                      <div className="border-t border-[#D1D5DB] pt-6 lg:border-t-0 lg:pt-0">
+                      <div className="border-t border-border pt-6 lg:border-t-0 lg:pt-0">
                         <ProFeaturesTeaser waypoints={sortedWaypoints} />
                       </div>
                     )}

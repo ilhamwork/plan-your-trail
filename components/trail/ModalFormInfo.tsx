@@ -115,9 +115,9 @@ function CotDurationInput({
   }
 
   return (
-    <div className="relative flex items-center rounded-lg border border-gray-200 bg-white py-2.5 pr-2 pl-9 text-sm tabular-nums transition-all focus-within:border-[#1B4332] focus-within:ring-1 focus-within:ring-[#1B4332]">
+    <div className="relative flex items-center rounded-lg border border-input bg-background py-2.5 pr-2 pl-9 text-sm tabular-nums transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-ring">
       <Timer
-        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400"
+        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
       />
       <input
@@ -136,10 +136,10 @@ function CotDurationInput({
             cotMinsRef.current?.select()
           }
         }}
-        className="w-8 bg-transparent text-center font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none"
+        className="w-8 bg-transparent text-center font-medium text-foreground placeholder:text-muted-foreground focus:outline-none"
       />
       <span
-        className="px-0.5 font-bold text-gray-400 select-none"
+        className="px-0.5 font-bold text-muted-foreground select-none"
         aria-hidden="true"
       >
         :
@@ -154,7 +154,7 @@ function CotDurationInput({
         value={cotMm}
         onChange={(e) => handleMinsChange(e.target.value)}
         onBlur={handleBlur}
-        className="w-8 bg-transparent text-center font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none"
+        className="w-8 bg-transparent text-center font-medium text-foreground placeholder:text-muted-foreground focus:outline-none"
       />
 
       {(cotHh || cotMm) && (
@@ -163,7 +163,7 @@ function CotDurationInput({
           onClick={handleClear}
           aria-label={t("paceCalc.cotClearAria")}
           title={t("paceCalc.cotClearAria")}
-          className="ml-auto flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-[#1B4332]"
+          className="ml-auto flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -197,7 +197,7 @@ export function ModalFormInfo({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-xl"
           >
             <div className="bg-[#1B4332] p-5 text-white">
               <h3 className="heading-2 text-white">{t("raceModal.title")}</h3>
@@ -211,13 +211,13 @@ export function ModalFormInfo({
                 <div>
                   <label
                     htmlFor="modal-race-name"
-                    className="text-overline mb-1.5 block text-gray-500"
+                    className="text-overline mb-1.5 block text-muted-foreground"
                   >
                     {t("raceModal.raceNameLabel")}{" "}
                     <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <Flag className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <Flag className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <input
                       id="modal-race-name"
                       type="text"
@@ -230,7 +230,7 @@ export function ModalFormInfo({
                         })
                       }
                       placeholder={t("raceModal.raceNamePlaceholder")}
-                      className="w-full rounded-lg border border-gray-200 py-2.5 pr-4 pl-9 text-sm transition-all outline-none focus:border-[#1B4332] focus:ring-1 focus:ring-[#1B4332]"
+                      className="w-full rounded-lg border border-input bg-background py-2.5 pr-4 pl-9 text-sm text-foreground placeholder:text-muted-foreground transition-all outline-none focus:border-primary focus:ring-1 focus:ring-ring"
                     />
                   </div>
                 </div>
@@ -238,13 +238,13 @@ export function ModalFormInfo({
                 <div>
                   <label
                     htmlFor="modal-race-date"
-                    className="mb-1.5 block text-xs font-semibold tracking-wider text-gray-500"
+                    className="mb-1.5 block text-xs font-semibold tracking-wider text-muted-foreground"
                   >
                     {t("raceModal.raceDateLabel")}{" "}
                     <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <Calendar className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <Calendar className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <input
                       id="modal-race-date"
                       type="date"
@@ -256,7 +256,7 @@ export function ModalFormInfo({
                           raceDate: e.target.value,
                         })
                       }
-                      className="w-full rounded-lg border border-gray-200 py-2.5 pr-4 pl-9 text-sm transition-all outline-none focus:border-[#1B4332] focus:ring-1 focus:ring-[#1B4332]"
+                      className="w-full rounded-lg border border-input bg-background py-2.5 pr-4 pl-9 text-sm text-foreground transition-all outline-none focus:border-primary focus:ring-1 focus:ring-ring"
                     />
                   </div>
                 </div>
@@ -265,13 +265,13 @@ export function ModalFormInfo({
                   <div>
                     <label
                       htmlFor="modal-start-time"
-                      className="mb-1.5 block text-xs font-semibold tracking-wider text-gray-500"
+                      className="mb-1.5 block text-xs font-semibold tracking-wider text-muted-foreground"
                     >
                       {t("raceModal.startTimeLabel")}{" "}
                       <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <Clock className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                      <Clock className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <input
                         id="modal-start-time"
                         type="time"
@@ -284,7 +284,7 @@ export function ModalFormInfo({
                               e.target.value || DEFAULT_RACE_START_TIME,
                           })
                         }
-                        className="w-full rounded-lg border border-gray-200 py-2.5 pr-3 pl-9 text-sm tabular-nums transition-all outline-none focus:border-[#1B4332] focus:ring-1 focus:ring-[#1B4332]"
+                        className="w-full rounded-lg border border-input bg-background py-2.5 pr-3 pl-9 text-sm text-foreground tabular-nums transition-all outline-none focus:border-primary focus:ring-1 focus:ring-ring"
                       />
                     </div>
                   </div>
@@ -292,7 +292,7 @@ export function ModalFormInfo({
                   <div>
                     <label
                       htmlFor="modal-cot-hours"
-                      className="mb-1.5 block text-xs font-semibold tracking-wider text-gray-500"
+                      className="mb-1.5 block text-xs font-semibold tracking-wider text-muted-foreground"
                     >
                       {t("raceModal.cotHoursLabel")}
                     </label>
@@ -309,7 +309,7 @@ export function ModalFormInfo({
                 </div>
 
                 {windowPreview.hasCutoffWindow && windowPreview.endClockTime ? (
-                  <p className="rounded-lg border border-[#1B4332]/20 bg-[#FAF6F1] px-3 py-2 text-xs font-medium text-[#1B4332] tabular-nums">
+                  <p className="rounded-lg border border-primary/20 bg-secondary px-3 py-2 text-xs font-medium text-primary tabular-nums">
                     {windowPreview.endDayOffset > 0
                       ? t("raceModal.schedulePreviewMulti", {
                           start: windowPreview.startTime,
@@ -323,7 +323,7 @@ export function ModalFormInfo({
                         })}
                   </p>
                 ) : (
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[11px] text-muted-foreground">
                     {t("raceModal.cotHoursOptionalHint")}
                   </p>
                 )}
@@ -333,7 +333,7 @@ export function ModalFormInfo({
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="flex-1 cursor-pointer rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-500 transition-all hover:bg-gray-50"
+                  className="flex-1 cursor-pointer rounded-xl border border-border py-2.5 text-sm font-semibold text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
                 >
                   {t("common.cancel")}
                 </button>
@@ -344,7 +344,7 @@ export function ModalFormInfo({
                     !routeDetails.raceDate ||
                     isSubmitting
                   }
-                  className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1B4332] py-2.5 text-sm font-bold text-white transition-all hover:bg-[#2D5A46] active:scale-98 disabled:opacity-50"
+                  className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-bold text-primary-foreground transition-all hover:opacity-90 active:scale-98 disabled:opacity-50"
                 >
                   {isSubmitting && (
                     <motion.div
