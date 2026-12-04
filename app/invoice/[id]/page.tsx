@@ -50,10 +50,11 @@ export default function InvoicePreview({ params }: { params: Promise<{ id: strin
     if (!invoice || !invoiceRef.current) return
     setIsSaving(true)
     try {
+      const isDark = document.documentElement.classList.contains('dark')
       const dataUrl = await toPng(invoiceRef.current, {
         quality: 1,
         pixelRatio: 2,
-        backgroundColor: '#ffffff',
+        backgroundColor: isDark ? '#161F1B' : '#ffffff',
       })
       const link = document.createElement('a')
       link.download = `${generateFileName(invoice.client_company, invoice.invoice_date)}.png`
@@ -68,16 +69,16 @@ export default function InvoicePreview({ params }: { params: Promise<{ id: strin
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF6F1] flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     )
   }
 
   if (!invoice) {
     return (
-      <div className="min-h-screen bg-[#FAF6F1] flex items-center justify-center">
-        <p className="text-gray-500">Invoice not found.</p>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Invoice not found.</p>
       </div>
     )
   }
@@ -90,14 +91,14 @@ export default function InvoicePreview({ params }: { params: Promise<{ id: strin
   } = computeInvoiceTotals(invoice.items, invoice.tax_percentage)
 
   return (
-    <div className="min-h-screen bg-[#FAF6F1] print:bg-white">
+    <div className="min-h-screen bg-background print:bg-white">
       {/* Action Bar — hidden when printing */}
       <div className="print:hidden">
         <Header />
         <div className="mx-auto max-w-4xl px-4 py-4 flex items-center justify-between">
           <Link
             href="/invoice"
-            className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-900"
+            className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="mr-1 h-4 w-4" />
             Back to Invoice List
@@ -119,30 +120,30 @@ export default function InvoicePreview({ params }: { params: Promise<{ id: strin
 
       {/* Invoice Document */}
       <div className="mx-auto max-w-4xl px-4 pb-12">
-        <div ref={invoiceRef} className="bg-white p-10 sm:p-16 border shadow-sm rounded-xl">
+        <div ref={invoiceRef} className="bg-card p-10 sm:p-16 border border-border shadow-sm rounded-xl print:bg-white print:text-gray-900">
           {/* Header */}
           <div className="flex justify-between items-start mb-14">
             <div>
-              <h1 className="text-5xl font-black tracking-tighter text-[#1B4332] mb-1">INVOICE</h1>
-              <p className="text-gray-500 font-medium text-lg">#{invoice.invoice_number}</p>
+              <h1 className="text-5xl font-black tracking-tighter text-primary mb-1">INVOICE</h1>
+              <p className="text-muted-foreground font-medium text-lg">#{invoice.invoice_number}</p>
             </div>
             <div className="text-right">
-              <h2 className="text-xl font-bold text-gray-800">@ilhamontrail</h2>
-              <p className="text-gray-500 text-sm">ilhamontrail@gmail.com</p>
+              <h2 className="text-xl font-bold text-foreground">@ilhamontrail</h2>
+              <p className="text-muted-foreground text-sm">ilhamontrail@gmail.com</p>
             </div>
           </div>
 
           {/* Bill To & Date */}
-          <div className="flex justify-between items-start mb-12 pb-8 border-b border-gray-100">
+          <div className="flex justify-between items-start mb-12 pb-8 border-b border-border">
             <div>
-              <p className="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-widest">Bill To</p>
-              <h3 className="text-xl font-bold text-gray-900">{invoice.client_company || "—"}</h3>
-              {invoice.client_name && <p className="text-gray-600 mt-0.5">{invoice.client_name}</p>}
-              {invoice.client_address && <p className="text-gray-500 text-sm mt-0.5">{invoice.client_address}</p>}
+              <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-widest">Bill To</p>
+              <h3 className="text-xl font-bold text-foreground">{invoice.client_company || "—"}</h3>
+              {invoice.client_name && <p className="text-muted-foreground mt-0.5">{invoice.client_name}</p>}
+              {invoice.client_address && <p className="text-muted-foreground text-sm mt-0.5">{invoice.client_address}</p>}
             </div>
             <div className="text-right">
-              <p className="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-widest">Invoice Date</p>
-              <p className="font-medium text-gray-800">
+              <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-widest">Invoice Date</p>
+              <p className="font-medium text-foreground">
                 {new Date(invoice.invoice_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
               </p>
             </div>
@@ -151,14 +152,14 @@ export default function InvoicePreview({ params }: { params: Promise<{ id: strin
           {/* Items Table */}
           <div className="mb-10">
             <div className="grid grid-cols-[1fr_180px] gap-4 mb-3 px-2">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Description</p>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest text-right">Amount</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Description</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest text-right">Amount</p>
             </div>
             <div className="space-y-2">
               {invoice.items?.map((item) => (
-                <div key={item.id} className="grid grid-cols-[1fr_180px] gap-4 p-4 bg-gray-50 rounded-xl">
-                  <p className="font-medium text-gray-800">{item.description || "—"}</p>
-                  <p className="font-medium text-gray-800 text-right">
+                <div key={item.id} className="grid grid-cols-[1fr_180px] gap-4 p-4 bg-muted rounded-xl">
+                  <p className="font-medium text-foreground">{item.description || "—"}</p>
+                  <p className="font-medium text-foreground text-right">
                     {formatRupiah(item.amount)}
                   </p>
                 </div>
@@ -187,12 +188,12 @@ export default function InvoicePreview({ params }: { params: Promise<{ id: strin
           </div>
 
           {/* Payment Info */}
-          <div className="border-t border-gray-100 pt-8">
-            <h4 className="font-bold text-gray-800 mb-3">Payment Information</h4>
-            <p className="text-sm text-gray-600">Bank BCA</p>
-            <p className="text-sm text-gray-600">Account Number: 5405173066</p>
-            <p className="text-sm text-gray-600">Account Name: Mohamad Ilham Firdaus</p>
-            <p className="text-xs text-gray-400 mt-6 italic">Thank you for your business!</p>
+          <div className="border-t border-border pt-8">
+            <h4 className="font-bold text-foreground mb-3">Payment Information</h4>
+            <p className="text-sm text-muted-foreground">Bank BCA</p>
+            <p className="text-sm text-muted-foreground">Account Number: 5405173066</p>
+            <p className="text-sm text-muted-foreground">Account Name: Mohamad Ilham Firdaus</p>
+            <p className="text-xs text-muted-foreground mt-6 italic">Thank you for your business!</p>
           </div>
         </div>
       </div>

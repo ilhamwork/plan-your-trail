@@ -163,7 +163,7 @@ export function InvoiceEditor({
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF6F1] print:bg-white">
+    <div className="min-h-screen bg-background print:bg-white">
       <div className="print:hidden">
         <Header />
       </div>
@@ -261,7 +261,7 @@ export function InvoiceEditor({
                 <div className="space-y-2">
                   <label className="text-sm font-medium">
                     Client Name{" "}
-                    <span className="font-normal text-gray-400">(Optional)</span>
+                    <span className="font-normal text-muted-foreground">(Optional)</span>
                   </label>
                   <Input
                     value={clientName}
@@ -272,7 +272,7 @@ export function InvoiceEditor({
                 <div className="space-y-2">
                   <label className="text-sm font-medium">
                     Client Address{" "}
-                    <span className="font-normal text-gray-400">(Optional)</span>
+                    <span className="font-normal text-muted-foreground">(Optional)</span>
                   </label>
                   <Input
                     value={clientAddress}
@@ -283,7 +283,7 @@ export function InvoiceEditor({
                 <div className="space-y-2">
                   <label className="text-sm font-medium">
                     Tax (%){" "}
-                    <span className="font-normal text-gray-400">(Optional)</span>
+                    <span className="font-normal text-muted-foreground">(Optional)</span>
                   </label>
                   <Input
                     type="number"
@@ -328,25 +328,25 @@ export function InvoiceEditor({
               </CardHeader>
               <CardContent className="space-y-4">
                 {errors.items && (
-                  <div className="rounded-md border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-red-600">
+                  <div className="rounded-md border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-red-600 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
                     {errors.items}
                   </div>
                 )}
                 {items.map((item) => (
                   <div
                     key={item.id}
-                    className="relative flex flex-col gap-2 rounded-lg border bg-gray-50/50 p-3"
+                    className="relative flex flex-col gap-2 rounded-lg border border-border bg-muted/50 p-3"
                   >
                     {items.length > 1 && (
                       <button
                         onClick={() => removeItem(item.id)}
-                        className="absolute -top-2 -right-2 rounded-full bg-red-100 p-1 text-red-600 hover:bg-red-200"
+                        className="absolute -top-2 -right-2 rounded-full bg-red-100 p-1 text-red-600 hover:bg-red-200 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
                     )}
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-gray-500">
+                      <label className="text-xs font-medium text-muted-foreground">
                         Description
                       </label>
                       <Input
@@ -359,7 +359,7 @@ export function InvoiceEditor({
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-gray-500">
+                      <label className="text-xs font-medium text-muted-foreground">
                         Amount (IDR)
                       </label>
                       <Input
@@ -407,42 +407,42 @@ export function InvoiceEditor({
           </div>
 
           {/* Invoice Preview (Always visible, formatted for print) */}
-          <div className="rounded-xl border bg-white p-8 shadow-sm sm:p-12 print:border-none print:p-0 print:shadow-none">
+          <div className="rounded-xl border border-border bg-card p-8 shadow-sm sm:p-12 print:border-none print:bg-white print:p-0 print:text-gray-900 print:shadow-none">
             {/* Invoice Header */}
             <div className="mb-12 flex items-start justify-between">
               <div>
-                <h1 className="mb-1 text-4xl font-black tracking-tighter text-[#1B4332]">
+                <h1 className="mb-1 text-4xl font-black tracking-tighter text-primary">
                   INVOICE
                 </h1>
-                <p className="font-medium text-gray-500">#{invoiceNumber}</p>
+                <p className="font-medium text-muted-foreground">#{invoiceNumber}</p>
               </div>
               <div className="text-right">
-                <h2 className="text-xl font-bold text-gray-800">
+                <h2 className="text-xl font-bold text-foreground">
                   @ilhamontrail
                 </h2>
-                <p className="text-sm text-gray-500">ilhamontrail@gmail.com</p>
+                <p className="text-sm text-muted-foreground">ilhamontrail@gmail.com</p>
               </div>
             </div>
 
             {/* Bill To & Date */}
-            <div className="mb-12 flex items-end justify-between border-b border-gray-100 pb-8">
+            <div className="mb-12 flex items-end justify-between border-b border-border pb-8">
               <div>
-                <p className="mb-2 text-sm font-semibold tracking-wider text-gray-400 uppercase">
+                <p className="mb-2 text-sm font-semibold tracking-wider text-muted-foreground uppercase">
                   Bill To
                 </p>
-                <h3 className="text-lg font-bold text-gray-800">
+                <h3 className="text-lg font-bold text-foreground">
                   {clientCompany || "Client Company"}
                 </h3>
-                <p className="text-gray-600">{clientName}</p>
+                <p className="text-muted-foreground">{clientName}</p>
                 {clientAddress && (
-                  <p className="text-sm text-gray-500">{clientAddress}</p>
+                  <p className="text-sm text-muted-foreground">{clientAddress}</p>
                 )}
               </div>
               <div className="text-right">
-                <p className="mb-1 text-sm font-semibold tracking-wider text-gray-400 uppercase">
+                <p className="mb-1 text-sm font-semibold tracking-wider text-muted-foreground uppercase">
                   Date
                 </p>
-                <p className="font-medium text-gray-800">
+                <p className="font-medium text-foreground">
                   {invoiceDate
                     ? new Date(invoiceDate).toLocaleDateString("en-US", {
                         year: "numeric",
@@ -457,10 +457,10 @@ export function InvoiceEditor({
             {/* Invoice Table */}
             <div className="mb-8">
               <div className="mb-4 grid grid-cols-[1fr_150px] gap-4 px-2">
-                <p className="text-sm font-semibold tracking-wider text-gray-400 uppercase">
+                <p className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
                   Description
                 </p>
-                <p className="text-right text-sm font-semibold tracking-wider text-gray-400 uppercase">
+                <p className="text-right text-sm font-semibold tracking-wider text-muted-foreground uppercase">
                   Amount
                 </p>
               </div>
@@ -469,12 +469,12 @@ export function InvoiceEditor({
                 {items.map((item) => (
                   <div
                     key={item.id}
-                    className="grid grid-cols-[1fr_150px] gap-4 rounded-lg bg-gray-50 p-4"
+                    className="grid grid-cols-[1fr_150px] gap-4 rounded-lg bg-muted p-4"
                   >
-                    <p className="font-medium text-gray-800">
+                    <p className="font-medium text-foreground">
                       {item.description || "—"}
                     </p>
-                    <p className="text-right font-medium text-gray-800">
+                    <p className="text-right font-medium text-foreground">
                       {formatRupiah(item.amount)}
                     </p>
                   </div>
@@ -503,18 +503,18 @@ export function InvoiceEditor({
             </div>
 
             {/* Footer / Payment Info */}
-            <div className="border-t border-gray-100 pt-8">
-              <h4 className="mb-2 font-bold text-gray-800">
+            <div className="border-t border-border pt-8">
+              <h4 className="mb-2 font-bold text-foreground">
                 Payment Information
               </h4>
-              <p className="text-sm text-gray-600">Bank BCA</p>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">Bank BCA</p>
+              <p className="text-sm text-muted-foreground">
                 Account Number: 5405173066
               </p>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Account Name: Mohamad Ilham Firdaus
               </p>
-              <p className="mt-6 text-xs text-gray-400 italic">
+              <p className="mt-6 text-xs text-muted-foreground italic">
                 Thank you for your business!
               </p>
             </div>

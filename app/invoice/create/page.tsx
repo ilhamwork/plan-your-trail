@@ -52,8 +52,8 @@ export default function InvoiceGenerator() {
 
   if (!initialValues) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF6F1]">
-        <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     )
   }
