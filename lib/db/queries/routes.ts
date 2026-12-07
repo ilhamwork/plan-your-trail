@@ -1,4 +1,4 @@
-import { and, desc, eq, count, inArray } from "drizzle-orm"
+import { and, desc, eq, count, inArray, sql } from "drizzle-orm"
 import { db } from "../client"
 import { TIER_LIMITS } from "../../entitlements/config"
 import {
@@ -46,6 +46,50 @@ export async function countActiveRoutes(userId: string): Promise<number> {
     .where(and(eq(route.userId, userId), eq(route.hidden, false)))
 
   return result?.total ?? 0
+}
+
+export type CreateRouteWithLimitResult =
+  | { ok: true; route: Route }
+  | { ok: false; reason: "LIMIT_REACHED" }
+
+/**
+ * Atomically checks the active route count under a per-user transaction advisory lock
+ * and inserts the route if within limits (prevents TOCTOU race conditions).
+ */
+export async function createRouteWithinLimit(
+  userId: string,
+  maxSavedRoutes: number | null,
+  data: Omit<NewRoute, "userId" | "createdAt">
+): Promise<CreateRouteWithLimitResult> {
+  if (typeof db.transaction !== "function") {
+    const created = await createRoute(userId, data)
+    return { ok: true, route: created }
+  }
+
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${userId}))`)
+
+    if (maxSavedRoutes !== null) {
+      const [result] = await tx
+        .select({ total: count() })
+        .from(route)
+        .where(and(eq(route.userId, userId), eq(route.hidden, false)))
+
+      if ((result?.total ?? 0) >= maxSavedRoutes) {
+        return { ok: false, reason: "LIMIT_REACHED" }
+      }
+    }
+
+    const [created] = await tx
+      .insert(route)
+      .values({
+        ...data,
+        userId,
+      })
+      .returning()
+
+    return { ok: true, route: created }
+  })
 }
 
 /**

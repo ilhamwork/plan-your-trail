@@ -1,6 +1,6 @@
 import { db } from "../db"
 import { rateLimit } from "../db/schema"
-import { eq, sql } from "drizzle-orm"
+import { sql } from "drizzle-orm"
 import { RATE_LIMITS } from "../entitlements/config"
 import { logger } from "../logger"
 
@@ -11,7 +11,8 @@ export interface RateLimitResult {
 }
 
 /**
- * Check and record a rate limit attempt using the PostgreSQL rate_limit table.
+ * Check and record a rate limit attempt atomically using PostgreSQL
+ * `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`.
  *
  * @param key Unique identifier (e.g. "auth:login:127.0.0.1", "auth:reset:user@example.com")
  * @param maxAttempts Maximum allowed attempts within the window
@@ -23,30 +24,28 @@ export async function checkRateLimit(
   windowSeconds: number
 ): Promise<RateLimitResult> {
   const now = new Date()
+  const windowCutoff = new Date(now.getTime() - windowSeconds * 1000)
 
   try {
-    const existing = await db
-      .select()
-      .from(rateLimit)
-      .where(eq(rateLimit.key, key))
-      .limit(1)
-
-    if (existing.length === 0) {
-      // First attempt
-      await db.insert(rateLimit).values({
+    const [current] = await db
+      .insert(rateLimit)
+      .values({
         key,
         windowStart: now,
         count: 1,
       })
+      .onConflictDoUpdate({
+        target: rateLimit.key,
+        set: {
+          count: sql`CASE WHEN ${rateLimit.windowStart} <= ${windowCutoff} THEN 1 ELSE ${rateLimit.count} + 1 END`,
+          windowStart: sql`CASE WHEN ${rateLimit.windowStart} <= ${windowCutoff} THEN ${now} ELSE ${rateLimit.windowStart} END`,
+        },
+      })
+      .returning({
+        count: rateLimit.count,
+        windowStart: rateLimit.windowStart,
+      })
 
-      return {
-        allowed: true,
-        remaining: Math.max(0, maxAttempts - 1),
-        resetInSeconds: windowSeconds,
-      }
-    }
-
-    const current = existing[0]
     if (!current || typeof current.count !== "number" || !current.windowStart) {
       return {
         allowed: true,
@@ -55,49 +54,18 @@ export async function checkRateLimit(
       }
     }
 
-    const elapsedSeconds = Math.floor(
-      (now.getTime() - new Date(current.windowStart).getTime()) / 1000
+    const elapsedSeconds = Math.max(
+      0,
+      Math.floor(
+        (now.getTime() - new Date(current.windowStart).getTime()) / 1000
+      )
     )
-
-    if (elapsedSeconds >= windowSeconds) {
-      // Window expired, reset window and count
-      await db
-        .update(rateLimit)
-        .set({
-          windowStart: now,
-          count: 1,
-        })
-        .where(eq(rateLimit.key, key))
-
-      return {
-        allowed: true,
-        remaining: Math.max(0, maxAttempts - 1),
-        resetInSeconds: windowSeconds,
-      }
-    }
-
-    // Window still active
-    const nextCount = current.count + 1
     const resetInSeconds = Math.max(1, windowSeconds - elapsedSeconds)
-
-    if (nextCount > maxAttempts) {
-      return {
-        allowed: false,
-        remaining: 0,
-        resetInSeconds,
-      }
-    }
-
-    await db
-      .update(rateLimit)
-      .set({
-        count: sql`${rateLimit.count} + 1`,
-      })
-      .where(eq(rateLimit.key, key))
+    const allowed = current.count <= maxAttempts
 
     return {
-      allowed: true,
-      remaining: Math.max(0, maxAttempts - nextCount),
+      allowed,
+      remaining: Math.max(0, maxAttempts - current.count),
       resetInSeconds,
     }
   } catch (error) {

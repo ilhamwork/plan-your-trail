@@ -98,8 +98,7 @@ describe("P3-T2/T3/T5: Route Share Link Backend & Security", () => {
     let selectCall = 0
     const mockLimit = vi.fn().mockImplementation(async () => {
       selectCall += 1
-      if (selectCall === 1) return [] // rate limit check
-      if (selectCall === 2) {
+      if (selectCall === 1) {
         // getRoute -> owned route
         return [{ id: ROUTE_UUID, userId: "user-pro-1", name: "Merbabu 30K" }]
       }
@@ -117,7 +116,11 @@ describe("P3-T2/T3/T5: Route Share Link Backend & Security", () => {
           capturedToken = vals.token
         }
         return {
-          onConflictDoUpdate: vi.fn().mockResolvedValue({}),
+          onConflictDoUpdate: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([
+              { count: 1, windowStart: new Date() },
+            ]),
+          }),
           returning: vi.fn().mockResolvedValue([
             {
               id: SHARE_UUID,

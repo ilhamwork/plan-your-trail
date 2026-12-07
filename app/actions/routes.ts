@@ -8,7 +8,7 @@ import { can, limits, RATE_LIMITS } from "@/lib/entitlements"
 import { checkRateLimit } from "@/lib/rate-limit"
 import {
   countActiveRoutes,
-  createRoute,
+  createRouteWithinLimit,
   getRoute,
   updateRoute,
   deleteRoute,
@@ -28,10 +28,10 @@ const WaypointInputSchema = z
     id: z.string().optional(),
     isFromGpx: z.boolean().optional(),
     name: z.string().max(120),
-    lat: z.number(),
-    lon: z.number(),
-    ele: z.number(),
-    distance: z.number(),
+    lat: z.number().min(-90).max(90),
+    lon: z.number().min(-180).max(180),
+    ele: z.number().min(-1000).max(10000),
+    distance: z.number().min(0),
     isCop: z.boolean().optional(),
     cutoffTime: z.string().max(20).optional(),
     stopMinutes: z.number().min(0).max(180).optional(),
@@ -279,15 +279,34 @@ export async function saveRouteAction(
   }
 
   try {
-    await createRoute(user.id, {
-      id: routeId,
-      name: parsed.data.name,
-      userName: parsed.data.runnerName || user.name || null,
-      metrics,
-      trackSimplified,
-      gpxObjectKey,
-      hidden: false,
-    })
+    const createResult = await createRouteWithinLimit(
+      user.id,
+      userLimits.maxSavedRoutes,
+      {
+        id: routeId,
+        name: parsed.data.name,
+        userName: parsed.data.runnerName || user.name || null,
+        metrics,
+        trackSimplified,
+        gpxObjectKey,
+        hidden: false,
+      }
+    )
+
+    if (!createResult.ok) {
+      try {
+        await deleteObject(gpxObjectKey)
+      } catch {
+        // ignore rollback cleanup error
+      }
+      return {
+        ok: false,
+        error: {
+          code: "LIMIT_REACHED",
+          message: t("actions.routeLimitReached"),
+        },
+      }
+    }
   } catch (err) {
     logger.error({ err, userId: user.id, routeId }, "Failed to insert route in DB")
     // Clean up uploaded storage object if DB insert fails

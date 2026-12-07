@@ -157,19 +157,22 @@ describe("AGENTS.md Section 8: Security Checklist Verification", () => {
         user: { id: "user-123", email: "user@test.com", plan: "free" },
       })
 
-      const mockLimit = vi.fn().mockResolvedValue([
+      const mockReturning = vi.fn().mockResolvedValue([
         {
-          key: "route_save:user-123",
           windowStart: new Date(),
-          count: RATE_LIMITS.saveRoutePerHour,
+          count: RATE_LIMITS.saveRoutePerHour + 1,
         },
       ])
-      const mockWhere = vi.fn().mockReturnValue({ limit: mockLimit })
-      const mockFrom = vi.fn().mockReturnValue({ where: mockWhere })
-      const mockSelect = vi.fn().mockReturnValue({ from: mockFrom })
+      const mockInsert = vi.fn().mockReturnValue({
+        values: vi.fn().mockReturnValue({
+          onConflictDoUpdate: vi.fn().mockReturnValue({
+            returning: mockReturning,
+          }),
+        }),
+      })
 
       setDbForTesting({
-        select: mockSelect,
+        insert: mockInsert,
       } as unknown as Parameters<typeof setDbForTesting>[0])
 
       const res = await saveRouteAction({
@@ -184,19 +187,22 @@ describe("AGENTS.md Section 8: Security Checklist Verification", () => {
     })
 
     it("POST /api/auth/[...all] returns 429 when IP exceeds authPerMinute", async () => {
-      const mockLimit = vi.fn().mockResolvedValue([
+      const mockReturning = vi.fn().mockResolvedValue([
         {
-          key: "auth:post:203.0.113.10",
           windowStart: new Date(),
-          count: RATE_LIMITS.authPerMinute,
+          count: RATE_LIMITS.authPerMinute + 1,
         },
       ])
-      const mockWhere = vi.fn().mockReturnValue({ limit: mockLimit })
-      const mockFrom = vi.fn().mockReturnValue({ where: mockWhere })
-      const mockSelect = vi.fn().mockReturnValue({ from: mockFrom })
+      const mockInsert = vi.fn().mockReturnValue({
+        values: vi.fn().mockReturnValue({
+          onConflictDoUpdate: vi.fn().mockReturnValue({
+            returning: mockReturning,
+          }),
+        }),
+      })
 
       setDbForTesting({
-        select: mockSelect,
+        insert: mockInsert,
       } as unknown as Parameters<typeof setDbForTesting>[0])
 
       const req = new Request("http://localhost:3000/api/auth/sign-in/email", {

@@ -146,23 +146,23 @@ describe("E2: Authentication Backend & lib/auth Contract", () => {
     })
 
     it("enforces cooldown when resend is attempted too quickly", async () => {
-      // Mock active cooldown in DB
-      const mockSelect = vi.fn().mockReturnValue({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([
-              {
-                key: "email-resend:verify:test@example.com",
-                windowStart: new Date(Date.now() - 10 * 1000), // 10s ago (<60s)
-                count: 1,
-              },
-            ]),
+      // Mock active cooldown in DB (atomic upsert returning count = 2 > 1)
+      const mockReturning = vi.fn().mockResolvedValue([
+        {
+          windowStart: new Date(Date.now() - 10 * 1000), // 10s ago (<60s)
+          count: 2,
+        },
+      ])
+      const mockInsert = vi.fn().mockReturnValue({
+        values: vi.fn().mockReturnValue({
+          onConflictDoUpdate: vi.fn().mockReturnValue({
+            returning: mockReturning,
           }),
         }),
       })
 
       setDbForTesting({
-        select: mockSelect,
+        insert: mockInsert,
       } as unknown as Parameters<typeof setDbForTesting>[0])
 
       const res = await sendVerificationEmail({
