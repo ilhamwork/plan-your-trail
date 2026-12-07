@@ -2,9 +2,30 @@
 import sentryConfig from "@sentry/nextjs/config"
 const { withSentryConfig } = sentryConfig
 
+let umamiOrigin = ""
+if (process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL) {
+  try {
+    umamiOrigin = new URL(process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL).origin
+  } catch {
+    // Ignore invalid URL during config load; validated by lib/env-schema.ts
+  }
+}
+
+const scriptSrc = [
+  "'self'",
+  "'unsafe-inline'",
+  "'unsafe-eval'",
+  "https://app.midtrans.com",
+  "https://app.sandbox.midtrans.com",
+  "https://accounts.google.com",
+  "https://va.vercel-scripts.com",
+  "https://cloud.umami.is",
+  ...(umamiOrigin ? [umamiOrigin] : []),
+].join(" ")
+
 const cspDirectives = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.midtrans.com https://app.sandbox.midtrans.com https://accounts.google.com https://va.vercel-scripts.com",
+  `script-src ${scriptSrc}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",

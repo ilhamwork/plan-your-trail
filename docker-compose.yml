@@ -66,6 +66,9 @@ services:
       - LOG_LEVEL=info
       - GLITCHTIP_DSN=http://d94f51b0653a4675b9c43e9d3d59ba49@glitchtip:8000/1
       - NEXT_PUBLIC_GLITCHTIP_DSN=http://d94f51b0653a4675b9c43e9d3d59ba49@127.0.0.1:8000/1
+      # Web Analytics (Umami)
+      - NEXT_PUBLIC_UMAMI_SCRIPT_URL=http://127.0.0.1:3001/script.js
+      - NEXT_PUBLIC_UMAMI_WEBSITE_ID=d16caf72-321f-476c-9dfc-9710140b4259
     logging:
       driver: "json-file"
       options:
@@ -116,6 +119,21 @@ services:
     entrypoint: ["/bin/sh", "-c", "tr -d '\\r' < /scripts/docker-cron.sh > /tmp/runner.sh && chmod +x /tmp/runner.sh && exec /tmp/runner.sh"]
     depends_on:
       web:
+        condition: service_healthy
+
+  # 6. Umami Web Analytics (Self-hosted, internal port)
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    container_name: pyt-umami
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      DATABASE_URL: ${UMAMI_DATABASE_URL:-postgres://postgres:password@db:5432/umami}
+      DATABASE_TYPE: postgresql
+      APP_SECRET: ${UMAMI_APP_SECRET:-umami_app_secret_32_characters_123456}
+    depends_on:
+      db:
         condition: service_healthy
 
 volumes:

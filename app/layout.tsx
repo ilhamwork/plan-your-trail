@@ -1,7 +1,9 @@
 import type { Metadata } from "next"
 import { Outfit } from "next/font/google"
+import Script from "next/script"
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
+import { env } from "@/lib/env"
 
 import "./globals.css"
 import ErrorBoundary from "@/components/Error/ErrorBoundary"
@@ -65,6 +67,10 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const locale = await getServerLocale()
+  const {
+    NEXT_PUBLIC_UMAMI_SCRIPT_URL: umamiScriptUrl,
+    NEXT_PUBLIC_UMAMI_WEBSITE_ID: umamiWebsiteId,
+  } = env()
 
   return (
     <html
@@ -81,6 +87,13 @@ export default async function RootLayout({
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />
+        {umamiScriptUrl && umamiWebsiteId && (
+          <Script
+            src={umamiScriptUrl}
+            data-website-id={umamiWebsiteId}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   )

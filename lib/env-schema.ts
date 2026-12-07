@@ -44,6 +44,16 @@ export const envSchema = z.object({
   NEXT_PUBLIC_GLITCHTIP_DSN: z.string().url().optional(),
   GLITCHTIP_SECRET_KEY: z.string().optional(),
   GLITCHTIP_DATABASE_URL: z.string().optional(),
+
+  // Web Analytics (Umami)
+  NEXT_PUBLIC_UMAMI_SCRIPT_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().url().optional()
+  ),
+  NEXT_PUBLIC_UMAMI_WEBSITE_ID: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().optional()
+  ),
 })
 
 export type Env = z.infer<typeof envSchema>
