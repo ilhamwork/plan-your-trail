@@ -15,6 +15,7 @@ import {
 import type { GPXData } from "@/lib/types"
 import { useI18n } from "@/lib/i18n/context"
 import { useEntitlements, PRO_LAUNCHED } from "@/lib/entitlements"
+import { trackEvent } from "@/lib/analytics/events"
 import {
   createRouteShareLinkAction,
   getRouteShareLinkAction,
@@ -84,6 +85,7 @@ export function ShareModal({
         setLinkError(res.error.message)
       } else {
         setShareLink(res.data)
+        trackEvent("route_shared", { source: "share_modal", action: "create" })
       }
     } catch {
       setLinkError(t("actions.shareError"))
@@ -119,6 +121,7 @@ export function ShareModal({
     if (!fullShareUrl) return
     try {
       await navigator.clipboard.writeText(fullShareUrl)
+      trackEvent("route_shared", { source: "share_modal", action: "copy" })
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {

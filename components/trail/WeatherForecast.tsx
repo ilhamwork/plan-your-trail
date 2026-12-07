@@ -19,6 +19,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion"
 import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
+import { trackEvent } from "@/lib/analytics/events"
 import {
   fetchWeatherAction,
   fetchHourlyWeatherAction,
@@ -259,6 +260,7 @@ export const WeatherForecast = memo(function WeatherForecast({
       }
 
       setWeather(res.data)
+      trackEvent("weather_fetched", { source: "weather_forecast", mode: "session" })
     } catch {
       setError(t("weatherPanel.loadError"))
     } finally {
@@ -295,6 +297,7 @@ export const WeatherForecast = memo(function WeatherForecast({
       }
 
       setHourlyWeather(res.data)
+      trackEvent("weather_fetched", { source: "weather_forecast", mode: "hourly" })
     } catch {
       setHourlyError(t("weatherPanel.loadError"))
     } finally {

@@ -7,6 +7,7 @@ import { sendFeedbackAction } from "@/lib/feedback/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useI18n } from "@/lib/i18n/context"
+import { trackEvent } from "@/lib/analytics/events"
 
 interface FeedbackModalProps {
   isOpen: boolean
@@ -46,6 +47,7 @@ export function FeedbackModal({
         throw new Error(result.error || "Failed to send feedback.")
       }
 
+      trackEvent("feedback_submitted", { source: "feedback_modal" })
       setIsSuccess(true)
       // Reset form after a delay
       setTimeout(() => {

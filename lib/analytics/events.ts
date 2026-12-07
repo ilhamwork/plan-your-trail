@@ -1,5 +1,16 @@
 import { track } from "@vercel/analytics"
 
+declare global {
+  interface Window {
+    umami?: {
+      track: (
+        eventName: string,
+        eventData?: Record<string, string | number | boolean | null>
+      ) => void
+    }
+  }
+}
+
 /**
  * Fixed Analytics Event Names (AGENTS.md Section 7)
  */
@@ -9,7 +20,15 @@ export type AnalyticsEventName =
   | "locked_feature_viewed"
   | "register_clicked"
   | "register_completed"
+  | "login_completed"
   | "route_saved"
+  | "route_shared"
+  | "route_deleted"
+  | "gpx_downloaded"
+  | "pdf_exported"
+  | "weather_fetched"
+  | "feedback_submitted"
+  | "checkout_started"
   | "waypoint_added"
   | "waypoint_edited"
 
@@ -37,9 +56,37 @@ export interface AnalyticsEventPayloads {
     source?: string
     method: "google" | "email"
   }
+  login_completed: {
+    source?: string
+    method: "google" | "email"
+  }
   route_saved: {
     source?: string
     routeId?: string
+  }
+  route_shared: {
+    source?: string
+    action?: "create" | "copy"
+  }
+  route_deleted: {
+    source?: string
+  }
+  gpx_downloaded: {
+    source?: string
+  }
+  pdf_exported: {
+    source?: string
+  }
+  weather_fetched: {
+    source?: string
+    mode?: "session" | "hourly"
+  }
+  feedback_submitted: {
+    source?: string
+  }
+  checkout_started: {
+    source?: string
+    plan?: string
   }
   waypoint_added: {
     source?: string
@@ -125,6 +172,7 @@ export function trackEvent<E extends AnalyticsEventName>(
         console.log(`%c[Analytics Event] %c${event}`, "color: #3b82f6; font-weight: bold;", "color: inherit;", sanitized)
       }
       track(event, sanitized)
+      window.umami?.track(event, sanitized)
     }
   } catch (error) {
     // Fail silently in non-browser or non-Vercel analytics environments

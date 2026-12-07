@@ -7,6 +7,7 @@ import { Loader2, AlertCircle, WifiOff } from "lucide-react"
 import { signIn, parseAuthError, withAuthTimeout } from "@/lib/auth/client"
 import { sanitizeReturnTo } from "@/lib/auth/redirect"
 import { useI18n } from "@/lib/i18n/context"
+import { trackEvent } from "@/lib/analytics/events"
 
 function LoginForm() {
   const router = useRouter()
@@ -47,6 +48,7 @@ function LoginForm() {
 
     setLoading(true)
     try {
+      trackEvent("login_completed", { method: "google" })
       const res = await withAuthTimeout(
         signIn.email({
           email,
@@ -64,6 +66,7 @@ function LoginForm() {
         return
       }
 
+      trackEvent("login_completed", { method: "email" })
       router.push(returnTo)
       router.refresh()
     } catch (err) {
@@ -79,6 +82,7 @@ function LoginForm() {
     setError(null)
     setGoogleLoading(true)
     try {
+      trackEvent("login_completed", { method: "google" })
       const res = await withAuthTimeout(
         signIn.social({
           provider: "google",

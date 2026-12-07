@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import {
   trackEvent,
   sanitizeEventProps,
@@ -88,14 +88,22 @@ describe("lib/analytics/events", () => {
     })
   })
 
-  it("supports all 8 fixed event names", () => {
+  it("supports all fixed and priority funnel event names", () => {
     const fixedEvents: AnalyticsEventName[] = [
       "upload_started",
       "analysis_completed",
       "locked_feature_viewed",
       "register_clicked",
       "register_completed",
+      "login_completed",
       "route_saved",
+      "route_shared",
+      "route_deleted",
+      "gpx_downloaded",
+      "pdf_exported",
+      "weather_fetched",
+      "feedback_submitted",
+      "checkout_started",
       "waypoint_added",
       "waypoint_edited",
     ]
@@ -107,11 +115,64 @@ describe("lib/analytics/events", () => {
         trackEvent(evt, { source: "banner" })
       } else if (evt === "register_completed") {
         trackEvent(evt, { method: "google" })
+      } else if (evt === "login_completed") {
+        trackEvent(evt, { method: "google" })
       } else {
         trackEvent(evt, { source: "test" })
       }
     }
 
     expect(eventsReceived).toHaveLength(fixedEvents.length)
+  })
+
+  it("forwards sanitized events to window.umami.track when available", () => {
+    const umamiTrack = vi.fn()
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, "window", {
+      value: { umami: { track: umamiTrack } },
+      configurable: true,
+      writable: true,
+    })
+
+    try {
+      trackEvent("route_saved", {
+        source: "save_dialog",
+        routeId: "route-123",
+        email: "secret@example.com",
+      } as unknown as Parameters<typeof trackEvent>[1])
+
+      expect(umamiTrack).toHaveBeenCalledTimes(1)
+      expect(umamiTrack).toHaveBeenCalledWith("route_saved", {
+        source: "save_dialog",
+        routeId: "route-123",
+      })
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        value: originalWindow,
+        configurable: true,
+        writable: true,
+      })
+    }
+  })
+
+  it("does not throw when window.umami is undefined", () => {
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, "window", {
+      value: {},
+      configurable: true,
+      writable: true,
+    })
+
+    try {
+      expect(() =>
+        trackEvent("waypoint_added", { source: "elevation_chart" })
+      ).not.toThrow()
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        value: originalWindow,
+        configurable: true,
+        writable: true,
+      })
+    }
   })
 })

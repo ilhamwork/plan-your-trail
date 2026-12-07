@@ -23,6 +23,7 @@ import { calculateHeartRateGuidance } from "@/lib/pace/finish-time"
 import { downloadRacePlanPdf } from "@/lib/pdf/race-plan-pdf"
 import { useEntitlements } from "@/lib/entitlements"
 import { useHighlightRange } from "@/lib/use-highlight-range"
+import { trackEvent } from "@/lib/analytics/events"
 import { useWaypoints } from "@/components/trail/hooks/useWaypoints"
 import { useRunnerEstimatorPrefs } from "@/components/trail/hooks/useRunnerEstimatorPrefs"
 import { useSegmentNavigation } from "@/components/trail/hooks/useSegmentNavigation"
@@ -189,6 +190,7 @@ export function RouteDetailView({
         defaultStopMinutes,
         locale: locale === "en" ? "en" : "id",
       })
+      trackEvent("pdf_exported", { source: "route_detail" })
     } finally {
       setIsExportingPdf(false)
     }
@@ -316,6 +318,7 @@ export function RouteDetailView({
     if (!res.ok) {
       throw new Error(res.error.message)
     }
+    trackEvent("route_deleted", { source: "route_detail" })
     router.push("/routes")
   }
 
@@ -463,13 +466,14 @@ export function RouteDetailView({
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
                         downloadGPX(
                           gpxData.trackPoints,
                           sortedWaypoints,
                           (routeDetails.raceName || routeName).replace(/\.gpx$/i, "")
                         )
-                      }
+                        trackEvent("gpx_downloaded", { source: "route_detail" })
+                      }}
                       disabled={gpxData.trackPoints.length === 0}
                       className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
                       title={t("routeDetail.downloadTitle")}

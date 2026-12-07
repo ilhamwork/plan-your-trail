@@ -19,6 +19,7 @@ import {
 } from "@/app/actions/payment"
 import { PRO_PRICING } from "@/lib/entitlements/config"
 import { useI18n } from "@/lib/i18n/context"
+import { trackEvent } from "@/lib/analytics/events"
 
 interface QrisCheckoutModalProps {
   isOpen: boolean
@@ -59,6 +60,7 @@ export function QrisCheckoutModal({
       }
       setCheckout(res.data)
       setStatus("pending")
+      trackEvent("checkout_started", { source: "qris_modal", plan: "pro" })
       const secs = Math.max(
         0,
         Math.floor((new Date(res.data.expiresAt).getTime() - Date.now()) / 1000)
