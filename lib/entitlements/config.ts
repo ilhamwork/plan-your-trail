@@ -32,6 +32,10 @@ export const RATE_LIMITS = {
   authPerMinute: 15,
   authWindowSeconds: 60,
   emailResendCooldownSeconds: 60,
+  feedbackPerHour: 10,
+  feedbackWindowSeconds: 3600,
+  analysisPerHour: 60,
+  analysisWindowSeconds: 3600,
 } as const
 
 /**

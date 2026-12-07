@@ -994,6 +994,7 @@ const enMessages: TranslationSchema = {
     weatherFetchFailed: "Failed to load weather forecast. Please try again.",
     analysisInputInvalid: "Invalid route analysis input.",
     analysisDbError: "Failed to save route analysis metrics.",
+    analysisRateLimited: "Too many analysis requests. Please try again later.",
     shareUnauthorized: "Please log in to share route links.",
     shareForbidden: "Public share links are available exclusively for Pro users.",
     shareRateLimited: "Too many share link requests. Please try again later.",

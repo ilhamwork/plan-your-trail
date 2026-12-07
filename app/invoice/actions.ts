@@ -2,6 +2,7 @@
 
 import { eq, desc } from "drizzle-orm"
 import { headers } from "next/headers"
+import { z } from "zod"
 import { db } from "@/lib/db"
 import { invoices } from "@/lib/db/schema"
 import { isInvoiceAuthBypassed, verifyInvoiceBasicAuth } from "@/lib/auth/basic"
@@ -49,14 +50,28 @@ async function assertInvoiceAuth() {
   }
 }
 
-function isValidInvoiceInput(input: SaveInvoiceInput): boolean {
-  return Boolean(
-    input.invoice_number?.trim() &&
-      input.invoice_date &&
-      input.client_company?.trim() &&
-      Array.isArray(input.items) &&
-      input.items.length > 0
-  )
+const InvoiceItemSchema = z.object({
+  id: z.string().min(1).max(64),
+  description: z.string().trim().min(1).max(500),
+  amount: z.number().finite().nonnegative(),
+})
+
+const SaveInvoiceInputSchema = z.object({
+  invoice_number: z.string().trim().min(1).max(64),
+  invoice_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  client_name: z.string().trim().max(120).optional().default(""),
+  client_company: z.string().trim().min(1).max(160),
+  client_address: z.string().trim().max(500).optional().default(""),
+  items: z.array(InvoiceItemSchema).min(1).max(100),
+  tax_percentage: z.number().finite().min(0).max(100),
+  total_amount: z.number().finite().nonnegative(),
+})
+
+const InvoiceIdSchema = z.string().uuid()
+
+function parseInvoiceInput(input: SaveInvoiceInput): SaveInvoiceInput | null {
+  const parsed = SaveInvoiceInputSchema.safeParse(input)
+  return parsed.success ? parsed.data : null
 }
 
 function toInvoiceRow(input: SaveInvoiceInput) {
@@ -161,6 +176,10 @@ export async function getInvoiceByIdAction(id: string): Promise<{
   try {
     await assertInvoiceAuth()
 
+    if (!InvoiceIdSchema.safeParse(id).success) {
+      return { data: null, error: "Invalid invoice ID" }
+    }
+
     const [row] = await db
       .select()
       .from(invoices)
@@ -201,13 +220,14 @@ export async function createInvoiceAction(input: SaveInvoiceInput): Promise<{
   try {
     await assertInvoiceAuth()
 
-    if (!isValidInvoiceInput(input)) {
+    const validated = parseInvoiceInput(input)
+    if (!validated) {
       return { id: null, error: "Invalid invoice data" }
     }
 
     const [created] = await db
       .insert(invoices)
-      .values(toInvoiceRow(input))
+      .values(toInvoiceRow(validated))
       .returning({ id: invoices.id })
 
     return { id: created?.id ?? null, error: null }
@@ -230,13 +250,14 @@ export async function updateInvoiceAction(
   try {
     await assertInvoiceAuth()
 
-    if (!id || !isValidInvoiceInput(input)) {
+    const validated = parseInvoiceInput(input)
+    if (!InvoiceIdSchema.safeParse(id).success || !validated) {
       return { success: false, error: "Invalid invoice data" }
     }
 
     const [updated] = await db
       .update(invoices)
-      .set(toInvoiceRow(input))
+      .set(toInvoiceRow(validated))
       .where(eq(invoices.id, id))
       .returning({ id: invoices.id })
 

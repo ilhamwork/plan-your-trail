@@ -992,6 +992,7 @@ const idMessages = {
     weatherFetchFailed: "Gagal memuat prakiraan cuaca. Silakan coba lagi.",
     analysisInputInvalid: "Input analisis rute tidak valid.",
     analysisDbError: "Gagal menyimpan metrik analisis rute.",
+    analysisRateLimited: "Terlalu banyak permintaan analisis. Silakan coba lagi nanti.",
     shareUnauthorized: "Silakan masuk untuk membagikan tautan rute.",
     shareForbidden: "Fitur tautan publik khusus untuk pengguna Pro.",
     shareRateLimited: "Terlalu banyak permintaan tautan publik. Silakan coba lagi nanti.",
