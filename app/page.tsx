@@ -115,6 +115,7 @@ export default function Home() {
   const { t, locale } = useI18n()
   const { user, can, isLoading: authLoading } = useEntitlements()
   const canExportPdf = can("export_pdf")
+  const canPaceBasic = can("pace_basic")
   const { parse: parseGPX } = useGPXParser()
   const [hoveredPoint, setHoveredPoint] = useState<TrackPoint | null>(null)
   const [showShareModal, setShowShareModal] = useState(false)
@@ -384,6 +385,7 @@ export default function Home() {
   const tour = useGuidedTour({
     audience: user ? "registered" : "guest",
     phase: gpxData ? "analysis" : "empty",
+    hasPaceAccess: canPaceBasic,
     enabled:
       !authLoading &&
       !showSessionModal &&
@@ -725,7 +727,7 @@ export default function Home() {
                         </div>
                       )}
 
-                      <div data-tour={user ? "finish-time-estimator" : undefined}>
+                      <div data-tour={user && canPaceBasic ? "finish-time-estimator" : undefined}>
                         <FinishTimeEstimator
                           stats={gpxData.stats}
                           trackPoints={gpxData.trackPoints}
@@ -796,9 +798,12 @@ export default function Home() {
                       )}
                     </div>
 
-                    {/* Pro Features Teaser (Cutoff Estimator + Hourly Weather) — only when logged in */}
+                    {/* Pro Features Teaser (Finish Time + Cutoff Estimator + Hourly Weather) — only when logged in */}
                     {user && (
-                      <div className="border-t border-border pt-6 lg:border-t-0 lg:pt-0">
+                      <div
+                        data-tour={!canPaceBasic ? "pro-features-teaser" : undefined}
+                        className="border-t border-border pt-6 lg:border-t-0 lg:pt-0"
+                      >
                         <ProFeaturesTeaser waypoints={sortedWaypoints} />
                       </div>
                     )}

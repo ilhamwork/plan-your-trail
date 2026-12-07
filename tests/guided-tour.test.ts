@@ -12,22 +12,36 @@ import enMessages from "../lib/i18n/messages/en"
 import { getTranslation } from "../lib/i18n/utils"
 
 describe("guided tour steps", () => {
-  it("provides distinct empty and analysis tours for guest and registered users", () => {
+  it("provides distinct empty and analysis tours for guest, free, and pro users", () => {
     const guestEmpty = getTourSteps("guest", "empty")
     const guestAnalysis = getTourSteps("guest", "analysis")
     const regEmpty = getTourSteps("registered", "empty")
-    const regAnalysis = getTourSteps("registered", "analysis")
+    const freeAnalysis = getTourSteps("registered", "analysis", {
+      hasPaceAccess: false,
+    })
+    const proAnalysis = getTourSteps("registered", "analysis", {
+      hasPaceAccess: true,
+    })
 
     expect(guestEmpty.length).toBeGreaterThanOrEqual(2)
     expect(guestAnalysis.length).toBeGreaterThanOrEqual(3)
     expect(regEmpty.length).toBeGreaterThanOrEqual(2)
-    expect(regAnalysis.length).toBeGreaterThanOrEqual(4)
+    expect(freeAnalysis.length).toBeGreaterThanOrEqual(4)
+    expect(proAnalysis.length).toBeGreaterThanOrEqual(4)
 
-    // Registered analysis includes unlocked features (waypoints, finish-time, weather)
-    const regIds = regAnalysis.map((s) => s.id)
-    expect(regIds).toContain("registered-waypoints")
-    expect(regIds).toContain("registered-finish-time")
-    expect(regIds).toContain("registered-weather")
+    // Free registered analysis shows Pro teaser last, after Weather
+    const freeIds = freeAnalysis.map((s) => s.id)
+    expect(freeIds).toContain("registered-waypoints")
+    expect(freeIds).toContain("registered-weather")
+    expect(freeIds.at(-1)).toBe("registered-pro-teaser")
+    expect(freeIds).not.toContain("registered-finish-time")
+
+    // Pro registered analysis shows FinishTimeEstimator instead of Pro teaser
+    const proIds = proAnalysis.map((s) => s.id)
+    expect(proIds).toContain("registered-waypoints")
+    expect(proIds).toContain("registered-finish-time")
+    expect(proIds).not.toContain("registered-pro-teaser")
+    expect(proIds).toContain("registered-weather")
 
     // Guest analysis includes locked features summary instead of individual unlocked cards
     const guestIds = guestAnalysis.map((s) => s.id)
@@ -40,7 +54,8 @@ describe("guided tour steps", () => {
       ...getTourSteps("guest", "empty"),
       ...getTourSteps("guest", "analysis"),
       ...getTourSteps("registered", "empty"),
-      ...getTourSteps("registered", "analysis"),
+      ...getTourSteps("registered", "analysis", { hasPaceAccess: false }),
+      ...getTourSteps("registered", "analysis", { hasPaceAccess: true }),
     ]
 
     for (const step of allSteps) {

@@ -1022,7 +1022,7 @@ const idMessages = {
       },
       map: {
         title: "Peta Interaktif & Profil Elevasi",
-        desc: "Geser kursor di grafik elevasi untuk melihat titik lokasi di peta. Kamu juga bisa beralih ke mode 3D, tampilan satelit, atau simpan & bagikan rute.",
+        desc: "Geser kursor di grafik elevasi untuk melihat titik lokasi di peta. Kamu juga bisa beralih ke mode 3D, tampilan satelit, atau simpan rute ke akunmu.",
       },
       segments: {
         title: "Breakdown Segmen & Checkpoint",
@@ -1033,7 +1033,7 @@ const idMessages = {
       empty: {
         auth: {
           title: "Daftar untuk Fitur Lengkap",
-          desc: "Sebagai tamu, kamu bisa melihat peta, elevasi, dan segmen. Daftar untuk menyimpan rute (maks 3), kelola waypoint, estimasi pace, dan cek cuaca.",
+          desc: "Sebagai tamu, kamu bisa melihat peta, elevasi, dan segmen. Daftar gratis untuk menyimpan rute (maks 3), kelola waypoint, cek cuaca, dan unggah GPX hingga 10 MB.",
         },
       },
       analysis: {
@@ -1043,7 +1043,7 @@ const idMessages = {
         },
         locked: {
           title: "Fitur Khusus Akun Gratis",
-          desc: "Estimasi Waktu Finish, Kelola Waypoint, Prakiraan Cuaca, dan Simpan Rute terbuka setelah kamu masuk atau mendaftar akun.",
+          desc: "Kelola Waypoint, Prakiraan Cuaca harian, Simpan Rute (maks 3), dan Unggah GPX hingga 10 MB terbuka setelah kamu masuk atau mendaftar akun.",
         },
       },
     },
@@ -1051,7 +1051,7 @@ const idMessages = {
       empty: {
         routes: {
           title: "Akses Rute Tersimpan",
-          desc: "Simpan hingga 3 rute favorit dan akses kembali dari menu Rute Saya di perangkat mana pun.",
+          desc: "Simpan rute favoritmu (hingga 3 di akun Gratis, tanpa batas di Pro) dan akses kembali dari menu Rute Saya di perangkat mana pun.",
         },
       },
       analysis: {
@@ -1060,12 +1060,16 @@ const idMessages = {
           desc: "Tambahkan, ubah, atau hapus titik checkpoint, water station, atau puncak langsung di atas rute GPX kamu.",
         },
         finishTime: {
-          title: "Estimasi Waktu Finish & Zona HR",
-          desc: "Pilih level pelari dan target effort untuk melihat prediksi rentang waktu finish beserta panduan zona detak jantung.",
+          title: "Estimasi Finish, Cutoff & Race Brief",
+          desc: "Atur level pelari, effort zona HR, serta jadwal cutoff COP/COT per checkpoint, lalu ekspor rencana lomba ke PDF.",
         },
         weather: {
           title: "Prakiraan Cuaca Lokasi Rute",
           desc: "Cek prakiraan cuaca per sesi (pagi, siang, sore, malam) sesuai tanggal lomba atau jadwal latihanmu.",
+        },
+        proTeaser: {
+          title: "Fitur Pro untuk Strategi Lomba",
+          desc: "Pratinjau Estimasi Waktu Finish & Zona HR, jadwal cutoff COP/COT, cuaca per jam, serta ekspor PDF Race Brief yang tersedia di paket Pro.",
         },
       },
     },

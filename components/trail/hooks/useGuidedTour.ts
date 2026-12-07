@@ -29,6 +29,7 @@ interface UseGuidedTourOptions {
   audience: TourAudience
   phase: TourPhase
   enabled: boolean
+  hasPaceAccess?: boolean
 }
 
 export interface UseGuidedTourReturn {
@@ -48,6 +49,7 @@ export function useGuidedTour({
   audience,
   phase,
   enabled,
+  hasPaceAccess = false,
 }: UseGuidedTourOptions): UseGuidedTourReturn {
   const [isOpen, setIsOpen] = useState(false)
   const [stepIndex, setStepIndex] = useState(0)
@@ -64,7 +66,10 @@ export function useGuidedTour({
     }
   }
 
-  const steps = useMemo(() => getTourSteps(audience, phase), [audience, phase])
+  const steps = useMemo(
+    () => getTourSteps(audience, phase, { hasPaceAccess }),
+    [audience, phase, hasPaceAccess]
+  )
 
   // Sync registered user tour completion from DB so it persists across devices
   useEffect(() => {

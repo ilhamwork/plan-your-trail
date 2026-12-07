@@ -1024,7 +1024,7 @@ const enMessages: TranslationSchema = {
       },
       map: {
         title: "Interactive Map & Elevation Profile",
-        desc: "Hover along the elevation chart to sync with the map. You can also toggle 3D terrain, satellite imagery, or save & share the route.",
+        desc: "Hover along the elevation chart to sync with the map. You can also toggle 3D terrain, satellite imagery, or save the route to your account.",
       },
       segments: {
         title: "Segment & Checkpoint Breakdown",
@@ -1035,7 +1035,7 @@ const enMessages: TranslationSchema = {
       empty: {
         auth: {
           title: "Sign Up for Full Access",
-          desc: "As a guest, you can inspect maps, elevation, and segments. Sign up to save routes (up to 3), manage waypoints, estimate pace, and check weather.",
+          desc: "As a guest, you can inspect maps, elevation, and segments. Sign up free to save routes (up to 3), manage waypoints, check weather, and upload GPX up to 10 MB.",
         },
       },
       analysis: {
@@ -1045,7 +1045,7 @@ const enMessages: TranslationSchema = {
         },
         locked: {
           title: "Free Account Features",
-          desc: "Finish Time Estimator, Waypoint Management, Weather Forecast, and Saving Routes unlock once you log in or sign up.",
+          desc: "Waypoint Management, Daily Weather Forecast, Save Routes (up to 3), and GPX uploads up to 10 MB unlock once you log in or sign up.",
         },
       },
     },
@@ -1053,7 +1053,7 @@ const enMessages: TranslationSchema = {
       empty: {
         routes: {
           title: "Access Saved Routes",
-          desc: "Save up to 3 routes and reopen them anytime from My Routes on any device.",
+          desc: "Save your favorite routes (up to 3 on Free, unlimited on Pro) and reopen them anytime from My Routes on any device.",
         },
       },
       analysis: {
@@ -1062,12 +1062,16 @@ const enMessages: TranslationSchema = {
           desc: "Add, edit, or remove checkpoints, water stations, or summits directly along your GPX track.",
         },
         finishTime: {
-          title: "Finish Time & HR Zone Estimator",
-          desc: "Select your runner level and target effort to predict your finish time range and heart rate zone guidance.",
+          title: "Finish Time, Cutoff & Race Brief",
+          desc: "Configure runner level, HR effort zones, and per-checkpoint COP/COT cutoff schedules, then export your race plan to PDF.",
         },
         weather: {
           title: "Weather Forecast",
           desc: "Check per-session weather conditions (morning, afternoon, evening, night) for your race or training date.",
+        },
+        proTeaser: {
+          title: "Pro Features for Race Strategy",
+          desc: "Preview Finish Time & HR Zone Estimator, COP/COT cutoff schedules, hourly weather, and Race Brief PDF export available in the Pro plan.",
         },
       },
     },
