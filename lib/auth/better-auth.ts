@@ -6,6 +6,22 @@ import * as schema from "../db/schema"
 import { env } from "../env"
 import { sendVerificationEmail, sendPasswordResetEmail } from "../email/client"
 import { getProfile, upsertProfile } from "../db/queries/profiles"
+import { checkCooldown } from "../rate-limit"
+import { RATE_LIMITS } from "../entitlements/config"
+
+function resolveAuthSecret(): string {
+  const secret = env().BETTER_AUTH_SECRET
+  if (secret && secret.trim().length >= 32) {
+    return secret
+  }
+  const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build"
+  if (process.env.NODE_ENV === "production" && !isBuildPhase) {
+    throw new Error(
+      "BETTER_AUTH_SECRET must be set (at least 32 characters) in production"
+    )
+  }
+  return "default_secret_at_least_32_characters_for_dev_test_only_0123456789"
+}
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -17,9 +33,7 @@ export const auth = betterAuth({
       verification: schema.verification,
     },
   }),
-  secret:
-    env().BETTER_AUTH_SECRET ||
-    "default_secret_at_least_32_characters_for_dev_test_only_0123456789",
+  secret: resolveAuthSecret(),
   baseURL:
     env().BETTER_AUTH_URL ||
     env().NEXT_PUBLIC_APP_URL ||
@@ -28,14 +42,17 @@ export const auth = betterAuth({
     const trusted = [
       env().BETTER_AUTH_URL,
       env().NEXT_PUBLIC_APP_URL,
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-      "http://localhost:3001",
-      "http://127.0.0.1:3001",
-      "http://192.168.137.1:3000",
-      "http://192.168.137.1:3001",
-      "https://plan-your-trail-git-feat-pro-m-b8fcd3-ilhamfirdaaworks-projects.vercel.app",
     ].filter(Boolean) as string[]
+
+    if (process.env.NODE_ENV !== "production") {
+      trusted.push(
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+      "http://192.168.137.1:3001",
+      )
+    }
 
     const origin = request?.headers?.get?.("origin")
     if (process.env.NODE_ENV !== "production" && origin) {
@@ -68,6 +85,12 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     sendResetPassword: async ({ user, url }) => {
+      const cooldown = await checkCooldown(
+        `email-reset:${user.email.toLowerCase()}`,
+        RATE_LIMITS.emailResendCooldownSeconds
+      )
+      if (!cooldown.allowed) return
+
       await sendPasswordResetEmail({
         to: user.email,
         url,
@@ -79,6 +102,12 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
+      const cooldown = await checkCooldown(
+        `email-verify:${user.email.toLowerCase()}`,
+        RATE_LIMITS.emailResendCooldownSeconds
+      )
+      if (!cooldown.allowed) return
+
       await sendVerificationEmail({
         to: user.email,
         url,

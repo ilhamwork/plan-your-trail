@@ -8,6 +8,19 @@ export function isInvoiceAuthBypassed(): boolean {
   return process.env.NODE_ENV === "development"
 }
 
+function constantTimeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder()
+  const aBytes = encoder.encode(a)
+  const bBytes = encoder.encode(b)
+  const maxLen = Math.max(aBytes.length, bBytes.length)
+
+  let diff = aBytes.length ^ bBytes.length
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0)
+  }
+  return diff === 0
+}
+
 export function verifyInvoiceBasicAuth(authHeader: string | null): boolean {
   const expectedUser = process.env.INVOICE_ADMIN_USER
   const expectedPass = process.env.INVOICE_ADMIN_PASSWORD
@@ -29,5 +42,8 @@ export function verifyInvoiceBasicAuth(authHeader: string | null): boolean {
 
   const user = decoded.slice(0, colonIndex)
   const pass = decoded.slice(colonIndex + 1)
-  return user === expectedUser && pass === expectedPass
+  return (
+    constantTimeEqual(user, expectedUser) &&
+    constantTimeEqual(pass, expectedPass)
+  )
 }

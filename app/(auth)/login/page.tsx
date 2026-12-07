@@ -5,12 +5,13 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Loader2, AlertCircle, WifiOff } from "lucide-react"
 import { signIn, parseAuthError, withAuthTimeout } from "@/lib/auth/client"
+import { sanitizeReturnTo } from "@/lib/auth/redirect"
 import { useI18n } from "@/lib/i18n/context"
 
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const returnTo = searchParams.get("returnTo") || "/"
+  const returnTo = sanitizeReturnTo(searchParams.get("returnTo"))
   const { t } = useI18n()
 
   const [email, setEmail] = useState("")
