@@ -25,13 +25,6 @@ export function PricingClient({
     maximumFractionDigits: 0,
   }).format(PRO_PRICING.monthlyAmountIdr)
 
-  const anonFeatures = [
-    t("pricing.anonF1"),
-    t("pricing.anonF2"),
-    t("pricing.anonF3"),
-    t("pricing.anonF4"),
-  ]
-
   const freeFeatures = [
     t("pricing.freeF1"),
     t("pricing.freeF2"),
@@ -66,44 +59,7 @@ export function PricingClient({
       </div>
 
       {/* Tier Cards */}
-      <div className="mx-auto mt-10 grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Anonymous / Guest Card */}
-        <div className="flex flex-col rounded-3xl border border-border bg-card p-7 shadow-2xs">
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              {t("pricing.anonName")}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">{t("pricing.anonDesc")}</p>
-            <div className="mt-5 flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold text-foreground">Rp 0</span>
-              <span className="text-xs text-muted-foreground">
-                / {t("pricing.withoutAccount")}
-              </span>
-            </div>
-          </div>
-
-          <ul className="mt-6 flex-1 space-y-3 text-sm text-foreground/90">
-            {anonFeatures.map((feat) => (
-              <li key={feat} className="flex items-start gap-2.5">
-                <Check
-                  className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <span>{feat}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-8">
-            <Link
-              href="/"
-              className="flex min-h-11 w-full items-center justify-center rounded-full border border-border bg-secondary px-5 text-sm font-semibold text-foreground transition hover:bg-muted"
-            >
-              {t("pricing.anonBtn")}
-            </Link>
-          </div>
-        </div>
-
+      <div className="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
         {/* Free Card */}
         <div className="flex flex-col rounded-3xl border border-border bg-card p-7 shadow-2xs">
           <div>
