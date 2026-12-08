@@ -5,7 +5,11 @@ import { z } from "zod"
 import { getSession } from "@/lib/auth"
 import { PRO_PRICING, RATE_LIMITS } from "@/lib/entitlements/config"
 import { checkRateLimit } from "@/lib/rate-limit"
-import { createQrisCharge } from "@/lib/payment/midtrans"
+import {
+  createCheckoutSession,
+  type CheckoutMode,
+  type PaymentProviderName,
+} from "@/lib/payment"
 import {
   createPendingSubscription,
   getSubscriptionByOrderId,
@@ -15,6 +19,17 @@ import { writeAuditLog } from "@/lib/db/queries/audit-log"
 import { getServerTranslations } from "@/lib/i18n/server"
 import { logger } from "@/lib/logger"
 import type { ActionResult } from "@/lib/types"
+
+export interface CheckoutData {
+  provider: PaymentProviderName
+  mode: CheckoutMode
+  orderId: string
+  amount: number
+  qrCodeUrl?: string
+  qrString?: string
+  checkoutUrl?: string
+  expiresAt: string
+}
 
 export interface QrisCheckoutData {
   orderId: string
@@ -30,6 +45,13 @@ export interface QrisPaymentStatusData {
   periodEnd: string | null
 }
 
+const CreateCheckoutSchema = z
+  .object({
+    provider: z.enum(["midtrans", "mayar"]).optional(),
+  })
+  .strict()
+  .optional()
+
 const CheckPaymentStatusSchema = z
   .object({
     orderId: z.string().min(4).max(80),
@@ -37,11 +59,12 @@ const CheckPaymentStatusSchema = z
   .strict()
 
 /**
- * Initiates a new Rp 29.900 Midtrans QRIS payment for 30 days of PlanYourTrail Pro.
+ * Provider-agnostic checkout action for 30 days of PlanYourTrail Pro.
+ * Uses PAYMENT_PROVIDER env by default, or an explicit provider override.
  */
-export async function createQrisPaymentAction(): Promise<
-  ActionResult<QrisCheckoutData>
-> {
+export async function createCheckoutAction(
+  rawInput?: unknown
+): Promise<ActionResult<CheckoutData>> {
   const [{ t }, session] = await Promise.all([
     getServerTranslations(),
     getSession(),
@@ -53,6 +76,17 @@ export async function createQrisPaymentAction(): Promise<
       error: {
         code: "UNAUTHORIZED",
         message: t("actions.paymentUnauthorized"),
+      },
+    }
+  }
+
+  const parsed = CreateCheckoutSchema.safeParse(rawInput)
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: t("actions.paymentInvalidOrder"),
       },
     }
   }
@@ -79,49 +113,55 @@ export async function createQrisPaymentAction(): Promise<
   const amount = PRO_PRICING.monthlyAmountIdr
 
   try {
-    const charge = await createQrisCharge({
-      orderId,
-      grossAmount: amount,
-      customerEmail: user.email,
-      customerName: user.name ?? undefined,
-    })
+    const checkout = await createCheckoutSession(
+      {
+        orderId,
+        amount,
+        customerEmail: user.email,
+        customerName: user.name ?? undefined,
+      },
+      parsed.data?.provider
+    )
 
     await createPendingSubscription(user.id, {
-      orderId: charge.orderId,
+      orderId: checkout.orderId,
       amount,
-      paymentType: PRO_PRICING.paymentType,
+      paymentType: checkout.mode === "qris" ? PRO_PRICING.paymentType : checkout.provider,
     })
 
     await recordPaymentTransaction(user.id, {
-      orderId: charge.orderId,
-      transactionId: charge.transactionId || null,
+      orderId: checkout.orderId,
+      transactionId: checkout.transactionId || null,
       grossAmount: amount,
-      transactionStatus: charge.transactionStatus,
-      qrCodeUrl: charge.qrCodeUrl,
-      expiresAt: new Date(charge.expiresAt),
-      rawPayload: charge.rawPayload,
+      transactionStatus: checkout.transactionStatus,
+      qrCodeUrl: checkout.qrCodeUrl ?? checkout.checkoutUrl ?? null,
+      expiresAt: new Date(checkout.expiresAt),
+      rawPayload: checkout.rawPayload,
     })
 
     void writeAuditLog({
       userId: user.id,
-      action: "payment.qris.created",
+      action: `payment.${checkout.provider}.created`,
       entityType: "subscription",
-      entityId: charge.orderId,
-      payload: { amount },
+      entityId: checkout.orderId,
+      payload: { amount, provider: checkout.provider, mode: checkout.mode },
     })
 
     return {
       ok: true,
       data: {
-        orderId: charge.orderId,
+        provider: checkout.provider,
+        mode: checkout.mode,
+        orderId: checkout.orderId,
         amount,
-        qrCodeUrl: charge.qrCodeUrl,
-        qrString: charge.qrString,
-        expiresAt: charge.expiresAt,
+        qrCodeUrl: checkout.qrCodeUrl,
+        qrString: checkout.qrString,
+        checkoutUrl: checkout.checkoutUrl,
+        expiresAt: checkout.expiresAt,
       },
     }
   } catch (err) {
-    logger.error({ err, userId: user.id, orderId }, "Failed to initiate QRIS payment")
+    logger.error({ err, userId: user.id, orderId }, "Failed to initiate payment checkout")
     return {
       ok: false,
       error: {
@@ -129,6 +169,28 @@ export async function createQrisPaymentAction(): Promise<
         message: t("actions.paymentInitFailed"),
       },
     }
+  }
+}
+
+/**
+ * Initiates a new Rp 29.900 Midtrans QRIS payment for 30 days of PlanYourTrail Pro.
+ * Preserved for QrisCheckoutModal compatibility.
+ */
+export async function createQrisPaymentAction(): Promise<
+  ActionResult<QrisCheckoutData>
+> {
+  const res = await createCheckoutAction({ provider: "midtrans" })
+  if (!res.ok) return res
+
+  return {
+    ok: true,
+    data: {
+      orderId: res.data.orderId,
+      amount: res.data.amount,
+      qrCodeUrl: res.data.qrCodeUrl ?? "",
+      qrString: res.data.qrString,
+      expiresAt: res.data.expiresAt,
+    },
   }
 }
 

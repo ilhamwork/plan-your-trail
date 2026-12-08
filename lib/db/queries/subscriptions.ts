@@ -111,7 +111,7 @@ export async function recordPaymentTransaction(
 }
 
 /**
- * Webhook lookup: fetches a subscription by Midtrans order_id.
+ * Webhook lookup: fetches a subscription by order_id.
  */
 export async function getSubscriptionByOrderId(
   orderId: string
@@ -123,6 +123,23 @@ export async function getSubscriptionByOrderId(
     .limit(1)
 
   return rows[0] ?? null
+}
+
+/**
+ * Webhook lookup: fetches a subscription via payment_transaction.transaction_id
+ * (used by gateways like Mayar whose webhook identifies payments by transactionId).
+ */
+export async function getSubscriptionByTransactionId(
+  transactionId: string
+): Promise<Subscription | null> {
+  const rows = await db
+    .select({ sub: subscription })
+    .from(paymentTransaction)
+    .innerJoin(subscription, eq(paymentTransaction.orderId, subscription.orderId))
+    .where(eq(paymentTransaction.transactionId, transactionId))
+    .limit(1)
+
+  return rows[0]?.sub ?? null
 }
 
 /**
