@@ -1,5 +1,10 @@
 import crypto from "node:crypto"
 import { env } from "../env"
+import type {
+  CheckoutSessionResult,
+  CreateCheckoutInput,
+  PaymentProvider,
+} from "./types"
 
 export interface QrisChargeInput {
   orderId: string
@@ -168,4 +173,29 @@ export function verifyMidtransSignature(params: {
   }
 
   return crypto.timingSafeEqual(expectedBuf, providedBuf)
+}
+
+export const midtransProvider: PaymentProvider = {
+  name: "midtrans",
+  async createCheckout(input: CreateCheckoutInput): Promise<CheckoutSessionResult> {
+    const charge = await createQrisCharge({
+      orderId: input.orderId,
+      grossAmount: input.amount,
+      customerEmail: input.customerEmail,
+      customerName: input.customerName,
+    })
+
+    return {
+      provider: "midtrans",
+      mode: "qris",
+      orderId: charge.orderId,
+      transactionId: charge.transactionId,
+      transactionStatus: charge.transactionStatus,
+      amount: charge.grossAmount,
+      expiresAt: charge.expiresAt,
+      qrCodeUrl: charge.qrCodeUrl,
+      qrString: charge.qrString,
+      rawPayload: charge.rawPayload,
+    }
+  },
 }
