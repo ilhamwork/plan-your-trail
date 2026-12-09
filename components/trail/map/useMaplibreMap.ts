@@ -8,6 +8,31 @@ import { getGradientHexColor } from "@/lib/terrain-colors"
 import { createMarkerSvg3D } from "./markers"
 import { TILE_URLS, ATTRIBUTIONS, ROUTE_LINE_COLORS } from "./map-constants"
 
+export interface FlyoverFramePayload {
+  center: [number, number]
+  /** Optional runner head marker position (defaults to `center` when omitted) */
+  markerLngLat?: [number, number]
+  /** Absolute route distance (meters) of the runner dot for progressive marker reveal */
+  currentDistance?: number
+  bearing: number
+  pitch: number
+  zoom: number
+  topPaddingRatio?: number
+  /** 0 = camera centered on overall route (flat-lay), 1 = camera locked on the runner dot */
+  centerBlend?: number
+  completedCoords: [number, number, number][]
+}
+
+interface RouteMarkerEntry {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  marker: any
+  el: HTMLDivElement
+  inner: HTMLDivElement
+  labelEl: HTMLSpanElement
+  distance: number
+  revealed: boolean
+}
+
 interface UseMaplibreMapOptions {
   containerRef: RefObject<HTMLDivElement | null>
   is3D?: boolean
@@ -20,6 +45,7 @@ interface UseMaplibreMapOptions {
   hoveredPoint?: TrackPoint | null
   highlightRange?: HighlightRange | null
   useGradientHighlight?: boolean
+  showMarkers?: boolean
 }
 
 export function useMaplibreMap({
@@ -34,11 +60,17 @@ export function useMaplibreMap({
   hoveredPoint,
   highlightRange,
   useGradientHighlight = false,
+  showMarkers = true,
 }: UseMaplibreMapOptions) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const maplibreMapRef = useRef<any>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const maplibreHoverMarkerRef = useRef<any>(null)
+  const routeMarkersRef = useRef<RouteMarkerEntry[]>([])
+  const isFlyoverModeRef = useRef(false)
+  const flyoverCurrentDistRef = useRef(0)
+  const showMarkersRef = useRef(showMarkers)
+  showMarkersRef.current = showMarkers
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const maplibreModuleRef = useRef<any>(null)
   const [maplibreReady, setMaplibreReady] = useState(false)
@@ -47,8 +79,10 @@ export function useMaplibreMap({
   pointsRef.current = trackPoints
 
   const initialIs3DRef = useRef(is3D)
+  initialIs3DRef.current = is3D
   const prevIs3DRef = useRef(is3D)
   const initialSatelliteRef = useRef(isSatellite)
+  initialSatelliteRef.current = isSatellite
   const initialDarkRef = useRef(isDark)
   initialDarkRef.current = isDark
 
@@ -57,6 +91,7 @@ export function useMaplibreMap({
     if (!active || !containerRef.current) return
 
     let cancelled = false
+    let resizeObserver: ResizeObserver | null = null
 
     import("maplibre-gl").then((maplibregl) => {
       if (cancelled || !containerRef.current) return
@@ -74,6 +109,7 @@ export function useMaplibreMap({
               type: "raster" as const,
               tiles: [TILE_URLS.osm3D],
               tileSize: 256,
+              maxzoom: 19,
               attribution: ATTRIBUTIONS.osm,
             },
             "osm-dark": {
@@ -93,16 +129,28 @@ export function useMaplibreMap({
               type: "raster" as const,
               tiles: [TILE_URLS.satellite],
               tileSize: 256,
+              maxzoom: 18,
               attribution: ATTRIBUTIONS.satellite,
             },
             terrain: {
               type: "raster-dem" as const,
               tiles: [TILE_URLS.terrainDem],
               tileSize: 256,
+              // Cap at z=10 (~150m grid, ~40km per tile) so slow S3 DEM tiles load in 1-2 tiles
+              // covering even far-horizon tilted corners with zero mid-flight aborts or black holes
+              maxzoom: 10,
               encoding: "terrarium",
             },
           },
           layers: [
+            {
+              id: "map-background",
+              type: "background" as const,
+              paint: {
+                "background-color":
+                  startInSatellite || startInDark ? "#091820" : "#eae8e1",
+              },
+            },
             {
               id: "osm",
               type: "raster" as const,
@@ -141,15 +189,23 @@ export function useMaplibreMap({
             ? { source: "terrain", exaggeration: 1.5 }
             : undefined,
         },
-        center: [
-          (bounds[0][1] + bounds[1][1]) / 2,
-          (bounds[0][0] + bounds[1][0]) / 2,
+        bounds: [
+          [bounds[0][1], bounds[0][0]],
+          [bounds[1][1], bounds[1][0]],
         ],
-        zoom: 11,
+        fitBoundsOptions: {
+          padding: 50,
+          pitch: startIn3D ? 60 : 0,
+          bearing: startIn3D ? -20 : 0,
+        },
         pitch: startIn3D ? 60 : 0,
         bearing: startIn3D ? -20 : 0,
         maxPitch: startIn3D ? 85 : 0,
         dragRotate: true,
+        attributionControl: false,
+        canvasContextAttributes: {
+          preserveDrawingBuffer: true,
+        },
       })
 
       map.addControl(
@@ -158,8 +214,11 @@ export function useMaplibreMap({
       )
       map.addControl(new maplibregl.ScaleControl(), "top-left")
 
-      map.on("load", () => {
-        if (cancelled) return
+      let overlaysInitialized = false
+      const initOverlays = () => {
+        if (cancelled || overlaysInitialized) return
+        if (!map.getLayer("osm")) return
+        overlaysInitialized = true
 
         if (trackPoints.length > 0) {
           map.addSource("route", {
@@ -190,115 +249,206 @@ export function useMaplibreMap({
             },
           })
 
+          // Progressive trail layer (solid orange without outer stroke) + WebGL runner dot so video export captures it
+          map.addSource("flyover-progress", {
+            type: "geojson",
+            data: {
+              type: "Feature" as const,
+              properties: {},
+              geometry: {
+                type: "LineString" as const,
+                coordinates: [],
+              },
+            },
+          })
+
+          map.addLayer({
+            id: "flyover-progress-line",
+            type: "line",
+            source: "flyover-progress",
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: {
+              "line-color": "#FC4C02",
+              "line-width": 5,
+              "line-opacity": 1,
+            },
+          })
+
+          map.addSource("flyover-head", {
+            type: "geojson",
+            data: {
+              type: "FeatureCollection" as const,
+              features: [],
+            },
+          })
+
+          map.addLayer({
+            id: "flyover-head-glow",
+            type: "circle",
+            source: "flyover-head",
+            paint: {
+              "circle-radius": 15,
+              "circle-color": "#FC4C02",
+              "circle-opacity": 0.32,
+              "circle-pitch-alignment": "viewport",
+            },
+          })
+
+          map.addLayer({
+            id: "flyover-head-dot",
+            type: "circle",
+            source: "flyover-head",
+            paint: {
+              "circle-radius": 8,
+              "circle-color": "#FC4C02",
+              "circle-stroke-width": 3,
+              "circle-stroke-color": "#FFFFFF",
+              "circle-pitch-alignment": "viewport",
+            },
+          })
+
+          routeMarkersRef.current = []
+
+          const registerMarker = (
+            lngLat: [number, number],
+            label: string,
+            svgHtml: string,
+            popupHtml: string,
+            distance: number
+          ) => {
+            const el = document.createElement("div")
+            el.style.cursor = "pointer"
+
+            // Animate inner wrapper so MapLibre's positioning transform on `el` is never overwritten
+            const inner = document.createElement("div")
+            inner.style.display = "flex"
+            inner.style.flexDirection = "column"
+            inner.style.alignItems = "center"
+            inner.style.transformOrigin = "bottom center"
+
+            const labelEl = document.createElement("span")
+            labelEl.textContent = label
+            labelEl.style.display = "none"
+            labelEl.style.marginBottom = "2px"
+            labelEl.style.maxWidth = "140px"
+            labelEl.style.overflow = "hidden"
+            labelEl.style.textOverflow = "ellipsis"
+            labelEl.style.whiteSpace = "nowrap"
+            labelEl.style.fontSize = "11px"
+            labelEl.style.fontWeight = "800"
+            labelEl.style.lineHeight = "1.15"
+            labelEl.style.color = "#FFFFFF"
+            labelEl.style.paintOrder = "stroke fill"
+            labelEl.style.webkitTextStroke = "2.5px rgba(0, 0, 0, 0.92)"
+            labelEl.style.pointerEvents = "none"
+
+            const svgWrap = document.createElement("div")
+            svgWrap.innerHTML = svgHtml
+
+            inner.appendChild(labelEl)
+            inner.appendChild(svgWrap)
+            el.appendChild(inner)
+
+            const popup = new maplibregl.Popup({
+              offset: [0, -20],
+              closeButton: false,
+            })
+              .setLngLat(lngLat)
+              .setHTML(popupHtml)
+
+            const marker = new maplibregl.Marker({
+              element: el,
+              anchor: "bottom",
+            })
+              .setLngLat(lngLat)
+              .setPopup(popup)
+              .addTo(map)
+
+            el.addEventListener("mouseenter", () => {
+              if (!popup.isOpen()) popup.addTo(map)
+            })
+            el.addEventListener("mouseleave", () => {
+              if (popup.isOpen()) popup.remove()
+            })
+
+            routeMarkersRef.current.push({
+              marker,
+              el,
+              inner,
+              labelEl,
+              distance,
+              revealed: false,
+            })
+          }
+
           // Start marker
-          const startEl = document.createElement("div")
-          startEl.style.cursor = "pointer"
-          startEl.innerHTML = createMarkerSvg3D("#d82020ff", 40)
-
-          const startPopup = new maplibregl.Popup({
-            offset: [0, -20],
-            closeButton: false,
-          })
-            .setLngLat([trackPoints[0].lon, trackPoints[0].lat])
-            .setHTML(
-              `<strong>Start</strong><br/>${formatKmLabel(trackPoints[0].distance)} · ${formatElevation(trackPoints[0].ele)}`
-            )
-
-          new maplibregl.Marker({ element: startEl, anchor: "bottom" })
-            .setLngLat([trackPoints[0].lon, trackPoints[0].lat])
-            .setPopup(startPopup)
-            .addTo(map)
-
-          startEl.addEventListener("mouseenter", () => {
-            if (!startPopup.isOpen()) startPopup.addTo(map)
-          })
-          startEl.addEventListener("mouseleave", () => {
-            if (startPopup.isOpen()) startPopup.remove()
-          })
+          registerMarker(
+            [trackPoints[0].lon, trackPoints[0].lat],
+            "Start",
+            createMarkerSvg3D("#d82020ff", 40),
+            `<strong>Start</strong><br/>${formatKmLabel(trackPoints[0].distance)} · ${formatElevation(trackPoints[0].ele)}`,
+            trackPoints[0].distance
+          )
 
           // Finish marker
           const last = trackPoints[trackPoints.length - 1]
-          const endEl = document.createElement("div")
-          endEl.style.cursor = "pointer"
-          endEl.innerHTML = createMarkerSvg3D("#34e02eff", 32)
+          registerMarker(
+            [last.lon, last.lat],
+            "Finish",
+            createMarkerSvg3D("#34e02eff", 32),
+            `<strong>Finish</strong><br/>${formatKmLabel(last.distance)} · ${formatElevation(last.ele)}`,
+            last.distance
+          )
 
-          const endPopup = new maplibregl.Popup({
-            offset: [0, -20],
-            closeButton: false,
-          })
-            .setLngLat([last.lon, last.lat])
-            .setHTML(
-              `<strong>Finish</strong><br/>${formatKmLabel(last.distance)} · ${formatElevation(last.ele)}`
+          // Waypoint markers
+          for (const wp of waypoints) {
+            registerMarker(
+              [wp.lon, wp.lat],
+              wp.name,
+              createMarkerSvg3D("#3B82F6", 32),
+              `<strong>${escapeHtml(wp.name)}</strong><br/>${formatKmLabel(wp.distance)} · ${formatElevation(wp.ele)}`,
+              wp.distance
             )
-
-          new maplibregl.Marker({ element: endEl, anchor: "bottom" })
-            .setLngLat([last.lon, last.lat])
-            .setPopup(endPopup)
-            .addTo(map)
-
-          endEl.addEventListener("mouseenter", () => {
-            if (!endPopup.isOpen()) endPopup.addTo(map)
-          })
-          endEl.addEventListener("mouseleave", () => {
-            if (endPopup.isOpen()) endPopup.remove()
-          })
-        }
-
-        // Waypoint markers
-        for (const wp of waypoints) {
-          const el = document.createElement("div")
-          el.style.cursor = "pointer"
-          el.innerHTML = createMarkerSvg3D("#3B82F6", 32)
-
-          const popup = new maplibregl.Popup({
-            offset: [0, -20],
-            closeButton: false,
-          })
-            .setLngLat([wp.lon, wp.lat])
-            .setHTML(
-              `<strong>${escapeHtml(wp.name)}</strong><br/>${formatKmLabel(wp.distance)} · ${formatElevation(wp.ele)}`
-            )
-
-          new maplibregl.Marker({ element: el, anchor: "bottom" })
-            .setLngLat([wp.lon, wp.lat])
-            .setPopup(popup)
-            .addTo(map)
-
-          el.addEventListener("mouseenter", () => {
-            if (!popup.isOpen()) popup.addTo(map)
-          })
-          el.addEventListener("mouseleave", () => {
-            if (popup.isOpen()) popup.remove()
-          })
-        }
-
-        map.fitBounds(
-          [
-            [bounds[0][1], bounds[0][0]],
-            [bounds[1][1], bounds[1][0]],
-          ],
-          {
-            padding: 50,
-            pitch: startIn3D ? 60 : 0,
-            bearing: startIn3D ? -20 : 0,
           }
-        )
+        }
 
         setMaplibreReady(true)
-      })
+      }
+
+      // Initialize route, markers & ready state immediately once style JSON parses
+      // so slow/throttled third-party raster tiles never block route rendering or controls
+      map.on("style.load", initOverlays)
+      map.on("load", initOverlays)
+      if (map.isStyleLoaded()) {
+        initOverlays()
+      }
 
       maplibreMapRef.current = map
       maplibreModuleRef.current = maplibregl
+
+      if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+        resizeObserver = new ResizeObserver(() => {
+          if (!cancelled && maplibreMapRef.current) {
+            maplibreMapRef.current.resize()
+          }
+        })
+        resizeObserver.observe(containerRef.current)
+      }
     })
 
     return () => {
       cancelled = true
+      if (resizeObserver) {
+        resizeObserver.disconnect()
+        resizeObserver = null
+      }
       if (maplibreMapRef.current) {
         maplibreMapRef.current.remove()
         maplibreMapRef.current = null
       }
       maplibreModuleRef.current = null
       maplibreHoverMarkerRef.current = null
+      routeMarkersRef.current = []
       setMaplibreReady(false)
     }
   }, [active, trackPoints, waypoints, bounds, containerRef])
@@ -340,6 +490,13 @@ export function useMaplibreMap({
     const map = maplibreMapRef.current
     if (!map || !maplibreReady) return
 
+    if (map.getLayer("map-background")) {
+      map.setPaintProperty(
+        "map-background",
+        "background-color",
+        isSatellite || isDark ? "#091820" : "#eae8e1"
+      )
+    }
     if (map.getLayer("osm")) {
       map.setLayoutProperty(
         "osm",
@@ -380,6 +537,21 @@ export function useMaplibreMap({
       )
     }
   }, [isSatellite, isDark, maplibreReady])
+
+  // Toggle visibility of Start/Finish/Waypoint route markers
+  useEffect(() => {
+    if (!maplibreReady) return
+    for (const entry of routeMarkersRef.current) {
+      if (!showMarkers) {
+        entry.el.style.display = "none"
+      } else if (isFlyoverModeRef.current) {
+        entry.el.style.display =
+          flyoverCurrentDistRef.current >= entry.distance ? "" : "none"
+      } else {
+        entry.el.style.display = ""
+      }
+    }
+  }, [showMarkers, maplibreReady])
 
   // Hover marker
   useEffect(() => {
@@ -515,10 +687,279 @@ export function useMaplibreMap({
     )
   }, [bounds, is3D, maplibreReady])
 
+  const setFlyoverFrame = useCallback(
+    (frame: FlyoverFramePayload) => {
+      const map = maplibreMapRef.current
+      const ml = maplibreModuleRef.current
+      if (!map || !maplibreReady || !ml) return
+
+      // Ensure 3D terrain relief & high pitch capability during flyover
+      if (map.getMaxPitch() < 85) {
+        map.setMaxPitch(85)
+      }
+      if (!map.getTerrain()) {
+        map.setTerrain({ source: "terrain", exaggeration: 1.5 })
+      }
+
+      // Hide pre-drawn route/segment lines so the trail only appears as the dot passes each coordinate
+      for (const layerId of [
+        "route-line",
+        "segment-highlight",
+        "segment-highlight-casing",
+      ]) {
+        if (
+          map.getLayer(layerId) &&
+          map.getLayoutProperty(layerId, "visibility") !== "none"
+        ) {
+          map.setLayoutProperty(layerId, "visibility", "none")
+        }
+      }
+
+      const progressSource = map.getSource("flyover-progress")
+      if (progressSource && frame.completedCoords.length >= 2) {
+        progressSource.setData({
+          type: "Feature",
+          properties: {},
+          geometry: {
+            type: "LineString",
+            coordinates: frame.completedCoords,
+          },
+        })
+      }
+
+      const markerPos = frame.markerLngLat ?? frame.center
+      const headSource = map.getSource("flyover-head")
+      if (headSource) {
+        headSource.setData({
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              properties: {},
+              geometry: {
+                type: "Point",
+                coordinates: markerPos,
+              },
+            },
+          ],
+        })
+      }
+
+      // Lock map camera interactions during Flyover so the camera cannot be dragged, panned, or zoomed
+      if (!isFlyoverModeRef.current) {
+        map.dragPan?.disable?.()
+        map.dragRotate?.disable?.()
+        map.scrollZoom?.disable?.()
+        map.boxZoom?.disable?.()
+        map.doubleClickZoom?.disable?.()
+        map.keyboard?.disable?.()
+        map.touchZoomRotate?.disable?.()
+        map.touchPitch?.disable?.()
+      }
+
+      // Progressive marker reveal: markers only appear with a spring pop-up-in animation
+      // once the runner dot has passed their route distance (and respect the showMarkers toggle).
+      isFlyoverModeRef.current = true
+      if (typeof frame.currentDistance === "number") {
+        flyoverCurrentDistRef.current = frame.currentDistance
+        for (const entry of routeMarkersRef.current) {
+          entry.labelEl.style.display = ""
+          const passed = frame.currentDistance >= entry.distance
+          if (passed && !entry.revealed) {
+            entry.revealed = true
+            if (showMarkersRef.current) {
+              entry.el.style.display = ""
+              entry.inner.animate?.(
+                [
+                  {
+                    opacity: 0,
+                    transform: "scale(0) translateY(8px)",
+                  },
+                  {
+                    opacity: 1,
+                    transform: "scale(1.2) translateY(-3px)",
+                    offset: 0.65,
+                  },
+                  {
+                    opacity: 1,
+                    transform: "scale(1) translateY(0)",
+                  },
+                ],
+                {
+                  duration: 380,
+                  easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+                  fill: "both",
+                }
+              )
+            }
+          } else if (!passed) {
+            if (entry.revealed) {
+              entry.revealed = false
+            }
+            entry.el.style.display = "none"
+          } else {
+            entry.el.style.display = showMarkersRef.current ? "" : "none"
+          }
+        }
+      }
+
+      // Single clean jumpTo per frame — MapLibre v5 natively elevates focal point onto 3D terrain at `center`,
+      // eliminating the project/unproject raycast feedback loop that caused high-frequency camera shake.
+      map.jumpTo({
+        center: frame.center,
+        bearing: frame.bearing,
+        pitch: frame.pitch,
+        zoom: frame.zoom,
+        padding: { top: 0, bottom: 0, left: 0, right: 0 },
+      })
+    },
+    [maplibreReady]
+  )
+
+  const clearFlyover = useCallback(
+    (restoreIs3D: boolean) => {
+      const map = maplibreMapRef.current
+      if (!map || !maplibreReady) return
+
+      const progressSource = map.getSource("flyover-progress")
+      if (progressSource) {
+        progressSource.setData({
+          type: "Feature",
+          properties: {},
+          geometry: {
+            type: "LineString",
+            coordinates: [],
+          },
+        })
+      }
+
+      const headSource = map.getSource("flyover-head")
+      if (headSource) {
+        headSource.setData({
+          type: "FeatureCollection",
+          features: [],
+        })
+      }
+
+      // Restore the regular full-route and segment highlight lines, route markers, and camera interactions
+      isFlyoverModeRef.current = false
+      map.dragPan?.enable?.()
+      map.dragRotate?.enable?.()
+      map.scrollZoom?.enable?.()
+      map.boxZoom?.enable?.()
+      map.doubleClickZoom?.enable?.()
+      map.keyboard?.enable?.()
+      map.touchZoomRotate?.enable?.()
+      if (restoreIs3D) {
+        map.touchPitch?.enable?.()
+      }
+      flyoverCurrentDistRef.current = 0
+      for (const entry of routeMarkersRef.current) {
+        entry.revealed = false
+        entry.labelEl.style.display = "none"
+        entry.el.style.display = ""
+      }
+      for (const layerId of [
+        "route-line",
+        "segment-highlight",
+        "segment-highlight-casing",
+      ]) {
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, "visibility", "visible")
+        }
+      }
+
+      prevIs3DRef.current = restoreIs3D
+      if (!restoreIs3D) {
+        if (map.touchPitch) map.touchPitch.disable()
+        map.setTerrain(null)
+        map.setMaxPitch(0)
+      }
+
+      map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })
+
+      // Wait 1 animation frame so React exits fullscreen DOM layout before resizing & fitting bounds
+      window.requestAnimationFrame(() => {
+        const activeMap = maplibreMapRef.current
+        if (!activeMap) return
+        activeMap.resize()
+        activeMap.fitBounds(
+          [
+            [bounds[0][1], bounds[0][0]],
+            [bounds[1][1], bounds[1][0]],
+          ],
+          {
+            padding: 50,
+            pitch: restoreIs3D ? 60 : 0,
+            bearing: restoreIs3D ? -20 : 0,
+            duration: 600,
+          }
+        )
+      })
+    },
+    [bounds, maplibreReady]
+  )
+
+  const getMapCanvas = useCallback((): HTMLCanvasElement | null => {
+    return maplibreMapRef.current?.getCanvas?.() ?? null
+  }, [])
+
+  const projectLngLat = useCallback(
+    (lngLat: [number, number]): { x: number; y: number } | null => {
+      const map = maplibreMapRef.current
+      if (!map || !maplibreReady) return null
+      const pt = map.project(lngLat)
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null
+      return { x: pt.x, y: pt.y }
+    },
+    [maplibreReady]
+  )
+
+  /**
+   * Waits until current viewport Satellite + 3D Terrain DEM tiles finish downloading (or timeoutMs elapses)
+   * so 60fps Flyover playback and video recording never start over unloaded black terrain tiles.
+   */
+  const waitForMapIdle = useCallback((timeoutMs = 3500): Promise<void> => {
+    const map = maplibreMapRef.current
+    if (!map) return Promise.resolve()
+
+    return new Promise((resolve) => {
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        clearTimeout(timer)
+        map.off?.("idle", finish)
+        resolve()
+      }
+
+      const timer = setTimeout(finish, timeoutMs)
+
+      // Defer 1 frame so any pending setTerrain / layer visibility / jumpTo queues its tile requests first
+      window.requestAnimationFrame(() => {
+        if (done || !maplibreMapRef.current) {
+          finish()
+          return
+        }
+        map.triggerRepaint?.()
+        if (map.areTilesLoaded?.() && map.loaded?.()) {
+          finish()
+          return
+        }
+        map.once("idle", finish)
+      })
+    })
+  }, [])
+
   return {
     mapReady: maplibreReady,
     maplibreReady,
     resize,
     resetView,
+    setFlyoverFrame,
+    clearFlyover,
+    getMapCanvas,
+    projectLngLat,
+    waitForMapIdle,
   }
 }
