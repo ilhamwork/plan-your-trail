@@ -11,6 +11,9 @@ import {
   Flag,
   Sun,
   Timer,
+  Video,
+  RectangleHorizontal,
+  RectangleVertical,
 } from "lucide-react"
 import type { Waypoint } from "@/lib/types"
 import { useEntitlements } from "@/lib/entitlements"
@@ -22,20 +25,22 @@ interface ProFeaturesTeaserProps {
 }
 
 /**
- * Unified Pro features teaser for logged-in Free users.
- * Combines Cutoff Estimator per Checkpoint and Hourly Weather Forecast
- * into a single section with a Pro upgrade CTA.
+ * Unified Pro features teaser for Guest and logged-in Free users.
+ * Combines Finish Time Estimator, Cutoff Estimator per Checkpoint, Hourly Weather,
+ * and 3D Flyover into a single section with a Pro plan CTA.
  */
 export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
-  const { user, can } = useEntitlements()
+  const { user, can, isLoading } = useEntitlements()
   const { t } = useI18n()
 
   const hasPaceAccess = can("pace_basic")
   const hasCutoffAccess = can("cutoff_estimator")
   const hasHourlyAccess = can("weather_hourly")
+  const hasFlyoverAccess = can("flyover_3d")
 
   const shouldShow =
-    !!user && (!hasPaceAccess || !hasCutoffAccess || !hasHourlyAccess)
+    !isLoading &&
+    (!hasPaceAccess || !hasCutoffAccess || !hasHourlyAccess || !hasFlyoverAccess)
 
   useEffect(() => {
     if (!shouldShow) return
@@ -84,7 +89,7 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
             </p>
 
             <div aria-hidden="true" className="mt-3 space-y-2.5">
-              {/* Segmented level control preview */}
+              {/* Segmented level & effort control preview */}
               <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted p-1 text-center text-[11px] font-semibold">
                 <span className="rounded-lg py-1.5 text-muted-foreground">
                   {t("paceCalc.levelBeginner")}
@@ -97,14 +102,14 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                 </span>
               </div>
 
-              {/* Hero output card preview */}
+              {/* Hero output card preview matching FinishTimeEstimator */}
               <div className="rounded-2xl border border-primary/20 bg-secondary p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-muted-foreground">
                     {t("paceCalc.outputLabel")}
                   </span>
                   <span className="rounded-md bg-card px-2 py-0.5 text-[10px] font-bold text-primary ring-1 ring-border">
-                    {t("paceCalc.examplePresetBadge")}
+                    {t("paceCalc.effortMedium")}
                   </span>
                 </div>
                 <div className="mt-1 flex items-baseline justify-between gap-2">
@@ -112,6 +117,18 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                     {t("pace.exampleDuration")}
                   </span>
                   <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-primary/15 pt-2 text-[11px] tabular-nums">
+                  <span className="font-semibold text-foreground">
+                    {t("cutoff.totalFinish")}
+                  </span>
+                  <span className="font-extrabold text-primary">13:12</span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                  <span className="font-semibold text-foreground">
+                    {t("paceCalc.targetHrLabel")}
+                  </span>
+                  <span className="font-bold text-primary">143 - 156 bpm</span>
                 </div>
               </div>
             </div>
@@ -155,12 +172,17 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-                      KM {(wp.distance / 1000).toFixed(1)}
+                      KM {(wp.distance / 1000).toFixed(1)} · WS 5m
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-border">
-                    {t("proTeaser.proCell")}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
+                    <span className="text-xs font-bold text-foreground">
+                      {i === 0 ? "08:45" : "11:20"}
+                    </span>
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200">
+                      {t("paceCalc.cotStatusSafe")}
+                    </span>
+                  </div>
                 </div>
               ))}
 
@@ -171,9 +193,10 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
                     {t("cutoff.finishLabel")}
                   </span>
                 </div>
-                <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-primary/20">
-                  {t("proTeaser.proCell")}
-                </span>
+                <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
+                  <span className="text-xs font-extrabold text-primary">13:12</span>
+                  <Lock className="h-3 w-3 text-muted-foreground" />
+                </div>
               </div>
             </div>
           </div>
@@ -292,19 +315,84 @@ export function ProFeaturesTeaser({ waypoints = [] }: ProFeaturesTeaserProps) {
             </div>
           </div>
         )}
+
+        {/* 4. 3D Flyover & Video Export */}
+        {!hasFlyoverAccess && (
+          <div className="border-t border-border pt-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Video className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <h4 className="text-sm font-bold text-foreground">
+                  {t("proTeaser.flyoverTitle")}
+                </h4>
+              </div>
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                Pro
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("proTeaser.flyoverDesc")}
+            </p>
+
+            <div
+              aria-hidden="true"
+              className="mt-3 rounded-2xl border border-primary/20 bg-secondary p-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                  <RectangleHorizontal className="h-3.5 w-3.5 text-primary" />
+                  <span>Horizontal 16:9</span>
+                  <span>·</span>
+                  <RectangleVertical className="h-3.5 w-3.5 text-primary" />
+                  <span>Vertical 9:16</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                </div>
+              </div>
+
+              <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-primary/15 pt-2.5 text-center tabular-nums">
+                <div>
+                  <p className="text-[10px] font-medium text-muted-foreground">
+                    {t("flyover.statDistance")}
+                  </p>
+                  <p className="text-xs font-bold text-foreground">18.4 km</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-medium text-muted-foreground">
+                    {t("flyover.statElevation")}
+                  </p>
+                  <p className="text-xs font-bold text-foreground">2.140 m</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-medium text-muted-foreground">
+                    {t("flyover.statGain")}
+                  </p>
+                  <p className="text-xs font-bold text-primary">+1.320 m</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <p className="mt-5 rounded-xl border border-border bg-secondary/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
         {t("proTeaser.alsoIncluded")}
       </p>
 
-      {/* Pro Upgrade CTA */}
+      {/* Pro Plan / Upgrade CTA (secondary style for Guest so Auth Wall login remains primary) */}
       <div className="mt-4">
         <Link
           href="/pricing"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={
+            user
+              ? "flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              : "flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-primary bg-card px-6 py-2.5 text-sm font-semibold text-primary transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          }
         >
-          <span>{t("pricing.upgradeCtaShort")}</span>
+          <span>
+            {user ? t("pricing.upgradeCtaShort") : t("proTeaser.viewPlansCta")}
+          </span>
         </Link>
       </div>
     </section>
