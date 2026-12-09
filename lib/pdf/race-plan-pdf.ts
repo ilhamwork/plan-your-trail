@@ -458,16 +458,22 @@ export async function downloadRacePlanPdf(
   const marginX = 12
   const contentW = pageW - marginX * 2
 
+  const boxW = 24
+  const boxGap = 2.5
+  const metricsTotalW = boxW * 4 + boxGap * 3
+  const metricsStartX = pageW - marginX - metricsTotalW
+  const leftHeaderMaxW = metricsStartX - marginX - 6
+
   // ── 1. Compact Header ───────────────────────────────────────────────────────
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8)
   doc.setTextColor(27, 67, 50) // #1B4332
-  doc.text(strings.badge, marginX, 11)
+  doc.text(strings.badge, marginX, 11, { maxWidth: leftHeaderMaxW })
 
   doc.setFontSize(16)
   doc.setTextColor(17, 24, 39)
   const displayName = options.raceName.replace(/\.gpx$/i, "")
-  doc.text(displayName, marginX, 18)
+  doc.text(displayName, marginX, 18.5, { maxWidth: leftHeaderMaxW })
 
   // Metadata subtitle line
   const metaParts: string[] = []
@@ -512,7 +518,7 @@ export async function downloadRacePlanPdf(
   doc.setFont("helvetica", "normal")
   doc.setFontSize(8.5)
   doc.setTextColor(75, 85, 99)
-  doc.text(metaParts.join("   |   "), marginX, 23.5)
+  doc.text(metaParts.join("   |   "), marginX, 26.5, { maxWidth: contentW })
 
   // Right-side summary metrics pills
   const distKm = options.gpxData.stats.totalDistance / 1000
@@ -532,9 +538,7 @@ export async function downloadRacePlanPdf(
     },
   ]
 
-  const boxW = 24
-  const boxGap = 2.5
-  let boxX = pageW - marginX - (boxW * metricItems.length + boxGap * (metricItems.length - 1))
+  let boxX = metricsStartX
   for (const m of metricItems) {
     doc.setFillColor(250, 246, 241) // #FAF6F1
     doc.setDrawColor(229, 231, 235)
@@ -555,10 +559,10 @@ export async function downloadRacePlanPdf(
   // Divider under header
   doc.setDrawColor(27, 67, 50)
   doc.setLineWidth(0.6)
-  doc.line(marginX, 26.5, pageW - marginX, 26.5)
+  doc.line(marginX, 29.5, pageW - marginX, 29.5)
 
   // ── 2. Gradient Elevation Profile Chart ─────────────────────────────────────
-  let cursorY = 32
+  let cursorY = 35
   doc.setFont("helvetica", "bold")
   doc.setFontSize(10)
   doc.setTextColor(17, 24, 39)
