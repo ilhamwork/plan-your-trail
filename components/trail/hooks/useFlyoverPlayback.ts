@@ -1,8 +1,17 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { HighlightRange, TrackPoint } from "@/lib/types"
+import type {
+  FlyoverEnvMode,
+  HighlightRange,
+  TrackPoint,
+} from "@/lib/types"
+import type { HourlyWeatherData } from "@/lib/weather"
 import type { FlyoverFramePayload } from "../map/useMaplibreMap"
+import {
+  resolveFlyoverEnvironment,
+  type FlyoverEnvironmentState,
+} from "../map/flyover-environment"
 import {
   analyzeFlyoverCameraPlan,
   buildCompletedCoords,
@@ -26,12 +35,19 @@ interface UseFlyoverPlaybackOptions {
   trackPoints: TrackPoint[]
   highlightRange?: HighlightRange | null
   totalElevationGain?: number
+  raceDate?: string
+  startTime?: string
+  cutoffHours?: number | null
+  hourlyWeather?: HourlyWeatherData | null
   mapReady: boolean
   is3D: boolean
   setFlyoverFrame: (frame: FlyoverFramePayload) => void
   clearFlyover: (restoreIs3D: boolean) => void
   waitForMapIdle?: (timeoutMs?: number) => Promise<void>
-  onFrameRendered?: (state: InterpolatedFlyoverState) => void
+  onFrameRendered?: (
+    state: InterpolatedFlyoverState,
+    environment: FlyoverEnvironmentState
+  ) => void
   onPlaybackEnded?: () => void
 }
 
@@ -39,6 +55,10 @@ export function useFlyoverPlayback({
   trackPoints,
   highlightRange,
   totalElevationGain,
+  raceDate,
+  startTime,
+  cutoffHours,
+  hourlyWeather,
   mapReady,
   is3D,
   setFlyoverFrame,
@@ -54,9 +74,12 @@ export function useFlyoverPlayback({
   const [cameraMode, setCameraMode] = useState<FlyoverCameraMode>("follow")
   const [aspectRatio, setAspectRatio] = useState<FlyoverAspectRatio>("16:9")
   const [scope, setScopeState] = useState<FlyoverScope>("full")
+  const [envMode, setEnvMode] = useState<FlyoverEnvMode>("auto")
   const [timelineProgress, setTimelineProgress] = useState(0)
   const [currentState, setCurrentState] =
     useState<InterpolatedFlyoverState | null>(null)
+  const [currentEnvironment, setCurrentEnvironment] =
+    useState<FlyoverEnvironmentState | null>(null)
 
   const hasValidSegment = Boolean(
     highlightRange &&
@@ -209,6 +232,20 @@ export function useFlyoverPlayback({
       const cameraBearing = lerpBearing(0, aerialBearing, blend)
 
       const completedCoords = buildCompletedCoords(profile, state)
+      const gpxStartEpochMs = profile.points[0]?.time ?? null
+      const environment = resolveFlyoverEnvironment({
+        mode: envMode,
+        progress: timeline.trailProgress,
+        lat: state.point.lat,
+        lon: state.point.lon,
+        raceDate,
+        startTime,
+        cutoffHours,
+        hasGpxTime: profile.hasRealTimestamps,
+        elapsedSeconds: state.elapsedMs / 1000,
+        gpxStartEpochMs,
+        hourlyWeather,
+      })
 
       setFlyoverFrame({
         center: cameraCenter,
@@ -220,10 +257,11 @@ export function useFlyoverPlayback({
         topPaddingRatio: 0,
         centerBlend: blend,
         completedCoords,
+        environment,
       })
 
       // Composite video frames at full uncapped 60fps before throttling React HUD state updates
-      onFrameRenderedRef.current?.(state)
+      onFrameRenderedRef.current?.(state, environment)
 
       const now = performance.now()
       if (
@@ -235,9 +273,21 @@ export function useFlyoverPlayback({
         lastUiSyncRef.current = now
         setTimelineProgress(clamped)
         setCurrentState(state)
+        setCurrentEnvironment(environment)
       }
     },
-    [cameraMode, cameraPlan, mapReady, profile, setFlyoverFrame]
+    [
+      cameraMode,
+      cameraPlan,
+      cutoffHours,
+      envMode,
+      hourlyWeather,
+      mapReady,
+      profile,
+      raceDate,
+      setFlyoverFrame,
+      startTime,
+    ]
   )
 
   // Animation loop
@@ -289,6 +339,12 @@ export function useFlyoverPlayback({
     profile.totalDistance,
     speed,
   ])
+
+  // Immediately re-render lighting/weather when envMode, startTime, COT, or weather changes while paused
+  useEffect(() => {
+    if (!isActive || isPlaying || !mapReady) return
+    applyProgressFrame(progressRef.current, 0, true)
+  }, [applyProgressFrame, isActive, isPlaying, mapReady])
 
   const warmupAndAutoplay = useCallback(() => {
     const token = ++warmupSessionIdRef.current
@@ -360,6 +416,7 @@ export function useFlyoverPlayback({
     setIsActive(false)
     setTimelineProgress(0)
     setCurrentState(null)
+    setCurrentEnvironment(null)
     progressRef.current = 0
     smoothedZoomRef.current = null
     smoothedCenterRef.current = null
@@ -432,12 +489,15 @@ export function useFlyoverPlayback({
     setCameraMode,
     aspectRatio,
     setAspectRatio,
+    envMode,
+    setEnvMode,
     scope: effectiveScope,
     setScope,
     hasValidSegment,
     profile,
     timelineProgress,
     currentState,
+    currentEnvironment,
     startFlyover,
     stopFlyover,
     togglePlay,

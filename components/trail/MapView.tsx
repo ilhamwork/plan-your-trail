@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -12,6 +13,7 @@ import type {
   Waypoint,
   HighlightRange,
   RouteStats,
+  FlyoverWaypointStyle,
 } from "@/lib/types"
 import {
   LocateFixed,
@@ -30,9 +32,18 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css"
 import { useTheme } from "next-themes"
 import { ElevationChart } from "./ElevationChart"
-import { FlyoverControls, FlyoverViewportOverlay } from "./FlyoverControls"
+import {
+  FlyoverControls,
+  FlyoverViewportOverlay,
+  type FlyoverWaypointItem,
+} from "./FlyoverControls"
 import { ProFeatureLock } from "./ProFeatureLock"
 import { useMaplibreMap } from "./map/useMaplibreMap"
+import { FLYOVER_DEFAULT_LINE_COLOR } from "./map/map-constants"
+import { drawFlyoverEnvironmentOverlay } from "./map/flyover-environment"
+import { fetchHourlyWeatherAction } from "@/app/actions/weather"
+import type { HourlyWeatherData } from "@/lib/weather"
+import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
 import {
   FlyoverRecorderError,
   isFlyoverVideoSupported,
@@ -71,6 +82,9 @@ interface MapViewProps {
   topLeftSlot?: React.ReactNode
   betweenMapAndChartSlot?: React.ReactNode
   hideGradientControls?: boolean
+  raceDate?: string
+  startTime?: string
+  cutoffHours?: number | null
 }
 
 const emptySubscribe = () => () => {}
@@ -98,6 +112,9 @@ export function MapView({
   topLeftSlot,
   betweenMapAndChartSlot,
   hideGradientControls = false,
+  raceDate,
+  startTime,
+  cutoffHours,
 }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const { t } = useI18n()
@@ -120,13 +137,36 @@ export function MapView({
   const [showFlyoverLockModal, setShowFlyoverLockModal] = useState(false)
   const [isFlyoverActiveFlag, setIsFlyoverActiveFlag] = useState(false)
   const [showFlyoverMarkers, setShowFlyoverMarkers] = useState(true)
+  const [flyoverLineColor, setFlyoverLineColor] = useState<string>(
+    FLYOVER_DEFAULT_LINE_COLOR
+  )
+  const [flyoverWaypointStyles, setFlyoverWaypointStyles] = useState<
+    Record<string, FlyoverWaypointStyle>
+  >({})
+  const [flyoverStartTime, setFlyoverStartTime] = useState<string>(
+    startTime || DEFAULT_RACE_START_TIME
+  )
+  const [flyoverCutoffHours, setFlyoverCutoffHours] = useState<number | null>(
+    cutoffHours ?? null
+  )
+  const [flyoverHourlyWeather, setFlyoverHourlyWeather] =
+    useState<HourlyWeatherData | null>(null)
   const [isRecordingVideo, setIsRecordingVideo] = useState(false)
   const [flyoverStatusMsg, setFlyoverStatusMsg] = useState<string | null>(null)
   const [flyoverErrorMsg, setFlyoverErrorMsg] = useState<string | null>(null)
   const recorderRef = useRef<FlyoverRecorderSession | null>(null)
+  const envCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const wasFullscreenBeforeFlyoverRef = useRef(false)
   const wasChartVisibleBeforeFlyoverRef = useRef(false)
   const isChartVisible = !isFullscreen || showChart
+
+  useEffect(() => {
+    setFlyoverStartTime(startTime || DEFAULT_RACE_START_TIME)
+  }, [startTime])
+
+  useEffect(() => {
+    setFlyoverCutoffHours(cutoffHours ?? null)
+  }, [cutoffHours])
 
   // Hover synchronization between chart and map
   const [localHoveredPoint, setLocalHoveredPoint] = useState<TrackPoint | null>(
@@ -165,6 +205,8 @@ export function MapView({
     highlightRange,
     useGradientHighlight,
     showMarkers: isFlyoverActiveFlag ? showFlyoverMarkers : true,
+    flyoverLineColor,
+    flyoverWaypointStyles,
   })
 
   const finishRecordingIfActive = useCallback(
@@ -210,13 +252,17 @@ export function MapView({
     trackPoints,
     highlightRange,
     totalElevationGain: stats?.elevationGain,
+    raceDate,
+    startTime: flyoverStartTime,
+    cutoffHours: flyoverCutoffHours,
+    hourlyWeather: flyoverHourlyWeather,
     mapReady,
     is3D,
     setFlyoverFrame,
     clearFlyover,
     waitForMapIdle,
-    onFrameRendered: (state) => {
-      recorderRef.current?.renderFrame(state)
+    onFrameRendered: (state, environment) => {
+      recorderRef.current?.renderFrame(state, environment)
     },
     onPlaybackEnded: () => {
       void finishRecordingIfActive(
@@ -236,6 +282,97 @@ export function MapView({
   useEffect(() => {
     setIsFlyoverActiveFlag(flyover.isActive)
   }, [flyover.isActive])
+
+  // Fetch hourly weather forecast automatically when Flyover opens for Pro users
+  useEffect(() => {
+    if (!flyover.isActive || !canFlyover || trackPoints.length === 0) return
+    let cancelled = false
+    const centerLat = (bounds[0][0] + bounds[1][0]) / 2
+    const centerLon = (bounds[0][1] + bounds[1][1]) / 2
+    const todayIso = new Date().toISOString().slice(0, 10)
+    const targetDate =
+      raceDate && /^\d{4}-\d{2}-\d{2}$/.test(raceDate) ? raceDate : todayIso
+
+    void fetchHourlyWeatherAction({
+      lat: centerLat,
+      lon: centerLon,
+      date: targetDate,
+    }).then((res) => {
+      if (!cancelled && res.ok) {
+        setFlyoverHourlyWeather(res.data)
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [flyover.isActive, canFlyover, bounds, raceDate, trackPoints.length])
+
+  // Render live 2D atmospheric overlay (sky/horizon, stars, fog, rain, lightning) in Flyover preview
+  useEffect(() => {
+    const canvas = envCanvasRef.current
+    if (!flyover.isActive || !canvas || !flyover.currentEnvironment) return
+
+    let rafId = 0
+    const env = flyover.currentEnvironment
+
+    const draw = () => {
+      const parent = canvas.parentElement
+      if (!parent) return
+      const w = parent.clientWidth
+      const h = parent.clientHeight
+      if (w > 0 && h > 0) {
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w
+          canvas.height = h
+        }
+        const ctx = canvas.getContext("2d")
+        if (ctx) {
+          ctx.clearRect(0, 0, w, h)
+          drawFlyoverEnvironmentOverlay(ctx, w, h, env, performance.now())
+        }
+      }
+      if (
+        env.rainIntensity > 0.05 ||
+        env.weatherEffect === "storm" ||
+        env.nightFactor > 0.35
+      ) {
+        rafId = window.requestAnimationFrame(draw)
+      }
+    }
+
+    draw()
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+    }
+  }, [flyover.isActive, flyover.currentEnvironment, flyover.aspectRatio])
+
+  const flyoverWaypointItems = useMemo<FlyoverWaypointItem[]>(() => {
+    const items: FlyoverWaypointItem[] = []
+    if (trackPoints.length > 0) {
+      items.push({
+        key: "start",
+        name: "Start",
+        defaultColor: "#d82020ff",
+        defaultIcon: "flag",
+      })
+      items.push({
+        key: "finish",
+        name: "Finish",
+        defaultColor: "#34e02eff",
+        defaultIcon: "flag",
+      })
+    }
+    waypoints.forEach((wp, idx) => {
+      items.push({
+        key: wp.id ?? `wp-${idx}`,
+        name: wp.name,
+        defaultColor: "#3B82F6",
+        defaultIcon: "pin",
+      })
+    })
+    return items
+  }, [trackPoints.length, waypoints])
 
   const cancelVideoRecording = useCallback(() => {
     if (recorderRef.current) {
@@ -297,29 +434,36 @@ export function MapView({
 
       const videoMarkers: FlyoverVideoMarker[] = []
       if (trackPoints.length > 0) {
+        const startStyle = flyoverWaypointStyles["start"]
         videoMarkers.push({
           id: "start",
           label: "Start",
-          color: "#d82020",
+          color: startStyle?.color ?? "#d82020",
+          icon: startStyle?.icon ?? "flag",
           size: 40,
           lngLat: [trackPoints[0].lon, trackPoints[0].lat],
           distance: trackPoints[0].distance,
         })
         const lastPt = trackPoints[trackPoints.length - 1]
+        const finishStyle = flyoverWaypointStyles["finish"]
         videoMarkers.push({
           id: "finish",
           label: "Finish",
-          color: "#34e02e",
+          color: finishStyle?.color ?? "#34e02e",
+          icon: finishStyle?.icon ?? "flag",
           size: 32,
           lngLat: [lastPt.lon, lastPt.lat],
           distance: lastPt.distance,
         })
       }
       waypoints.forEach((wp, idx) => {
+        const key = wp.id || `wp-${idx}`
+        const wpStyle = flyoverWaypointStyles[key]
         videoMarkers.push({
-          id: wp.id || `wp-${idx}`,
+          id: key,
           label: wp.name,
-          color: "#3B82F6",
+          color: wpStyle?.color ?? "#3B82F6",
+          icon: wpStyle?.icon ?? "pin",
           size: 32,
           lngLat: [wp.lon, wp.lat],
           distance: wp.distance,
@@ -344,7 +488,8 @@ export function MapView({
           enabled: showFlyoverMarkers,
           markers: videoMarkers,
           projectLngLat,
-        }
+        },
+        flyover.currentEnvironment
       )
       recorderRef.current = session
       setIsRecordingVideo(true)
@@ -365,6 +510,7 @@ export function MapView({
   }, [
     flyover,
     flyoverTitle,
+    flyoverWaypointStyles,
     getMapCanvas,
     projectLngLat,
     showFlyoverMarkers,
@@ -497,10 +643,19 @@ export function MapView({
             style={{ position: "absolute", inset: 0 }}
           />
 
+          {/* Dynamic Flyover Atmosphere Canvas (sky/horizon, stars, fog, rain, lightning) */}
+          {flyover.isActive && (
+            <canvas
+              ref={envCanvasRef}
+              className="pointer-events-none absolute inset-0 z-5 h-full w-full"
+            />
+          )}
+
           {/* Pure Transparent Outlined Overlay inside 16:9 / 9:16 Flyover Frame */}
           {flyover.isActive && (
             <FlyoverViewportOverlay
               state={flyover.currentState}
+              environment={flyover.currentEnvironment}
               title={flyoverTitle}
               aspectRatio={flyover.aspectRatio}
             />
@@ -595,12 +750,6 @@ export function MapView({
                 aria-pressed={flyover.isActive}
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                {!canFlyover && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                    <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                    PRO
-                  </span>
-                )}
               </button>
             )}
           </div>
@@ -695,6 +844,7 @@ export function MapView({
         {flyover.isActive && (
           <FlyoverControls
             state={flyover.currentState}
+            environment={flyover.currentEnvironment}
             timelineProgress={flyover.timelineProgress}
             isPlaying={flyover.isPlaying}
             speed={flyover.speed}
@@ -709,6 +859,19 @@ export function MapView({
               (flyover.isPreparing ? t("flyover.preparingMap") : null)
             }
             errorMessage={flyoverErrorMsg}
+            lineColor={flyoverLineColor}
+            waypointItems={flyoverWaypointItems}
+            waypointStyles={flyoverWaypointStyles}
+            envMode={flyover.envMode}
+            startTime={flyoverStartTime}
+            cutoffHours={flyoverCutoffHours}
+            onLineColorChange={setFlyoverLineColor}
+            onWaypointStyleChange={(key, style) =>
+              setFlyoverWaypointStyles((prev) => ({ ...prev, [key]: style }))
+            }
+            onEnvModeChange={flyover.setEnvMode}
+            onStartTimeChange={setFlyoverStartTime}
+            onCutoffHoursChange={setFlyoverCutoffHours}
             onTogglePlay={flyover.togglePlay}
             onSeek={flyover.seekProgress}
             onSpeedChange={flyover.setSpeed}

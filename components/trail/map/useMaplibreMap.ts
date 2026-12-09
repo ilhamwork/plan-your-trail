@@ -1,12 +1,24 @@
 "use client"
 
 import { useEffect, useRef, useState, useCallback, RefObject } from "react"
-import type { TrackPoint, Waypoint, HighlightRange } from "@/lib/types"
+import type {
+  TrackPoint,
+  Waypoint,
+  HighlightRange,
+  WaypointIconType,
+  FlyoverWaypointStyle,
+} from "@/lib/types"
+import type { FlyoverEnvironmentState } from "./flyover-environment"
 import { escapeHtml } from "@/lib/html"
 import { formatKmLabel, formatElevation } from "@/lib/format"
 import { getGradientHexColor } from "@/lib/terrain-colors"
 import { createMarkerSvg3D } from "./markers"
-import { TILE_URLS, ATTRIBUTIONS, ROUTE_LINE_COLORS } from "./map-constants"
+import {
+  TILE_URLS,
+  ATTRIBUTIONS,
+  ROUTE_LINE_COLORS,
+  FLYOVER_DEFAULT_LINE_COLOR,
+} from "./map-constants"
 
 export interface FlyoverFramePayload {
   center: [number, number]
@@ -21,14 +33,21 @@ export interface FlyoverFramePayload {
   /** 0 = camera centered on overall route (flat-lay), 1 = camera locked on the runner dot */
   centerBlend?: number
   completedCoords: [number, number, number][]
+  /** Dynamic solar + weather lighting state for Flyover */
+  environment?: FlyoverEnvironmentState
 }
 
 interface RouteMarkerEntry {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   marker: any
+  key: string
+  defaultColor: string
+  defaultIcon: WaypointIconType
+  size: number
   el: HTMLDivElement
   inner: HTMLDivElement
   labelEl: HTMLSpanElement
+  svgWrap: HTMLDivElement
   distance: number
   revealed: boolean
 }
@@ -46,6 +65,8 @@ interface UseMaplibreMapOptions {
   highlightRange?: HighlightRange | null
   useGradientHighlight?: boolean
   showMarkers?: boolean
+  flyoverLineColor?: string
+  flyoverWaypointStyles?: Record<string, FlyoverWaypointStyle>
 }
 
 export function useMaplibreMap({
@@ -61,6 +82,8 @@ export function useMaplibreMap({
   highlightRange,
   useGradientHighlight = false,
   showMarkers = true,
+  flyoverLineColor = FLYOVER_DEFAULT_LINE_COLOR,
+  flyoverWaypointStyles,
 }: UseMaplibreMapOptions) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const maplibreMapRef = useRef<any>(null)
@@ -71,6 +94,10 @@ export function useMaplibreMap({
   const flyoverCurrentDistRef = useRef(0)
   const showMarkersRef = useRef(showMarkers)
   showMarkersRef.current = showMarkers
+  const flyoverLineColorRef = useRef(flyoverLineColor)
+  flyoverLineColorRef.current = flyoverLineColor
+  const flyoverWaypointStylesRef = useRef(flyoverWaypointStyles)
+  flyoverWaypointStylesRef.current = flyoverWaypointStyles
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const maplibreModuleRef = useRef<any>(null)
   const [maplibreReady, setMaplibreReady] = useState(false)
@@ -310,9 +337,12 @@ export function useMaplibreMap({
           routeMarkersRef.current = []
 
           const registerMarker = (
+            key: string,
             lngLat: [number, number],
             label: string,
-            svgHtml: string,
+            defaultColor: string,
+            size: number,
+            defaultIcon: WaypointIconType,
             popupHtml: string,
             distance: number
           ) => {
@@ -343,7 +373,7 @@ export function useMaplibreMap({
             labelEl.style.pointerEvents = "none"
 
             const svgWrap = document.createElement("div")
-            svgWrap.innerHTML = svgHtml
+            svgWrap.innerHTML = createMarkerSvg3D(defaultColor, size, defaultIcon)
 
             inner.appendChild(labelEl)
             inner.appendChild(svgWrap)
@@ -373,9 +403,14 @@ export function useMaplibreMap({
 
             routeMarkersRef.current.push({
               marker,
+              key,
+              defaultColor,
+              defaultIcon,
+              size,
               el,
               inner,
               labelEl,
+              svgWrap,
               distance,
               revealed: false,
             })
@@ -383,9 +418,12 @@ export function useMaplibreMap({
 
           // Start marker
           registerMarker(
+            "start",
             [trackPoints[0].lon, trackPoints[0].lat],
             "Start",
-            createMarkerSvg3D("#d82020ff", 40),
+            "#d82020ff",
+            40,
+            "flag",
             `<strong>Start</strong><br/>${formatKmLabel(trackPoints[0].distance)} · ${formatElevation(trackPoints[0].ele)}`,
             trackPoints[0].distance
           )
@@ -393,23 +431,30 @@ export function useMaplibreMap({
           // Finish marker
           const last = trackPoints[trackPoints.length - 1]
           registerMarker(
+            "finish",
             [last.lon, last.lat],
             "Finish",
-            createMarkerSvg3D("#34e02eff", 32),
+            "#34e02eff",
+            32,
+            "flag",
             `<strong>Finish</strong><br/>${formatKmLabel(last.distance)} · ${formatElevation(last.ele)}`,
             last.distance
           )
 
           // Waypoint markers
-          for (const wp of waypoints) {
+          waypoints.forEach((wp, wpIdx) => {
+            const wpKey = wp.id ?? `wp-${wpIdx}`
             registerMarker(
+              wpKey,
               [wp.lon, wp.lat],
               wp.name,
-              createMarkerSvg3D("#3B82F6", 32),
+              "#3B82F6",
+              32,
+              "pin",
               `<strong>${escapeHtml(wp.name)}</strong><br/>${formatKmLabel(wp.distance)} · ${formatElevation(wp.ele)}`,
               wp.distance
             )
-          }
+          })
         }
 
         setMaplibreReady(true)
@@ -664,6 +709,30 @@ export function useMaplibreMap({
     }
   }, [highlightRange, maplibreReady, useGradientHighlight])
 
+  // Live-update Flyover-only line color & waypoint icons/colors while Flyover is active (even when paused)
+  useEffect(() => {
+    const map = maplibreMapRef.current
+    if (!map || !maplibreReady || !isFlyoverModeRef.current) return
+
+    const activeLineColor = flyoverLineColor || FLYOVER_DEFAULT_LINE_COLOR
+    if (map.getLayer("flyover-progress-line")) {
+      map.setPaintProperty("flyover-progress-line", "line-color", activeLineColor)
+    }
+    if (map.getLayer("flyover-head-dot")) {
+      map.setPaintProperty("flyover-head-dot", "circle-color", activeLineColor)
+    }
+    if (map.getLayer("flyover-head-glow")) {
+      map.setPaintProperty("flyover-head-glow", "circle-color", activeLineColor)
+    }
+
+    for (const entry of routeMarkersRef.current) {
+      const override = flyoverWaypointStyles?.[entry.key]
+      const color = override?.color ?? entry.defaultColor
+      const icon = override?.icon ?? entry.defaultIcon
+      entry.svgWrap.innerHTML = createMarkerSvg3D(color, entry.size, icon)
+    }
+  }, [flyoverLineColor, flyoverWaypointStyles, maplibreReady])
+
   const resize = useCallback(() => {
     if (maplibreMapRef.current) {
       maplibreMapRef.current.resize()
@@ -745,6 +814,48 @@ export function useMaplibreMap({
         })
       }
 
+      // Apply Flyover-only custom line color & waypoint styles
+      const activeLineColor =
+        flyoverLineColorRef.current || FLYOVER_DEFAULT_LINE_COLOR
+      if (map.getLayer("flyover-progress-line")) {
+        map.setPaintProperty(
+          "flyover-progress-line",
+          "line-color",
+          activeLineColor
+        )
+      }
+      if (map.getLayer("flyover-head-dot")) {
+        map.setPaintProperty("flyover-head-dot", "circle-color", activeLineColor)
+      }
+      if (map.getLayer("flyover-head-glow")) {
+        map.setPaintProperty(
+          "flyover-head-glow",
+          "circle-color",
+          activeLineColor
+        )
+      }
+
+      // Apply dynamic solar + weather environment to satellite raster & 3D terrain light
+      if (frame.environment) {
+        if (map.getLayer("satellite")) {
+          map.setPaintProperty(
+            "satellite",
+            "raster-brightness-max",
+            frame.environment.rasterBrightnessMax
+          )
+          map.setPaintProperty(
+            "satellite",
+            "raster-saturation",
+            frame.environment.rasterSaturation
+          )
+        }
+        try {
+          map.setLight?.(frame.environment.lightConfig)
+        } catch {
+          // Ignore if test mock does not implement setLight
+        }
+      }
+
       // Lock map camera interactions during Flyover so the camera cannot be dragged, panned, or zoomed
       if (!isFlyoverModeRef.current) {
         map.dragPan?.disable?.()
@@ -767,6 +878,14 @@ export function useMaplibreMap({
           const passed = frame.currentDistance >= entry.distance
           if (passed && !entry.revealed) {
             entry.revealed = true
+            const override = flyoverWaypointStylesRef.current?.[entry.key]
+            if (override) {
+              entry.svgWrap.innerHTML = createMarkerSvg3D(
+                override.color ?? entry.defaultColor,
+                entry.size,
+                override.icon ?? entry.defaultIcon
+              )
+            }
             if (showMarkersRef.current) {
               entry.el.style.display = ""
               entry.inner.animate?.(
@@ -858,6 +977,25 @@ export function useMaplibreMap({
         entry.revealed = false
         entry.labelEl.style.display = "none"
         entry.el.style.display = ""
+        entry.svgWrap.innerHTML = createMarkerSvg3D(
+          entry.defaultColor,
+          entry.size,
+          entry.defaultIcon
+        )
+      }
+      if (map.getLayer("satellite")) {
+        map.setPaintProperty("satellite", "raster-brightness-max", 1)
+        map.setPaintProperty("satellite", "raster-saturation", 0)
+      }
+      try {
+        map.setLight?.({
+          anchor: "viewport",
+          color: "#ffffff",
+          intensity: 0.5,
+          position: [1.15, 210, 30],
+        })
+      } catch {
+        // Ignore if test mock does not implement setLight
       }
       for (const layerId of [
         "route-line",

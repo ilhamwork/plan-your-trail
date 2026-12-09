@@ -1,5 +1,11 @@
+import type { WaypointIconType } from "@/lib/types"
 import type { InterpolatedFlyoverState } from "./flyover-math"
 import type { FlyoverAspectRatio } from "../hooks/useFlyoverPlayback"
+import { drawMarkerPinCanvas } from "./markers"
+import {
+  drawFlyoverEnvironmentOverlay,
+  type FlyoverEnvironmentState,
+} from "./flyover-environment"
 
 export interface FlyoverOverlayLabels {
   title: string
@@ -16,6 +22,7 @@ export interface FlyoverVideoMarker {
   id: string
   label: string
   color: string
+  icon?: WaypointIconType
   size: number
   lngLat: [number, number]
   distance: number
@@ -28,7 +35,10 @@ export interface FlyoverMarkerRenderOptions {
 }
 
 export interface FlyoverRecorderSession {
-  renderFrame: (state: InterpolatedFlyoverState) => void
+  renderFrame: (
+    state: InterpolatedFlyoverState,
+    environment?: FlyoverEnvironmentState
+  ) => void
   finish: () => Promise<{ blob: Blob; extension: "mp4" | "webm"; mimeType: string }>
   cancel: () => void
 }
@@ -141,13 +151,6 @@ function drawCoverCanvas(
   return { sx, sy, sw, sh, srcW, srcH, cssW, cssH }
 }
 
-const PIN_BODY_PATH =
-  typeof Path2D !== "undefined"
-    ? new Path2D(
-        "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 15.014 4 10a8 8 0 0 1 16 0"
-      )
-    : null
-
 function drawProjectedMarkers(
   ctx: CanvasRenderingContext2D,
   outW: number,
@@ -204,33 +207,8 @@ function drawProjectedMarkers(
     ctx.translate(destX, destY + offsetY)
     ctx.scale(popScale, popScale)
 
-    // Draw 3D SVG-matching pin anchored at bottom center (12, 22)
-    const pinScale = m.size / 24
-    if (PIN_BODY_PATH) {
-      ctx.save()
-      ctx.scale(pinScale, pinScale)
-      ctx.translate(-12, -22)
-      ctx.shadowColor = "rgba(0, 0, 0, 0.35)"
-      ctx.shadowBlur = 4
-      ctx.shadowOffsetY = 2
-      ctx.fillStyle = m.color
-      ctx.fill(PIN_BODY_PATH)
-
-      ctx.shadowColor = "transparent"
-      ctx.shadowBlur = 0
-      ctx.shadowOffsetY = 0
-      ctx.strokeStyle = "#FFFFFF"
-      ctx.lineWidth = 2
-      ctx.lineJoin = "round"
-      ctx.lineCap = "round"
-      ctx.stroke(PIN_BODY_PATH)
-
-      ctx.beginPath()
-      ctx.arc(12, 10, 3, 0, Math.PI * 2)
-      ctx.fillStyle = "#FFFFFF"
-      ctx.fill()
-      ctx.restore()
-    }
+    // Draw 3D SVG-matching pin + custom icon anchored at bottom center (0, 0)
+    drawMarkerPinCanvas(ctx, 0, 0, m.color, m.size, m.icon ?? "pin")
 
     // Draw crisp outlined label above pin
     if (m.label) {
@@ -306,6 +284,33 @@ function drawLogoWithShadow(
   return ctx.measureText("PlanYourTrail").width
 }
 
+function formatEnvHudBadge(env?: FlyoverEnvironmentState | null): string | null {
+  if (!env) return null
+  const phaseLabel =
+    env.solarPhase === "sunrise"
+      ? "Sunrise"
+      : env.solarPhase === "sunset"
+        ? "Sunset"
+        : env.solarPhase === "night"
+          ? "Night"
+          : "Day"
+  const weatherLabel =
+    env.weatherEffect === "storm"
+      ? "Storm"
+      : env.weatherEffect === "rain"
+        ? "Rain"
+        : env.weatherEffect === "fog"
+          ? "Fog"
+          : null
+  const parts = [
+    env.dayOffset > 0 ? `+${env.dayOffset}d ${env.clockTimeLabel}` : env.clockTimeLabel,
+    phaseLabel,
+  ]
+  if (weatherLabel) parts.push(weatherLabel)
+  if (env.temperatureC !== null) parts.push(`${env.temperatureC}°C`)
+  return parts.join(" · ")
+}
+
 function drawHudOverlay(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -313,7 +318,8 @@ function drawHudOverlay(
   aspectRatio: FlyoverAspectRatio,
   state: InterpolatedFlyoverState,
   labels: FlyoverOverlayLabels,
-  logoImg: HTMLImageElement | null
+  logoImg: HTMLImageElement | null,
+  environment?: FlyoverEnvironmentState | null
 ) {
   const isVertical = aspectRatio === "9:16"
   const centerX = width / 2
@@ -398,6 +404,8 @@ function drawHudOverlay(
       ? logoImg.naturalWidth / logoImg.naturalHeight
       : 4.535
 
+  const envBadge = formatEnvHudBadge(environment)
+
   if (isVertical) {
     // Vertical (9:16): Logo separated higher at top-center; Title (smaller than logo) + Stats in upper 1/3
     const logoTopPad = 28
@@ -424,9 +432,24 @@ function drawHudOverlay(
         3.5,
         width - 48
       )
-      cursorY += 30
+      cursorY += 28
     } else {
       cursorY += 4
+    }
+
+    if (envBadge) {
+      ctx.textAlign = "center"
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif"
+      drawOutlinedText(
+        ctx,
+        envBadge,
+        centerX,
+        cursorY,
+        "#E2E8F0",
+        3,
+        width - 48
+      )
+      cursorY += 20
     }
 
     drawCenteredStatsRow(cursorY + 6, 30)
@@ -442,6 +465,20 @@ function drawHudOverlay(
       topPad,
       logoH
     )
+
+    if (envBadge) {
+      ctx.textAlign = "center"
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif"
+      drawOutlinedText(
+        ctx,
+        envBadge,
+        centerX,
+        topPad + logoH + 6,
+        "#E2E8F0",
+        3,
+        width - 96
+      )
+    }
 
     const statsY = height - 58
     if (safeTitle) {
@@ -482,7 +519,8 @@ export async function startFlyoverRecorder(
   labels: FlyoverOverlayLabels,
   aspectRatio: FlyoverAspectRatio,
   initialState?: InterpolatedFlyoverState | null,
-  markerOptions?: FlyoverMarkerRenderOptions
+  markerOptions?: FlyoverMarkerRenderOptions,
+  initialEnvironment?: FlyoverEnvironmentState | null
 ): Promise<FlyoverRecorderSession> {
   if (typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new FlyoverRecorderError(
@@ -538,6 +576,15 @@ export async function startFlyoverRecorder(
   }
 
   if (initialState) {
+    if (initialEnvironment) {
+      drawFlyoverEnvironmentOverlay(
+        ctx,
+        outW,
+        outH,
+        initialEnvironment,
+        performance.now()
+      )
+    }
     drawProjectedMarkers(
       ctx,
       outW,
@@ -547,7 +594,16 @@ export async function startFlyoverRecorder(
       markerOptions,
       revealedAtMap
     )
-    drawHudOverlay(ctx, outW, outH, aspectRatio, initialState, labels, logoImg)
+    drawHudOverlay(
+      ctx,
+      outW,
+      outH,
+      aspectRatio,
+      initialState,
+      labels,
+      logoImg,
+      initialEnvironment
+    )
   }
 
   const stream = compositeCanvas.captureStream(60)
@@ -593,10 +649,22 @@ export async function startFlyoverRecorder(
   recorder.start()
 
   return {
-    renderFrame: (state: InterpolatedFlyoverState) => {
+    renderFrame: (
+      state: InterpolatedFlyoverState,
+      environment?: FlyoverEnvironmentState
+    ) => {
       if (cancelled || recorder.state !== "recording") return
       try {
         const crop = drawCoverCanvas(ctx, mapCanvas, outW, outH)
+        if (environment) {
+          drawFlyoverEnvironmentOverlay(
+            ctx,
+            outW,
+            outH,
+            environment,
+            performance.now()
+          )
+        }
         drawProjectedMarkers(
           ctx,
           outW,
@@ -606,7 +674,16 @@ export async function startFlyoverRecorder(
           markerOptions,
           revealedAtMap
         )
-        drawHudOverlay(ctx, outW, outH, aspectRatio, state, labels, logoImg)
+        drawHudOverlay(
+          ctx,
+          outW,
+          outH,
+          aspectRatio,
+          state,
+          labels,
+          logoImg,
+          environment
+        )
       } catch {
         // Ignore transient draw errors mid-stream
       }

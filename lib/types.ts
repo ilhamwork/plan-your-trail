@@ -7,6 +7,30 @@ export interface TrackPoint {
   time?: number; // optional UTC epoch ms from GPX <time>
 }
 
+export type WaypointIconType =
+  | "pin"
+  | "flag"
+  | "water"
+  | "food"
+  | "camp"
+  | "summit"
+  | "alert"
+  | "medical"
+
+export type FlyoverEnvMode =
+  | "auto"
+  | "day"
+  | "sunrise"
+  | "sunset"
+  | "night"
+  | "rain"
+  | "storm"
+
+export interface FlyoverWaypointStyle {
+  color?: string
+  icon?: WaypointIconType
+}
+
 export interface Waypoint {
   id?: string;
   isFromGpx?: boolean;
