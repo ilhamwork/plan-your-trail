@@ -5,6 +5,7 @@ const TAG_RE = /<(\/?)(trk|trkseg|trkpt|rte|rtept|wpt)(?=[\s>\/])([^>]*)>/g;
 const LAT_RE = /(?:^|\s)lat\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 const LON_RE = /(?:^|\s)lon\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 const ELE_RE = /<ele(?:\s[^>]*)?>([^<]*)</;
+const TIME_RE = /<time(?:\s[^>]*)?>([^<]*)</;
 const NAME_RE = /<name(?:\s[^>]*)?>([\s\S]*?)<\/name>/;
 
 function attr(re: RegExp, s: string): string | null {
@@ -120,10 +121,13 @@ export function extractRegex(text: string): ExtractedGPX {
             }
             let ele = eleM ? parseFloat(eleM[1]) : NaN;
             if (isNaN(ele)) ele = 0;
+            const timeM = TIME_RE.exec(body);
+            const parsedTime = timeM ? Date.parse(timeM[1].trim()) : NaN;
             curLine.push({
               lat: parseFloat(attr(LAT_RE, ptAttrs) as string),
               lon: parseFloat(attr(LON_RE, ptAttrs) as string),
               ele,
+              ...(Number.isFinite(parsedTime) ? { time: parsedTime } : {}),
             });
           }
           ptStart = -1;

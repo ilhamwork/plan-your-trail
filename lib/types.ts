@@ -4,6 +4,7 @@ export interface TrackPoint {
   ele: number;
   distance: number; // cumulative distance in meters
   gradient: number; // gradient in percent
+  time?: number; // optional UTC epoch ms from GPX <time>
 }
 
 export interface Waypoint {

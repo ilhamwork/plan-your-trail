@@ -5,7 +5,7 @@ import type {
   GPXData,
 } from "../types";
 import { analyzeSegments, buildWaypointSegments } from "../segment-analysis";
-import type { ExtractedGPX } from "./types";
+import type { ExtractedGPX, RawPt } from "./types";
 import { ERR_MIN_POINTS } from "./types";
 
 // ─── Haversine distance ────────────────────────────────────────────
@@ -54,7 +54,7 @@ function smoothElevation(elevations: number[], windowSize: number = 5): number[]
 
 // ─── Compute GPX data from extracted points (DOM-free) ──────────────
 export function computeGPXData(extracted: ExtractedGPX): GPXData {
-  const rawPoints: { lat: number; lon: number; ele: number }[] = [];
+  const rawPoints: RawPt[] = [];
 
   for (const line of extracted.lines) {
     for (const p of line) {
@@ -119,6 +119,7 @@ export function computeGPXData(extracted: ExtractedGPX): GPXData {
       ele,
       distance: cumulativeDistance,
       gradient: Math.max(-50, Math.min(50, gradient)), // clamp to ±50%
+      ...(p.time !== undefined ? { time: p.time } : {}),
     };
   }
 

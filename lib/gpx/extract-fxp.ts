@@ -26,6 +26,7 @@ function txt(v: unknown): string {
 
 interface FxpNode {
   ele?: unknown;
+  time?: unknown;
   "@_lat"?: string;
   "@_lon"?: string;
   name?: unknown;
@@ -34,10 +35,13 @@ interface FxpNode {
 function pt(n: FxpNode): RawPt {
   let ele = parseFloat(txt(Array.isArray(n.ele) ? n.ele[0] : n.ele));
   if (isNaN(ele)) ele = 0;
+  const rawTime = txt(Array.isArray(n.time) ? n.time[0] : n.time).trim();
+  const parsedTime = rawTime ? Date.parse(rawTime) : NaN;
   return {
     lat: parseFloat(n["@_lat"] || "0"),
     lon: parseFloat(n["@_lon"] || "0"),
     ele,
+    ...(Number.isFinite(parsedTime) ? { time: parsedTime } : {}),
   };
 }
 

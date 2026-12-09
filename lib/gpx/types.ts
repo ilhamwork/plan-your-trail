@@ -2,6 +2,7 @@ export interface RawPt {
   lat: number;
   lon: number;
   ele: number;
+  time?: number;
 }
 
 export interface RawWpt extends RawPt {
