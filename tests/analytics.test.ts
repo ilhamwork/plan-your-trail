@@ -101,11 +101,12 @@ describe("lib/analytics/events", () => {
       "route_deleted",
       "gpx_downloaded",
       "pdf_exported",
-      "weather_fetched",
       "feedback_submitted",
       "checkout_started",
       "waypoint_added",
       "waypoint_edited",
+      "flyover_started",
+      "flyover_video_exported",
     ]
 
     for (const evt of fixedEvents) {
@@ -117,6 +118,20 @@ describe("lib/analytics/events", () => {
         trackEvent(evt, { method: "google" })
       } else if (evt === "login_completed") {
         trackEvent(evt, { method: "google" })
+      } else if (evt === "flyover_started") {
+        trackEvent(evt, {
+          source: "map_controls",
+          scope: "full",
+          hasTimestamps: true,
+          pointCount: 1200,
+        })
+      } else if (evt === "flyover_video_exported") {
+        trackEvent(evt, {
+          source: "map_flyover",
+          scope: "full",
+          aspectRatio: "16:9",
+          format: "mp4",
+        })
       } else {
         trackEvent(evt, { source: "test" })
       }

@@ -83,6 +83,7 @@ export const WaypointPanel = memo(function WaypointPanel({
     setIsDownloading(true)
     try {
       downloadGPX(trackPoints, waypoints, routeName)
+      trackEvent("gpx_downloaded", { source: "waypoint_panel" })
     } finally {
       setIsDownloading(false)
     }

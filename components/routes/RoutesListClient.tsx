@@ -16,6 +16,7 @@ import { DeleteRouteModal } from "./DeleteRouteModal"
 import { deleteRouteAction } from "@/app/actions/routes"
 import type { Route } from "@/lib/db/schema"
 import { useI18n } from "@/lib/i18n/context"
+import { trackEvent } from "@/lib/analytics/events"
 
 interface RoutesListClientProps {
   initialRoutes: Route[]
@@ -50,6 +51,7 @@ export function RoutesListClient({
     }
 
     setRoutes((prev) => prev.filter((r) => r.id !== routeId))
+    trackEvent("route_deleted", { source: "routes_list" })
     router.refresh()
   }
 

@@ -26,7 +26,6 @@ export type AnalyticsEventName =
   | "route_deleted"
   | "gpx_downloaded"
   | "pdf_exported"
-  | "weather_fetched"
   | "feedback_submitted"
   | "checkout_started"
   | "waypoint_added"
@@ -78,10 +77,6 @@ export interface AnalyticsEventPayloads {
   }
   pdf_exported: {
     source?: string
-  }
-  weather_fetched: {
-    source?: string
-    mode?: "session" | "hourly"
   }
   feedback_submitted: {
     source?: string

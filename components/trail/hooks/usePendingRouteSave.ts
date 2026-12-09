@@ -206,6 +206,7 @@ export function usePendingRouteSave(options?: UsePendingRouteSaveOptions) {
       if (res.ok) {
         setSavedRouteId(null)
         setSaveMessage(t("pendingSave.deleteSuccess"))
+        trackEvent("route_deleted", { source: "analyzer" })
         return { ok: true }
       } else {
         setSaveError(res.error.message)
