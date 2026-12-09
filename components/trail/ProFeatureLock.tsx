@@ -72,7 +72,7 @@ export function ProFeatureLock({
 
       {previewSlot}
 
-      {!hideCta && (
+      {!hideCta && user?.plan !== "pro" && (
         <div className="mt-5">
           {user ? (
             <Link

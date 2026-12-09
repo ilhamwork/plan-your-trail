@@ -25,6 +25,7 @@ export function Header() {
   const { t } = useI18n()
   const pathname = usePathname()
   const user = sessionData?.user
+  const isPro = (user as { plan?: string } | undefined)?.plan === "pro"
   const isHome = pathname === "/"
 
   return (
@@ -125,18 +126,20 @@ export function Header() {
                         </Link>
                       </DropdownMenuItem>
 
-                      <DropdownMenuItem asChild>
-                        <Link
-                          href="/pricing"
-                          className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
-                            pathname.startsWith("/pricing") || pathname.startsWith("/account/subscription")
-                              ? "bg-primary/10 font-semibold text-primary"
-                              : "text-foreground hover:bg-muted"
-                          }`}
-                        >
-                          <span>{t("pricing.navLabel")}</span>
-                        </Link>
-                      </DropdownMenuItem>
+                      {!isPro && (
+                        <DropdownMenuItem asChild>
+                          <Link
+                            href="/pricing"
+                            className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                              pathname.startsWith("/pricing") || pathname.startsWith("/account/subscription")
+                                ? "bg-primary/10 font-semibold text-primary"
+                                : "text-foreground hover:bg-muted"
+                            }`}
+                          >
+                            <span>{t("pricing.navLabel")}</span>
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
 
                       {isHome && (
                         <DropdownMenuItem
