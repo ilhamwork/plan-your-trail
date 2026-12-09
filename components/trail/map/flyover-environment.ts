@@ -12,6 +12,15 @@ export interface FlyoverLightConfig {
   position: [number, number, number]
 }
 
+export interface FlyoverSkyConfig {
+  "sky-color": string
+  "horizon-color": string
+  "fog-color": string
+  "sky-horizon-blend": number
+  "horizon-fog-blend": number
+  "fog-ground-blend": number
+}
+
 export interface FlyoverEnvironmentState {
   mode: FlyoverEnvMode
   solarPhase: SolarPhase
@@ -34,6 +43,7 @@ export interface FlyoverEnvironmentState {
   rasterBrightnessMax: number
   rasterSaturation: number
   lightConfig: FlyoverLightConfig
+  skyConfig: FlyoverSkyConfig
 }
 
 export interface ResolveEnvironmentParams {
@@ -48,6 +58,8 @@ export interface ResolveEnvironmentParams {
   elapsedSeconds?: number | null
   gpxStartEpochMs?: number | null
   hourlyWeather?: HourlyWeatherData | null
+  /** 0 = neutral default daylight/clear (used for flat-lay intro/outro), 1 = full effect */
+  effectIntensity?: number
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -384,19 +396,19 @@ export function resolveFlyoverEnvironment(
     0.25
   )
 
-  // Sky & ambient tint
-  let skyTopColor = "rgba(14, 165, 233, 0)"
-  let skyHorizonColor = "rgba(186, 230, 253, 0)"
+  // Sky & ambient tint (hex colors so both canvas alpha-fades and MapLibre setSky stay seamless)
+  let skyTopColor = "#1e3a5f"
+  let skyHorizonColor = "#60a5fa"
   let skyOpacity = 0
-  let ambientTintColor = "rgba(0, 0, 0, 0)"
+  let ambientTintColor = "#09142b"
   let ambientTintOpacity = 0
 
   if (nightFactor > 0.05) {
     skyTopColor = "#020617"
-    skyHorizonColor = "#0f172a"
-    skyOpacity = clamp(nightFactor * 0.72, 0, 0.72)
-    ambientTintColor = "#09142b"
-    ambientTintOpacity = clamp(nightFactor * 0.36, 0, 0.36)
+    skyHorizonColor = "#0b1528"
+    skyOpacity = clamp(nightFactor * 0.52, 0, 0.52)
+    ambientTintColor = "#071024"
+    ambientTintOpacity = clamp(nightFactor * 0.34, 0, 0.34)
   } else if (twilightFactor > 0.05) {
     if (solar.isMorning) {
       skyTopColor = "#1e293b"
@@ -407,19 +419,25 @@ export function resolveFlyoverEnvironment(
       skyHorizonColor = "#fb7185"
       ambientTintColor = "#e11d48"
     }
-    skyOpacity = clamp(twilightFactor * 0.58, 0, 0.58)
-    ambientTintOpacity = clamp(twilightFactor * 0.18, 0, 0.18)
+    skyOpacity = clamp(twilightFactor * 0.44, 0, 0.44)
+    ambientTintOpacity = clamp(twilightFactor * 0.16, 0, 0.16)
   }
 
   if (isStorm || isRain) {
-    skyTopColor = isStorm ? "#0f172a" : "#334155"
-    skyHorizonColor = isStorm ? "#1e293b" : "#64748b"
-    skyOpacity = Math.max(skyOpacity, isStorm ? 0.65 : 0.42)
-    ambientTintColor = "#1e293b"
-    ambientTintOpacity = Math.max(
-      ambientTintOpacity,
-      isStorm ? 0.26 : 0.14
-    )
+    if (nightFactor > 0.35) {
+      // Keep night rain/storm dark navy-slate so top sky never creates a bright seam over night terrain
+      skyTopColor = "#030712"
+      skyHorizonColor = isStorm ? "#0b1324" : "#111c32"
+      skyOpacity = Math.max(skyOpacity, isStorm ? 0.56 : 0.46)
+      ambientTintColor = "#071024"
+      ambientTintOpacity = Math.max(ambientTintOpacity, isStorm ? 0.38 : 0.32)
+    } else {
+      skyTopColor = isStorm ? "#1e293b" : "#334155"
+      skyHorizonColor = isStorm ? "#334155" : "#475569"
+      skyOpacity = Math.max(skyOpacity, isStorm ? 0.48 : 0.34)
+      ambientTintColor = "#1e293b"
+      ambientTintOpacity = Math.max(ambientTintOpacity, isStorm ? 0.24 : 0.14)
+    }
   }
 
   // MapLibre 3D terrain light
@@ -440,38 +458,70 @@ export function resolveFlyoverEnvironment(
   )
   const sunAzimuth = solar.isMorning ? 90 : 270
   const polar = clamp(90 - Math.max(5, elev), 15, 82)
+  const fx = clamp(params.effectIntensity ?? 1, 0, 1)
+
+  const finalBrightnessMax = lerp(1.0, rasterBrightnessMax, fx)
+  const finalSaturation = lerp(0.0, rasterSaturation, fx)
+  const finalSkyOpacity = skyOpacity * fx
+  const finalAmbientOpacity = ambientTintOpacity * fx
+  const finalRainIntensity = weatherMapped.rainIntensity * fx
+  const finalFogIntensity = weatherMapped.fogIntensity * fx
+  const finalNightFactor = nightFactor * fx
+  const finalTwilightFactor = twilightFactor * fx
+  const finalWeatherEffect: WeatherEffectKind =
+    fx > 0.05 ? weatherMapped.effect : "clear"
 
   return {
     mode: params.mode,
-    solarPhase,
-    weatherEffect: weatherMapped.effect,
+    solarPhase: fx > 0.05 ? solarPhase : "day",
+    weatherEffect: finalWeatherEffect,
     weatherCode: hourlyPoint?.weatherCode ?? null,
     temperatureC:
       typeof hourlyPoint?.temperature === "number"
         ? Math.round(hourlyPoint.temperature)
         : null,
-    rainIntensity: weatherMapped.rainIntensity,
-    fogIntensity: weatherMapped.fogIntensity,
-    nightFactor,
-    twilightFactor,
+    rainIntensity: finalRainIntensity,
+    fogIntensity: finalFogIntensity,
+    nightFactor: finalNightFactor,
+    twilightFactor: finalTwilightFactor,
     isMorningTwilight: solar.isMorning,
     clockTimeLabel: clockLabel,
     dayOffset: clock.dayOffset,
     needsCotInput: params.mode === "auto" && clock.needsCotInput,
     skyTopColor,
     skyHorizonColor,
-    skyOpacity,
+    skyOpacity: finalSkyOpacity,
     ambientTintColor,
-    ambientTintOpacity,
-    rasterBrightnessMax,
-    rasterSaturation,
+    ambientTintOpacity: finalAmbientOpacity,
+    rasterBrightnessMax: finalBrightnessMax,
+    rasterSaturation: finalSaturation,
     lightConfig: {
       anchor: "viewport",
-      color: lightColor,
-      intensity: lightIntensity,
-      position: [1.5, sunAzimuth, polar],
+      color: fx > 0.05 ? lightColor : "#ffffff",
+      intensity: lerp(0.5, lightIntensity, fx),
+      position:
+        fx > 0.05
+          ? [1.5, sunAzimuth, polar]
+          : [1.15, 210, 30],
+    },
+    skyConfig: {
+      "sky-color": skyTopColor,
+      "horizon-color": skyHorizonColor,
+      "fog-color": skyHorizonColor,
+      "sky-horizon-blend": 0.85,
+      "horizon-fog-blend": 0.9,
+      "fog-ground-blend": 0.75,
     },
   }
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "")
+  if (clean.length !== 6) return `rgba(15, 23, 42, ${alpha})`
+  const r = parseInt(clean.slice(0, 2), 16)
+  const g = parseInt(clean.slice(2, 4), 16)
+  const b = parseInt(clean.slice(4, 6), 16)
+  return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0, 1)})`
 }
 
 /**
@@ -494,16 +544,21 @@ export function drawFlyoverEnvironmentOverlay(
     ctx.restore()
   }
 
-  // 2. Top horizon sky / sunrise / sunset / night / storm gradient
+  // 2. Seamless top horizon sky / sunrise / sunset / night / storm gradient
+  // Uses multi-stop cosine ease-out to same-RGB alpha=0 so there is zero visible horizontal band/seam.
   if (env.skyOpacity > 0.01) {
     ctx.save()
-    ctx.globalAlpha = env.skyOpacity
-    const grad = ctx.createLinearGradient(0, 0, 0, height * 0.48)
-    grad.addColorStop(0, env.skyTopColor)
-    grad.addColorStop(0.55, env.skyHorizonColor)
-    grad.addColorStop(1, "rgba(0, 0, 0, 0)")
+    const gradH = height * 0.76
+    const grad = ctx.createLinearGradient(0, 0, 0, gradH)
+    const a = env.skyOpacity
+    grad.addColorStop(0, hexToRgba(env.skyTopColor, a))
+    grad.addColorStop(0.22, hexToRgba(env.skyHorizonColor, a * 0.76))
+    grad.addColorStop(0.45, hexToRgba(env.skyHorizonColor, a * 0.42))
+    grad.addColorStop(0.68, hexToRgba(env.skyHorizonColor, a * 0.16))
+    grad.addColorStop(0.86, hexToRgba(env.skyHorizonColor, a * 0.04))
+    grad.addColorStop(1, hexToRgba(env.skyHorizonColor, 0))
     ctx.fillStyle = grad
-    ctx.fillRect(0, 0, width, height * 0.48)
+    ctx.fillRect(0, 0, width, gradH)
     ctx.restore()
   }
 
@@ -527,13 +582,18 @@ export function drawFlyoverEnvironmentOverlay(
     ctx.restore()
   }
 
-  // 4. Fog / mist layer
+  // 4. Fog / mist layer (tinted to match day vs night so it never creates a harsh grey wash)
   if (env.fogIntensity > 0.05) {
     ctx.save()
+    const fogRgb =
+      env.nightFactor > 0.35 ? "15, 23, 42" : "203, 213, 225"
+    const fogPeak =
+      env.nightFactor > 0.35 ? env.fogIntensity * 0.28 : env.fogIntensity * 0.32
     const fogGrad = ctx.createLinearGradient(0, 0, 0, height)
-    fogGrad.addColorStop(0, `rgba(226, 232, 240, ${env.fogIntensity * 0.38})`)
-    fogGrad.addColorStop(0.5, `rgba(203, 213, 225, ${env.fogIntensity * 0.2})`)
-    fogGrad.addColorStop(1, "rgba(203, 213, 225, 0)")
+    fogGrad.addColorStop(0, `rgba(${fogRgb}, ${fogPeak})`)
+    fogGrad.addColorStop(0.35, `rgba(${fogRgb}, ${fogPeak * 0.55})`)
+    fogGrad.addColorStop(0.7, `rgba(${fogRgb}, ${fogPeak * 0.18})`)
+    fogGrad.addColorStop(1, `rgba(${fogRgb}, 0)`)
     ctx.fillStyle = fogGrad
     ctx.fillRect(0, 0, width, height)
     ctx.restore()

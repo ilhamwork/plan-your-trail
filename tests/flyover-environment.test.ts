@@ -115,6 +115,20 @@ describe("flyover-environment", () => {
     expect(nightOverride.solarPhase).toBe("night")
     expect(nightOverride.nightFactor).toBeGreaterThan(0.8)
     expect(nightOverride.rasterBrightnessMax).toBeLessThan(0.45)
+
+    // Flat-lay intro/outro (effectIntensity: 0) stays in neutral default daylight/clear
+    const flatLayDefault = resolveFlyoverEnvironment({
+      mode: "storm",
+      progress: 0,
+      lat: -8.41,
+      lon: 116.46,
+      effectIntensity: 0,
+    })
+    expect(flatLayDefault.rasterBrightnessMax).toBe(1)
+    expect(flatLayDefault.rasterSaturation).toBe(0)
+    expect(flatLayDefault.skyOpacity).toBe(0)
+    expect(flatLayDefault.rainIntensity).toBe(0)
+    expect(flatLayDefault.weatherEffect).toBe("clear")
   })
 
   it("renders valid SVG for all 8 waypoint icons and custom colors", () => {
