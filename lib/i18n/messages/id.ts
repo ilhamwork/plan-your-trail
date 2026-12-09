@@ -953,6 +953,7 @@ const idMessages = {
     cotPromptChip: "Isi COT untuk simulasi Day/Night & Cuaca",
     tabStyle: "Garis & Marker",
     tabTimeWeather: "Waktu & Cuaca",
+    envToggleLabel: "Aktifkan Waktu & Cuaca",
     lineColorLabel: "Warna Garis Rute",
     waypointStyleLabel: "Warna & Ikon Waypoint",
     startTimeLabel: "Waktu Start",

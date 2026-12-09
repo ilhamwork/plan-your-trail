@@ -955,6 +955,7 @@ const enMessages: TranslationSchema = {
     cotPromptChip: "Enter COT for Day/Night & Weather simulation",
     tabStyle: "Line & Markers",
     tabTimeWeather: "Time & Weather",
+    envToggleLabel: "Enable Time & Weather",
     lineColorLabel: "Route Line Color",
     waypointStyleLabel: "Waypoint Color & Icon",
     startTimeLabel: "Start Time",

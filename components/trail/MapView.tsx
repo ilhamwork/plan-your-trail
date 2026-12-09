@@ -149,6 +149,7 @@ export function MapView({
   const [flyoverCutoffHours, setFlyoverCutoffHours] = useState<number | null>(
     cutoffHours ?? null
   )
+  const [flyoverEnvEnabled, setFlyoverEnvEnabled] = useState(false)
   const [flyoverHourlyWeather, setFlyoverHourlyWeather] =
     useState<HourlyWeatherData | null>(null)
   const [isRecordingVideo, setIsRecordingVideo] = useState(false)
@@ -256,6 +257,7 @@ export function MapView({
     startTime: flyoverStartTime,
     cutoffHours: flyoverCutoffHours,
     hourlyWeather: flyoverHourlyWeather,
+    envEnabled: flyoverEnvEnabled,
     mapReady,
     is3D,
     setFlyoverFrame,
@@ -283,9 +285,16 @@ export function MapView({
     setIsFlyoverActiveFlag(flyover.isActive)
   }, [flyover.isActive])
 
-  // Fetch hourly weather forecast automatically when Flyover opens for Pro users
+  // Fetch hourly weather forecast automatically when Flyover opens and Time & Weather is enabled
   useEffect(() => {
-    if (!flyover.isActive || !canFlyover || trackPoints.length === 0) return
+    if (
+      !flyover.isActive ||
+      !flyoverEnvEnabled ||
+      !canFlyover ||
+      trackPoints.length === 0
+    ) {
+      return
+    }
     let cancelled = false
     const centerLat = (bounds[0][0] + bounds[1][0]) / 2
     const centerLon = (bounds[0][1] + bounds[1][1]) / 2
@@ -306,12 +315,27 @@ export function MapView({
     return () => {
       cancelled = true
     }
-  }, [flyover.isActive, canFlyover, bounds, raceDate, trackPoints.length])
+  }, [
+    flyover.isActive,
+    flyoverEnvEnabled,
+    canFlyover,
+    bounds,
+    raceDate,
+    trackPoints.length,
+  ])
 
   // Render live 2D atmospheric overlay (sky/horizon, stars, fog, rain, lightning) in Flyover preview
   useEffect(() => {
     const canvas = envCanvasRef.current
-    if (!flyover.isActive || !canvas || !flyover.currentEnvironment) return
+    if (!flyover.isActive || !canvas) return
+
+    if (!flyover.currentEnvironment) {
+      const ctx = canvas.getContext("2d")
+      if (ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+      }
+      return
+    }
 
     let rafId = 0
     const env = flyover.currentEnvironment
@@ -862,6 +886,7 @@ export function MapView({
             lineColor={flyoverLineColor}
             waypointItems={flyoverWaypointItems}
             waypointStyles={flyoverWaypointStyles}
+            envEnabled={flyoverEnvEnabled}
             envMode={flyover.envMode}
             startTime={flyoverStartTime}
             cutoffHours={flyoverCutoffHours}
@@ -869,6 +894,7 @@ export function MapView({
             onWaypointStyleChange={(key, style) =>
               setFlyoverWaypointStyles((prev) => ({ ...prev, [key]: style }))
             }
+            onEnvEnabledChange={setFlyoverEnvEnabled}
             onEnvModeChange={flyover.setEnvMode}
             onStartTimeChange={setFlyoverStartTime}
             onCutoffHoursChange={setFlyoverCutoffHours}

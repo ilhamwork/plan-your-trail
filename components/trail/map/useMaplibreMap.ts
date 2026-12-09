@@ -835,7 +835,7 @@ export function useMaplibreMap({
         )
       }
 
-      // Apply dynamic solar + weather environment to satellite raster & 3D terrain light
+      // Apply dynamic solar + weather environment to satellite raster & 3D terrain light (or reset when disabled)
       if (frame.environment) {
         if (map.getLayer("satellite")) {
           map.setPaintProperty(
@@ -851,8 +851,29 @@ export function useMaplibreMap({
         }
         try {
           map.setLight?.(frame.environment.lightConfig)
+          map.setSky?.(
+            frame.environment.skyOpacity > 0.02
+              ? frame.environment.skyConfig
+              : undefined
+          )
         } catch {
-          // Ignore if test mock does not implement setLight
+          // Ignore if test mock does not implement setLight/setSky
+        }
+      } else {
+        if (map.getLayer("satellite")) {
+          map.setPaintProperty("satellite", "raster-brightness-max", 1)
+          map.setPaintProperty("satellite", "raster-saturation", 0)
+        }
+        try {
+          map.setLight?.({
+            anchor: "viewport",
+            color: "#ffffff",
+            intensity: 0.5,
+            position: [1.15, 210, 30],
+          })
+          map.setSky?.(undefined)
+        } catch {
+          // Ignore if test mock does not implement setLight/setSky
         }
       }
 
@@ -994,8 +1015,9 @@ export function useMaplibreMap({
           intensity: 0.5,
           position: [1.15, 210, 30],
         })
+        map.setSky?.(undefined)
       } catch {
-        // Ignore if test mock does not implement setLight
+        // Ignore if test mock does not implement setLight/setSky
       }
       for (const layerId of [
         "route-line",

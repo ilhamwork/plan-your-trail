@@ -39,6 +39,7 @@ interface UseFlyoverPlaybackOptions {
   startTime?: string
   cutoffHours?: number | null
   hourlyWeather?: HourlyWeatherData | null
+  envEnabled?: boolean
   mapReady: boolean
   is3D: boolean
   setFlyoverFrame: (frame: FlyoverFramePayload) => void
@@ -46,7 +47,7 @@ interface UseFlyoverPlaybackOptions {
   waitForMapIdle?: (timeoutMs?: number) => Promise<void>
   onFrameRendered?: (
     state: InterpolatedFlyoverState,
-    environment: FlyoverEnvironmentState
+    environment?: FlyoverEnvironmentState
   ) => void
   onPlaybackEnded?: () => void
 }
@@ -59,6 +60,7 @@ export function useFlyoverPlayback({
   startTime,
   cutoffHours,
   hourlyWeather,
+  envEnabled = false,
   mapReady,
   is3D,
   setFlyoverFrame,
@@ -233,19 +235,22 @@ export function useFlyoverPlayback({
 
       const completedCoords = buildCompletedCoords(profile, state)
       const gpxStartEpochMs = profile.points[0]?.time ?? null
-      const environment = resolveFlyoverEnvironment({
-        mode: envMode,
-        progress: timeline.trailProgress,
-        lat: state.point.lat,
-        lon: state.point.lon,
-        raceDate,
-        startTime,
-        cutoffHours,
-        hasGpxTime: profile.hasRealTimestamps,
-        elapsedSeconds: state.elapsedMs / 1000,
-        gpxStartEpochMs,
-        hourlyWeather,
-      })
+      const environment = envEnabled
+        ? resolveFlyoverEnvironment({
+            mode: envMode,
+            progress: timeline.trailProgress,
+            lat: state.point.lat,
+            lon: state.point.lon,
+            raceDate,
+            startTime,
+            cutoffHours,
+            hasGpxTime: profile.hasRealTimestamps,
+            elapsedSeconds: state.elapsedMs / 1000,
+            gpxStartEpochMs,
+            hourlyWeather,
+            effectIntensity: blend,
+          })
+        : undefined
 
       setFlyoverFrame({
         center: cameraCenter,
@@ -273,13 +278,14 @@ export function useFlyoverPlayback({
         lastUiSyncRef.current = now
         setTimelineProgress(clamped)
         setCurrentState(state)
-        setCurrentEnvironment(environment)
+        setCurrentEnvironment(environment ?? null)
       }
     },
     [
       cameraMode,
       cameraPlan,
       cutoffHours,
+      envEnabled,
       envMode,
       hourlyWeather,
       mapReady,

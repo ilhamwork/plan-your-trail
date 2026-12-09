@@ -260,11 +260,13 @@ interface FlyoverControlsProps {
   lineColor: string
   waypointItems: FlyoverWaypointItem[]
   waypointStyles: Record<string, FlyoverWaypointStyle>
+  envEnabled: boolean
   envMode: FlyoverEnvMode
   startTime: string
   cutoffHours: number | null
   onLineColorChange: (color: string) => void
   onWaypointStyleChange: (key: string, style: FlyoverWaypointStyle) => void
+  onEnvEnabledChange: (enabled: boolean) => void
   onEnvModeChange: (mode: FlyoverEnvMode) => void
   onStartTimeChange: (time: string) => void
   onCutoffHoursChange: (hours: number | null) => void
@@ -346,11 +348,13 @@ export function FlyoverControls({
   lineColor,
   waypointItems,
   waypointStyles,
+  envEnabled,
   envMode,
   startTime,
   cutoffHours,
   onLineColorChange,
   onWaypointStyleChange,
+  onEnvEnabledChange,
   onEnvModeChange,
   onStartTimeChange,
   onCutoffHoursChange,
@@ -580,58 +584,90 @@ export function FlyoverControls({
             </div>
           ) : (
             <div className="space-y-3">
-              {/* Start Time & COT inputs */}
-              <div className="grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1 text-[11px] font-semibold text-slate-300">
-                  <span>{t("flyover.startTimeLabel")}</span>
-                  <input
-                    type="time"
-                    value={startTime}
-                    onChange={(e) => onStartTimeChange(e.target.value)}
-                    className="h-8 rounded-lg border border-white/15 bg-slate-900 px-2 text-xs font-semibold text-white outline-none focus:border-white/50"
+              {/* Enable / Disable Time & Weather Toggle */}
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                <span className="text-xs font-semibold text-white">
+                  {t("flyover.envToggleLabel")}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={envEnabled}
+                  data-testid="flyover-env-toggle"
+                  onClick={() => onEnvEnabledChange(!envEnabled)}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                    envEnabled ? "bg-emerald-500" : "bg-white/20"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform ${
+                      envEnabled ? "translate-x-4.5" : "translate-x-1"
+                    }`}
                   />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-semibold text-slate-300">
-                  <span>{t("flyover.cotHoursLabel")}</span>
-                  <input
-                    type="number"
-                    min="0.5"
-                    max="168"
-                    step="0.5"
-                    placeholder="cth: 12"
-                    value={cutoffHours ?? ""}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value)
-                      onCutoffHoursChange(
-                        Number.isFinite(val) && val > 0 ? val : null
-                      )
-                    }}
-                    className="h-8 rounded-lg border border-white/15 bg-slate-900 px-2 text-xs font-semibold text-white outline-none focus:border-white/50"
-                  />
-                </label>
+                </button>
               </div>
 
-              {/* Atmosphere / Weather Preset */}
-              <div>
-                <div className="mb-1.5 text-[11px] font-semibold text-slate-300">
-                  {t("flyover.envModeLabel")}
+              <div
+                className={`space-y-3 transition-opacity ${
+                  envEnabled ? "opacity-100" : "pointer-events-none opacity-40"
+                }`}
+              >
+                {/* Start Time & COT inputs */}
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex flex-col gap-1 text-[11px] font-semibold text-slate-300">
+                    <span>{t("flyover.startTimeLabel")}</span>
+                    <input
+                      type="time"
+                      disabled={!envEnabled}
+                      value={startTime}
+                      onChange={(e) => onStartTimeChange(e.target.value)}
+                      className="h-8 rounded-lg border border-white/15 bg-slate-900 px-2 text-xs font-semibold text-white outline-none focus:border-white/50"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-[11px] font-semibold text-slate-300">
+                    <span>{t("flyover.cotHoursLabel")}</span>
+                    <input
+                      type="number"
+                      min="0.5"
+                      max="168"
+                      step="0.5"
+                      disabled={!envEnabled}
+                      placeholder="cth: 12"
+                      value={cutoffHours ?? ""}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value)
+                        onCutoffHoursChange(
+                          Number.isFinite(val) && val > 0 ? val : null
+                        )
+                      }}
+                      className="h-8 rounded-lg border border-white/15 bg-slate-900 px-2 text-xs font-semibold text-white outline-none focus:border-white/50"
+                    />
+                  </label>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {ENV_MODE_OPTIONS.map(({ mode, labelKey, Icon }) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => onEnvModeChange(mode)}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                        envMode === mode
-                          ? "border-white bg-white text-slate-950"
-                          : "border-white/15 bg-white/10 text-slate-100 hover:bg-white/20"
-                      }`}
-                    >
-                      <Icon className="h-3 w-3" />
-                      <span>{t(labelKey)}</span>
-                    </button>
-                  ))}
+
+                {/* Atmosphere / Weather Preset */}
+                <div>
+                  <div className="mb-1.5 text-[11px] font-semibold text-slate-300">
+                    {t("flyover.envModeLabel")}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ENV_MODE_OPTIONS.map(({ mode, labelKey, Icon }) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        disabled={!envEnabled}
+                        onClick={() => onEnvModeChange(mode)}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          envMode === mode
+                            ? "border-white bg-white text-slate-950"
+                            : "border-white/15 bg-white/10 text-slate-100 hover:bg-white/20"
+                        }`}
+                      >
+                        <Icon className="h-3 w-3" />
+                        <span>{t(labelKey)}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
