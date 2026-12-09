@@ -108,4 +108,53 @@ test.describe("Route Analysis Page Revamp (Guest, i18n, Viewports)", () => {
     await expect(page.getByText("Dukung Pengembangan", { exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "Dukung Alat Ini" })).toBeVisible()
   })
+
+  test("clicking fullscreen map hides elevation chart by default", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "pyt_guided_tour_v1",
+        JSON.stringify({
+          guest: { empty: true, analysis: true },
+          registered: { empty: true, analysis: true },
+        })
+      )
+    })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto("/")
+
+    const guestButton = page.getByRole("button", { name: "Mulai sebagai Tamu" })
+    await expect(guestButton).toBeVisible({ timeout: 10000 })
+    await page.getByPlaceholder("cth: Kilian Jornet").fill("Ilham")
+    await guestButton.click()
+
+    await page
+      .getByRole("button", { name: /Coba dengan rute contoh|Try with a sample route/i })
+      .click()
+
+    await expect(page.getByRole("heading", { level: 1, name: "Rinjani 36K" })).toBeVisible({
+      timeout: 15000,
+    })
+
+    const showChartBtn = page.getByRole("button", {
+      name: /Tampilkan Profil Elevasi|Show Elevation Profile/i,
+    })
+    const hideChartBtn = page.getByRole("button", {
+      name: /Sembunyikan Profil Elevasi|Hide Elevation Profile/i,
+    })
+
+    // Enter fullscreen: chart must be hidden by default
+    await page.getByRole("button", { name: /^(Layar Penuh|Fullscreen)$/i }).click()
+    await expect(showChartBtn).toBeVisible()
+    await expect(hideChartBtn).toBeHidden()
+
+    // User can still manually open the chart in fullscreen
+    await showChartBtn.click()
+    await expect(hideChartBtn).toBeVisible()
+
+    // Exit fullscreen and re-enter: chart defaults to hidden again
+    await page.getByRole("button", { name: /Keluar Layar Penuh|Exit Fullscreen/i }).click()
+    await page.getByRole("button", { name: /^(Layar Penuh|Fullscreen)$/i }).click()
+    await expect(showChartBtn).toBeVisible()
+    await expect(hideChartBtn).toBeHidden()
+  })
 })
