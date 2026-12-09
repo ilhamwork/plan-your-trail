@@ -131,6 +131,7 @@ export function RouteDetailView({
   const { t, locale } = useI18n()
   const { can } = useEntitlements()
   const canExportPdf = can("export_pdf")
+  const canPaceBasic = can("pace_basic")
   const [hoveredPoint, setHoveredPoint] = useState<TrackPoint | null>(null)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
@@ -487,8 +488,14 @@ export function RouteDetailView({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 lg:items-start lg:gap-10">
           {/* Left Main Editorial Column */}
-          <div className="flex flex-col lg:col-span-7 xl:col-span-8">
-            <div className="pb-5 lg:pb-6">
+          <div
+            className={
+              canPaceBasic
+                ? "contents lg:col-span-7 lg:flex lg:flex-col xl:col-span-8"
+                : "flex flex-col lg:col-span-7 xl:col-span-8"
+            }
+          >
+            <div className="order-1 pb-5 lg:order-none lg:pb-6">
               <HeaderInfo
                 raceName={routeDetails.raceName}
                 userName={runnerName || ""}
@@ -565,7 +572,10 @@ export function RouteDetailView({
             </div>
 
             {/* 3. Unified Waypoints, Segments & COP Schedule */}
-            <div id="waypoint-management" className="border-t border-border py-6 sm:py-8">
+            <div
+              id="waypoint-management"
+              className="order-3 border-t border-border py-6 sm:py-8 lg:order-none"
+            >
               <SegmentList
                 key={routeId}
                 segments={gpxData.segments}
@@ -587,44 +597,72 @@ export function RouteDetailView({
             </div>
 
             {/* 5. Gradient Distribution */}
-            <div className="border-t border-border py-6 sm:py-8">
+            <div className="order-5 border-t border-border py-6 sm:py-8 lg:order-none">
               <GradientDistribution points={gpxData.trackPoints} />
             </div>
           </div>
 
           {/* Right Sticky Planning Sidebar */}
-          <aside className="flex flex-col gap-5 lg:sticky lg:top-20 lg:col-span-5 xl:col-span-4">
-            <div className="flex flex-col gap-5 border-t border-border pt-6 lg:border-t-0 lg:pt-0">
-              <FinishTimeEstimator
-                stats={gpxData.stats}
-                trackPoints={gpxData.trackPoints}
-                waypoints={sortedWaypoints}
-                runnerLevel={runnerLevel}
-                onRunnerLevelChange={setRunnerLevel}
-                effortLevel={effortLevel}
-                onEffortLevelChange={setEffortLevel}
-                hrInput={hrInput}
-                onHrInputChange={setHrInput}
-                raceCotMinutes={effectiveCotMinutes}
-                raceDate={routeDetails.raceDate || undefined}
-                startTime={effectiveStartTime}
-                defaultStopMinutes={defaultStopMinutes}
-                onDefaultStopMinutesChange={setDefaultStopMinutes}
-                onViewCheckpoints={handleViewCheckpoints}
-                onExportPdf={handleExportPdf}
-                isExportingPdf={isExportingPdf}
-              />
-              <WeatherForecast
-                center={gpxData.center}
-                raceDate={routeDetails.raceDate || undefined}
-                startTime={effectiveStartTime}
-                cutoffHours={routeDetails.cutoffHours}
-                waypoints={sortedWaypoints}
-              />
+          <aside
+            className={
+              canPaceBasic
+                ? "contents lg:sticky lg:top-20 lg:col-span-5 lg:flex lg:flex-col lg:gap-5 xl:col-span-4"
+                : "flex flex-col gap-5 lg:sticky lg:top-20 lg:col-span-5 xl:col-span-4"
+            }
+          >
+            <div
+              className={
+                canPaceBasic
+                  ? "contents lg:flex lg:flex-col lg:gap-5"
+                  : "flex flex-col gap-5 border-t border-border pt-6 lg:border-t-0 lg:pt-0"
+              }
+            >
+              <div
+                className={
+                  canPaceBasic
+                    ? "order-4 border-t border-border py-6 sm:py-8 lg:order-none lg:border-t-0 lg:py-0"
+                    : undefined
+                }
+              >
+                <FinishTimeEstimator
+                  stats={gpxData.stats}
+                  trackPoints={gpxData.trackPoints}
+                  waypoints={sortedWaypoints}
+                  runnerLevel={runnerLevel}
+                  onRunnerLevelChange={setRunnerLevel}
+                  effortLevel={effortLevel}
+                  onEffortLevelChange={setEffortLevel}
+                  hrInput={hrInput}
+                  onHrInputChange={setHrInput}
+                  raceCotMinutes={effectiveCotMinutes}
+                  raceDate={routeDetails.raceDate || undefined}
+                  startTime={effectiveStartTime}
+                  defaultStopMinutes={defaultStopMinutes}
+                  onDefaultStopMinutesChange={setDefaultStopMinutes}
+                  onViewCheckpoints={handleViewCheckpoints}
+                  onExportPdf={handleExportPdf}
+                  isExportingPdf={isExportingPdf}
+                />
+              </div>
+              <div
+                className={
+                  canPaceBasic
+                    ? "order-6 border-t border-border pt-6 lg:order-none lg:border-t-0 lg:pt-0"
+                    : undefined
+                }
+              >
+                <WeatherForecast
+                  center={gpxData.center}
+                  raceDate={routeDetails.raceDate || undefined}
+                  startTime={effectiveStartTime}
+                  cutoffHours={routeDetails.cutoffHours}
+                  waypoints={sortedWaypoints}
+                />
+              </div>
             </div>
 
             {/* Pro Features Teaser (Cutoff Estimator + Hourly Weather) */}
-            <div className="border-t border-border pt-6 lg:border-t-0 lg:pt-0">
+            <div className="order-7 border-t border-border pt-6 lg:order-none lg:border-t-0 lg:pt-0">
               <ProFeaturesTeaser waypoints={sortedWaypoints} />
             </div>
           </aside>

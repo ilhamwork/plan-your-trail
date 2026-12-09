@@ -623,9 +623,15 @@ export default function Home() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 lg:items-start lg:gap-10">
                   {/* Left Main Editorial Column */}
-                  <div className="flex flex-col lg:col-span-7 xl:col-span-8">
+                  <div
+                    className={
+                      canPaceBasic
+                        ? "contents lg:col-span-7 lg:flex lg:flex-col xl:col-span-8"
+                        : "flex flex-col lg:col-span-7 xl:col-span-8"
+                    }
+                  >
                     {/* Route Title, Metadata & Telemetry Summary */}
-                    <div className="pb-5 lg:pb-6">
+                    <div className="order-1 pb-5 lg:order-none lg:pb-6">
                       <HeaderInfo
                         raceName={routeDetails.raceName}
                         userName={sessionRunnerName}
@@ -664,7 +670,7 @@ export default function Home() {
                     </div>
 
                     {/* Compact GPX Switcher Bar on mobile/tablet (moves to sidebar on desktop) */}
-                    <div className="pb-7 sm:pb-8 lg:hidden">
+                    <div className="order-2 pb-7 sm:pb-8 lg:order-none lg:hidden">
                       <UploadCard
                         onFileLoaded={handleFileLoaded}
                         onError={setError}
@@ -682,7 +688,7 @@ export default function Home() {
                     <div
                       id="waypoint-management"
                       data-tour="segment-list"
-                      className="border-t border-border py-6 sm:py-8"
+                      className="order-3 border-t border-border py-6 sm:py-8 lg:order-none"
                     >
                       <SegmentList
                         key={fileName}
@@ -707,14 +713,20 @@ export default function Home() {
                     {/* 5. Gradient Distribution */}
                     <div
                       data-tour="gradient-distribution"
-                      className="border-t border-border py-6 sm:py-8"
+                      className="order-5 border-t border-border py-6 sm:py-8 lg:order-none"
                     >
                       <GradientDistribution points={gpxData.trackPoints} />
                     </div>
                   </div>
 
                   {/* Right Sticky Planning Sidebar (Airbnb Listing Sidebar Pattern) */}
-                  <aside className="flex flex-col gap-5 lg:sticky lg:top-20 lg:col-span-5 xl:col-span-4">
+                  <aside
+                    className={
+                      canPaceBasic
+                        ? "contents lg:sticky lg:top-20 lg:col-span-5 lg:flex lg:flex-col lg:gap-5 xl:col-span-4"
+                        : "flex flex-col gap-5 lg:sticky lg:top-20 lg:col-span-5 xl:col-span-4"
+                    }
+                  >
                     {/* Compact GPX Switcher Bar on desktop */}
                     <div className="hidden lg:block">
                       <UploadCard
@@ -733,7 +745,11 @@ export default function Home() {
                     {/* 6. Account Features Group (Pace, Waypoints when locked, Weather) — 1 unified section with 1 CTA when locked */}
                     <div
                       data-tour={!user ? "guest-locked-features" : undefined}
-                      className="flex flex-col gap-5 border-t border-border pt-6 lg:border-t-0 lg:pt-0"
+                      className={
+                        canPaceBasic
+                          ? "contents lg:flex lg:flex-col lg:gap-5"
+                          : "flex flex-col gap-5 border-t border-border pt-6 lg:border-t-0 lg:pt-0"
+                      }
                     >
                       {!authLoading && !user && (
                         <div className="mb-1">
@@ -746,7 +762,14 @@ export default function Home() {
                         </div>
                       )}
 
-                      <div data-tour={user && canPaceBasic ? "finish-time-estimator" : undefined}>
+                      <div
+                        data-tour={user && canPaceBasic ? "finish-time-estimator" : undefined}
+                        className={
+                          canPaceBasic
+                            ? "order-4 border-t border-border py-6 sm:py-8 lg:order-none lg:border-t-0 lg:py-0"
+                            : undefined
+                        }
+                      >
                         <FinishTimeEstimator
                           stats={gpxData.stats}
                           trackPoints={gpxData.trackPoints}
@@ -781,7 +804,14 @@ export default function Home() {
                         />
                       )}
 
-                      <div data-tour={user ? "weather-forecast" : undefined}>
+                      <div
+                        data-tour={user ? "weather-forecast" : undefined}
+                        className={
+                          canPaceBasic
+                            ? "order-6 border-t border-border pt-6 lg:order-none lg:border-t-0 lg:pt-0"
+                            : undefined
+                        }
+                      >
                         <WeatherForecast
                           center={gpxData.center}
                           raceDate={routeDetails.raceDate}
