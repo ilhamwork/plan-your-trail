@@ -85,7 +85,7 @@ const REGISTERED_ANALYSIS_BASE_STEPS: TourStep[] = [
   },
   {
     id: "registered-waypoints",
-    targetSelector: '[data-tour="waypoint-panel"]',
+    targetSelector: '[data-tour="segment-list"]',
     titleKey: "tour.registered.analysis.waypoints.title",
     descriptionKey: "tour.registered.analysis.waypoints.desc",
     placement: "top",

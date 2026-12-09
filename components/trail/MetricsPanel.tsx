@@ -115,26 +115,26 @@ export const MetricsPanel = memo(function MetricsPanel({
   ]
 
   return (
-    <section aria-label={t("metrics.title")} className="py-2">
-      <h3 className="text-xl font-bold tracking-tight text-foreground">
+    <section aria-label={t("metrics.title")} className="py-1">
+      <h3 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
         {t("metrics.title")}
       </h3>
 
-      <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8">
+      <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         {rows.map((row) => (
           <li
             key={row.id}
-            className="flex items-center justify-between gap-4 border-b border-border py-3.5"
+            className="flex flex-col justify-between gap-1.5 rounded-xl border border-border/80 bg-card/70 px-3 py-2.5 shadow-2xs"
           >
             <div
               ref={row.hasEffortInfo ? effortContainerRef : undefined}
-              className="relative flex min-w-0 items-center gap-3.5"
+              className="relative flex items-center gap-1.5"
             >
               <row.icon
-                className="h-5 w-5 shrink-0 text-primary stroke-[1.75]"
+                className="h-3.5 w-3.5 shrink-0 text-primary stroke-[2]"
                 aria-hidden="true"
               />
-              <span className="truncate text-sm font-medium text-muted-foreground">
+              <span className="line-clamp-1 text-[11px] font-medium text-muted-foreground sm:text-xs">
                 {row.label}
               </span>
 
@@ -146,9 +146,9 @@ export const MetricsPanel = memo(function MetricsPanel({
                     aria-expanded={showEffortInfo}
                     aria-controls={effortTooltipId}
                     onClick={() => setShowEffortInfo((prev) => !prev)}
-                    className="-my-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="-my-1 -mr-1 ml-auto inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    <Info className="h-4 w-4" aria-hidden="true" />
+                    <Info className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
 
                   {showEffortInfo && (
@@ -156,7 +156,7 @@ export const MetricsPanel = memo(function MetricsPanel({
                       id={effortTooltipId}
                       role="region"
                       aria-label={t("metrics.kmEffortInfoAria")}
-                      className="absolute top-full left-0 z-30 mt-2 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-border bg-popover p-3.5 text-xs leading-relaxed text-popover-foreground shadow-lg"
+                      className="absolute top-full right-0 z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-3 text-xs leading-relaxed text-popover-foreground shadow-lg sm:right-auto sm:left-0 sm:w-72"
                     >
                       {t("metrics.kmEffortTooltip")}
                     </div>
@@ -165,7 +165,7 @@ export const MetricsPanel = memo(function MetricsPanel({
               )}
             </div>
 
-            <span className="shrink-0 text-sm font-bold tracking-tight text-foreground tabular-nums">
+            <span className="text-base font-bold tracking-tight text-foreground tabular-nums sm:text-lg">
               {row.value}
             </span>
           </li>

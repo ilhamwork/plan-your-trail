@@ -12,8 +12,7 @@ import {
   Loader2,
   Clock,
   Moon,
-  Flag,
-  Coffee,
+  ArrowDownLeft,
 } from "lucide-react"
 
 import { useEntitlements } from "@/lib/entitlements"
@@ -30,7 +29,6 @@ import {
   formatDurationCompact,
   formatSignedBuffer,
   summarizeCutoffSchedule,
-  type CheckpointEstimate,
 } from "@/lib/pace/cutoff"
 
 export interface FinishTimeEstimatorProps {
@@ -49,10 +47,7 @@ export interface FinishTimeEstimatorProps {
   startTime?: string
   defaultStopMinutes?: number
   onDefaultStopMinutesChange?: (mins: number) => void
-  onUpdateWaypointMeta?: (
-    id: string,
-    meta: { isCop?: boolean; cutoffTime?: string; stopMinutes?: number }
-  ) => void
+  onViewCheckpoints?: () => void
   onExportPdf?: () => void
   isExportingPdf?: boolean
 }
@@ -110,47 +105,6 @@ function parseOptionalInt(raw: string): number | null {
   return Number.isNaN(parsed) ? null : parsed
 }
 
-function CutoffStatusBadge({
-  status,
-  bufferMinutes,
-  hourUnit,
-  minUnit,
-}: {
-  status: CheckpointEstimate["status"]
-  bufferMinutes: number | null
-  hourUnit: string
-  minUnit: string
-}) {
-  if (bufferMinutes === null || status === "no_cutoff") return null
-  const formatted = formatSignedBuffer(bufferMinutes, hourUnit, minUnit)
-
-  switch (status) {
-    case "safe":
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200/80 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-700/60">
-          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-          {formatted}
-        </span>
-      )
-    case "warning":
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200/80 tabular-nums dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-700/60">
-          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-          {formatted}
-        </span>
-      )
-    case "missed":
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-800 ring-1 ring-red-200/80 tabular-nums dark:bg-red-950/60 dark:text-red-200 dark:ring-red-700/60">
-          <MinusCircle className="h-3 w-3" aria-hidden="true" />
-          {formatted}
-        </span>
-      )
-    default:
-      return null
-  }
-}
-
 export function FinishTimeEstimator({
   stats,
   trackPoints = [],
@@ -166,7 +120,7 @@ export function FinishTimeEstimator({
   startTime = "06:00",
   defaultStopMinutes: controlledDefaultStop,
   onDefaultStopMinutesChange,
-  onUpdateWaypointMeta,
+  onViewCheckpoints,
   onExportPdf,
   isExportingPdf = false,
 }: FinishTimeEstimatorProps) {
@@ -334,21 +288,6 @@ export function FinishTimeEstimator({
   const finishEstimate = cutoffEstimates[cutoffEstimates.length - 1]
   const totalStopMinutes = finishEstimate?.cumulativeStopMinutes ?? 0
   const hasAnyNight = cutoffEstimates.some((e) => e.isNight)
-
-  // Number active intermediate COPs sequentially (COP 1, COP 2, ...) to match Hourly Weather badges
-  const copNumberByIndex = cutoffEstimates.reduce<{
-    count: number
-    numbers: (number | null)[]
-  }>(
-    (acc, est) => {
-      if (!est.isFinish && est.isCop) {
-        const next = acc.count + 1
-        return { count: next, numbers: [...acc.numbers, next] }
-      }
-      return { count: acc.count, numbers: [...acc.numbers, null] }
-    },
-    { count: 0, numbers: [] }
-  ).numbers
 
   return (
     <section aria-label={t("paceCalc.title")} className="py-1">
@@ -950,208 +889,16 @@ export function FinishTimeEstimator({
               </p>
             )}
 
-            {/* Per-leg COP & Finish COT Cards */}
-            {cutoffEstimates.length > 0 && (
-              <div className="mt-3 space-y-2.5">
-                {cutoffEstimates.map((est, idx) => {
-                  const isEditableWp =
-                    !!onUpdateWaypointMeta &&
-                    !!est.waypointId &&
-                    est.waypointId !== "__finish__"
-
-                  return (
-                    <div
-                      key={est.waypointId || idx}
-                      className={`rounded-xl border p-3 transition ${
-                        est.status === "missed"
-                          ? "border-red-200 bg-red-50/40 dark:border-red-800/60 dark:bg-red-950/30"
-                          : est.status === "warning"
-                            ? "border-amber-200 bg-amber-50/40 dark:border-amber-700/60 dark:bg-amber-950/30"
-                            : est.isFinish
-                              ? "border-primary/30 bg-secondary"
-                              : "border-border bg-card"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {est.isFinish && (
-                              <Flag
-                                className="h-3.5 w-3.5 shrink-0 text-primary"
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span className="truncate text-sm font-bold text-foreground">
-                              {est.name}
-                            </span>
-                            {!est.isFinish && est.isCop && (
-                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
-                                {t("cutoff.copBadgeLabel")}{" "}
-                                {copNumberByIndex[idx] ?? ""}
-                              </span>
-                            )}
-                            {est.isNight && (
-                              <span
-                                title={t("cutoff.nightBadge")}
-                                className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200"
-                              >
-                                <Moon className="h-2.5 w-2.5" aria-hidden="true" />
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="mt-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-                            KM {est.distanceKm.toFixed(1)}{" "}
-                            <span className="text-muted-foreground/80">
-                              (+{est.legDistanceKm.toFixed(1)})
-                            </span>{" "}
-                            ·{" "}
-                            <span className="text-emerald-800 dark:text-emerald-400">
-                              +{est.legElevationGainM}m
-                            </span>{" "}
-                            /{" "}
-                            <span className="text-[#457B9D] dark:text-sky-400">
-                              -{est.legElevationLossM}m
-                            </span>{" "}
-                            ·{" "}
-                            {formatDurationCompact(
-                              est.legDurationMinutes,
-                              cutoffHourUnit,
-                              cutoffMinUnit
-                            )}
-                          </p>
-                        </div>
-
-                        <div className="shrink-0 text-right tabular-nums">
-                          <div className="flex items-center justify-end gap-1">
-                            <span className="text-sm font-extrabold text-foreground">
-                              {est.projectedClockTime}
-                            </span>
-                            {est.dayOffset > 0 && (
-                              <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
-                                +{est.dayOffset}d
-                              </span>
-                            )}
-                          </div>
-                          <div className="mt-0.5 flex justify-end">
-                            <CutoffStatusBadge
-                              status={est.status}
-                              bufferMinutes={est.bufferMinutes}
-                              hourUnit={cutoffHourUnit}
-                              minUnit={cutoffMinUnit}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {(isEditableWp || est.officialCutoffClockTime) && (
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {!est.isFinish && isEditableWp && (
-                              <label className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-secondary/70 px-2 py-1 text-[11px] font-medium text-foreground focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
-                                <Coffee
-                                  className="h-3 w-3 text-muted-foreground"
-                                  aria-hidden="true"
-                                />
-                                <input
-                                  type="number"
-                                  min={0}
-                                  max={120}
-                                  aria-label={t("cutoff.stopInputAria", {
-                                    name: est.name,
-                                  })}
-                                  value={est.stopMinutes}
-                                  onChange={(e) => {
-                                    const parsed = parseInt(e.target.value, 10)
-                                    onUpdateWaypointMeta(est.waypointId!, {
-                                      stopMinutes: Number.isNaN(parsed)
-                                        ? 0
-                                        : Math.min(120, Math.max(0, parsed)),
-                                    })
-                                  }}
-                                  className="w-9 bg-transparent text-center font-bold text-foreground tabular-nums focus:outline-none"
-                                />
-                                <span className="text-[10px] text-muted-foreground">
-                                  {cutoffMinUnit}
-                                </span>
-                              </label>
-                            )}
-
-                            {!est.isFinish && isEditableWp && (
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={est.isCop}
-                                aria-label={t("cutoff.copToggleAria", {
-                                  name: est.name,
-                                })}
-                                onClick={() =>
-                                  onUpdateWaypointMeta(est.waypointId!, {
-                                    isCop: !est.isCop,
-                                  })
-                                }
-                                className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                                  est.isCop
-                                    ? "border-primary/30 bg-primary/10 text-primary"
-                                    : "border-border bg-card text-muted-foreground hover:border-ring/40 hover:text-foreground"
-                                }`}
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                                    est.isCop ? "bg-primary" : "bg-muted-foreground/40"
-                                  }`}
-                                >
-                                  <span
-                                    className={`inline-block h-3 w-3 rounded-full bg-white shadow-2xs transition-transform ${
-                                      est.isCop
-                                        ? "translate-x-3.5"
-                                        : "translate-x-0.5"
-                                    }`}
-                                  />
-                                </span>
-                                <span>{t("cutoff.copBadgeLabel")}</span>
-                              </button>
-                            )}
-
-                            {!est.isFinish && isEditableWp && est.isCop ? (
-                              <label className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-primary/30 bg-card px-2 py-1 text-[11px] font-medium text-foreground focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
-                                <Clock
-                                  className="h-3 w-3 text-primary"
-                                  aria-hidden="true"
-                                />
-                                <input
-                                  type="time"
-                                  aria-label={t("cutoff.cutoffInputAria", {
-                                    name: est.name,
-                                  })}
-                                  value={est.officialCutoffClockTime ?? ""}
-                                  onChange={(e) =>
-                                    onUpdateWaypointMeta(est.waypointId!, {
-                                      isCop: true,
-                                      cutoffTime: e.target.value || undefined,
-                                    })
-                                  }
-                                  className="bg-transparent text-xs font-bold text-foreground tabular-nums focus:outline-none"
-                                />
-                              </label>
-                            ) : est.officialCutoffClockTime ? (
-                              <span className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-bold text-foreground tabular-nums">
-                                <span className="text-[10px] font-bold text-primary">
-                                  {est.isFinish
-                                    ? t("cutoff.cotBadgeLabel")
-                                    : t("cutoff.copBadgeLabel")}
-                                </span>
-                                <span>{est.officialCutoffClockTime}</span>
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
+            {/* Jump CTA to unified Checkpoint & Segment table in left column */}
+            {onViewCheckpoints && cutoffEstimates.length > 0 && (
+              <button
+                type="button"
+                onClick={onViewCheckpoints}
+                className="mt-3 flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary/70 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t("cutoff.viewCheckpointsCta")}</span>
+              </button>
             )}
           </div>
         )}

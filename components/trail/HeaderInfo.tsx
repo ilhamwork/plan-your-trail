@@ -9,7 +9,7 @@ import { formatCutoffHoursHhMm } from "@/lib/weather/window"
 
 interface HeaderInfoProps {
   raceName: string
-  userName: string
+  userName?: string
   raceDate: string
   startTime?: string
   cutoffHours?: number | null
@@ -23,7 +23,6 @@ interface HeaderInfoProps {
 
 export const HeaderInfo = memo(function HeaderInfo({
   raceName,
-  userName,
   raceDate,
   startTime,
   cutoffHours,
@@ -35,7 +34,6 @@ export const HeaderInfo = memo(function HeaderInfo({
   showMetrics = true,
 }: HeaderInfoProps) {
   const { t, locale } = useI18n()
-  const runnerDisplay = userName?.trim() || t("metrics.guestRunner")
 
   const formattedDate = raceDate
     ? new Date(`${raceDate}T00:00:00`).toLocaleDateString(
@@ -61,11 +59,7 @@ export const HeaderInfo = memo(function HeaderInfo({
           </h1>
 
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span className="font-medium">
-                {t("metrics.createdBy", { name: runnerDisplay })}
-              </span>
-              <span aria-hidden="true">·</span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <Calendar className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 <span>{t("metrics.runDateLabel", { date: formattedDate })}</span>

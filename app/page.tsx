@@ -7,10 +7,11 @@ import { motion, AnimatePresence } from "framer-motion"
 import { WaypointPanel } from "@/components/trail/WaypointPanel"
 import type { TrackPoint, Segment, WaypointSegment } from "@/lib/types"
 import { calculateHeartRateGuidance } from "@/lib/pace/finish-time"
+import { calculateCutoffSchedule } from "@/lib/pace/cutoff"
 import { downloadRacePlanPdf } from "@/lib/pdf/race-plan-pdf"
 import { useGPXParser } from "@/lib/use-gpx-parser"
 import { useHighlightRange } from "@/lib/use-highlight-range"
-import { FileDown, Link2, Loader2, Pencil } from "lucide-react"
+import { Pencil, Share2 } from "lucide-react"
 import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
 
 import { Header } from "@/components/trail/Header"
@@ -36,6 +37,7 @@ import { GuidedTour } from "@/components/trail/GuidedTour"
 import Link from "next/link"
 import { useI18n } from "@/lib/i18n/context"
 import { useEntitlements } from "@/lib/entitlements"
+import { trackEvent } from "@/lib/analytics/events"
 
 function MapLoadingFallback() {
   const { t } = useI18n()
@@ -418,6 +420,7 @@ export default function Home() {
         defaultStopMinutes,
         locale: locale === "en" ? "en" : "id",
       })
+      trackEvent("pdf_exported", { source: "analyzer" })
     } finally {
       setIsExportingPdf(false)
     }
@@ -468,6 +471,41 @@ export default function Home() {
   const effectiveSegmentTab: SegmentTabType =
     segmentTab ?? (hasWaypointSegments ? "waypoints" : "gradient")
 
+  const hasCutoffAccess = can("cutoff_estimator")
+  const cutoffEstimates = useMemo(() => {
+    if (!hasCutoffAccess || !gpxData || gpxData.trackPoints.length === 0) return []
+    return calculateCutoffSchedule({
+      waypoints: sortedWaypoints,
+      trackPoints: gpxData.trackPoints,
+      basePaceMinPerKm: 7.5,
+      runnerProfile: { runnerLevel, effortLevel },
+      raceCotMinutes: effectiveCotMinutes,
+      startTimeStr: effectiveStartTime,
+      defaultStopMinutes,
+      raceDate: routeDetails.raceDate || undefined,
+      useKmEffort: true,
+      finishLabel: t("cutoff.finishLabel"),
+    })
+  }, [
+    hasCutoffAccess,
+    gpxData,
+    sortedWaypoints,
+    runnerLevel,
+    effortLevel,
+    effectiveCotMinutes,
+    effectiveStartTime,
+    defaultStopMinutes,
+    routeDetails.raceDate,
+    t,
+  ])
+
+  const handleViewCheckpoints = useCallback(() => {
+    setSegmentTab("waypoints")
+    document
+      .getElementById("waypoint-management")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [])
+
   // Determine current active segments list based on the selected SegmentList tab
   const activeSegmentsList = useMemo(() => {
     if (effectiveSegmentTab === "waypoints") {
@@ -499,8 +537,20 @@ export default function Home() {
       routeName:
         routeDetails.raceName ||
         (fileName ? fileName.replace(/\.gpx$/i, "") : t("home.defaultRouteName")),
+      raceDate: routeDetails.raceDate,
+      startTime: effectiveStartTime,
+      cutoffHours: routeDetails.cutoffHours,
     }
-  }, [gpxData, sortedWaypoints, routeDetails.raceName, fileName, t])
+  }, [
+    gpxData,
+    sortedWaypoints,
+    routeDetails.raceName,
+    routeDetails.raceDate,
+    routeDetails.cutoffHours,
+    effectiveStartTime,
+    fileName,
+    t,
+  ])
 
   return (
     <div className="min-h-screen bg-background pb-14 sm:pb-4">
@@ -586,36 +636,16 @@ export default function Home() {
                         waypointCount={sortedWaypoints.length}
                         fileName={fileName}
                         actionSlot={
-                          <div className="flex flex-wrap items-center gap-2">
-                            {canExportPdf && (
-                              <button
-                                type="button"
-                                onClick={handleExportPdf}
-                                disabled={gpxData.trackPoints.length === 0 || isExportingPdf}
-                                className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
-                                title={t("raceBrief.exportBtn")}
-                              >
-                                {isExportingPdf ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                                ) : (
-                                  <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-                                )}
-                                <span>
-                                  {isExportingPdf
-                                    ? t("raceBrief.exportingBtn")
-                                    : t("raceBrief.exportBtn")}
-                                </span>
-                              </button>
-                            )}
-
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={handleShare}
                               className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
                               title={t("shareLink.title")}
+                              aria-label={t("shareLink.actionBtn")}
                             >
-                              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>{t("shareLink.actionBtn")}</span>
+                              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Share</span>
                             </button>
 
                             <button
@@ -648,27 +678,9 @@ export default function Home() {
                       />
                     </div>
 
-                    {/* Waypoint Management when logged in - placed right before Segment Breakdown */}
-                    {user && (
-                      <div
-                        id="waypoint-management"
-                        data-tour="waypoint-panel"
-                        className="border-t border-border py-6 sm:py-8"
-                      >
-                        <WaypointPanel
-                          totalDistanceKm={gpxData.stats.totalDistance / 1000}
-                          waypoints={waypoints}
-                          trackPoints={gpxData.trackPoints}
-                          fileName={fileName}
-                          onAdd={handleAddWaypoint}
-                          onEdit={handleEditWaypoint}
-                          onRemove={handleRemoveWaypoint}
-                        />
-                      </div>
-                    )}
-
-                    {/* 3. Segment Breakdown */}
+                    {/* 3. Unified Waypoints, Segments & COP Schedule */}
                     <div
+                      id="waypoint-management"
                       data-tour="segment-list"
                       className="border-t border-border py-6 sm:py-8"
                     >
@@ -682,6 +694,13 @@ export default function Home() {
                         onSegmentClick={handleSegmentClick}
                         onWaypointSegmentClick={handleWaypointSegmentClick}
                         onTabChange={handleSegmentTabChange}
+                        totalDistanceKm={gpxData.stats.totalDistance / 1000}
+                        waypoints={waypoints}
+                        onAddWaypoint={handleAddWaypoint}
+                        onEditWaypoint={handleEditWaypoint}
+                        onRemoveWaypoint={handleRemoveWaypoint}
+                        cutoffEstimates={cutoffEstimates}
+                        onUpdateWaypointMeta={handleUpdateWaypointMeta}
                       />
                     </div>
 
@@ -743,7 +762,7 @@ export default function Home() {
                           startTime={effectiveStartTime}
                           defaultStopMinutes={defaultStopMinutes}
                           onDefaultStopMinutesChange={setDefaultStopMinutes}
-                          onUpdateWaypointMeta={handleUpdateWaypointMeta}
+                          onViewCheckpoints={handleViewCheckpoints}
                           onExportPdf={handleExportPdf}
                           isExportingPdf={isExportingPdf}
                         />

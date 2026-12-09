@@ -12,6 +12,7 @@ import Link from "next/link"
 import type {
   Segment,
   SegmentType,
+  Waypoint,
   WaypointSegment,
   HighlightRange,
   TrackPoint,
@@ -24,13 +25,29 @@ import {
   LogIn,
   Lock,
   X,
+  Plus,
+  Pencil,
+  Trash2,
+  Check,
+  AlertCircle,
+  Clock,
+  Coffee,
+  Moon,
+  Flag,
+  SlidersHorizontal,
 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
-import { formatKmLabel } from "@/lib/format"
+import { formatKm, formatKmLabel } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/context"
 import { useEntitlements } from "@/lib/entitlements"
 import { SEGMENT_PILL_CLASSES } from "@/lib/terrain-colors"
 import { generateAllSegmentProTips, type SegmentProTip } from "@/lib/segment-tips"
+import { trackEvent } from "@/lib/analytics/events"
+import {
+  formatDurationCompact,
+  type CheckpointEstimate,
+} from "@/lib/pace/cutoff"
+import { CutoffStatusBadge } from "./CutoffStatusBadge"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,6 +100,59 @@ interface SegmentListProps {
   onSegmentClick?: (segment: Segment) => void
   onWaypointSegmentClick?: (segment: WaypointSegment) => void
   onTabChange?: (tab: SegmentTabType) => void
+  // Unified waypoint management props (optional; omitted in read-only views)
+  totalDistanceKm?: number
+  waypoints?: Waypoint[]
+  onAddWaypoint?: (name: string, distanceKm: number) => void
+  onEditWaypoint?: (id: string, name: string, distanceKm: number) => void
+  onRemoveWaypoint?: (id: string) => void
+  // Pro COP / COT per-leg schedule props (optional)
+  cutoffEstimates?: CheckpointEstimate[]
+  onUpdateWaypointMeta?: (
+    id: string,
+    meta: { isCop?: boolean; cutoffTime?: string; stopMinutes?: number }
+  ) => void
+}
+
+function validateWaypointInput(params: {
+  name: string
+  distanceStr: string
+  totalDistanceKm: number
+  waypoints: Waypoint[]
+  editingId?: string | null
+  t: (path: string, vars?: Record<string, string | number>) => string
+}): { ok: true; name: string; km: number } | { ok: false; error: string } {
+  const trimmedName = params.name.trim()
+  const cleanDist = params.distanceStr.trim().replace(",", ".")
+  const km = parseFloat(cleanDist)
+
+  if (!trimmedName) {
+    return { ok: false, error: params.t("waypointPanel.nameRequiredError") }
+  }
+  if (Number.isNaN(km) || km < 0) {
+    return { ok: false, error: params.t("waypointPanel.distanceInvalidError") }
+  }
+  if (params.totalDistanceKm > 0 && km > params.totalDistanceKm) {
+    return {
+      ok: false,
+      error: params.t("waypointPanel.distanceExceedsError", {
+        total: params.totalDistanceKm.toFixed(1),
+      }),
+    }
+  }
+  const duplicate = params.waypoints.find(
+    (wp) =>
+      wp.id !== params.editingId && Math.abs(wp.distance / 1000 - km) < 0.05
+  )
+  if (duplicate) {
+    return {
+      ok: false,
+      error: params.t("waypointPanel.duplicateDistanceError", {
+        km: km.toFixed(2),
+      }),
+    }
+  }
+  return { ok: true, name: trimmedName, km }
 }
 
 export const SegmentList = memo(function SegmentList({
@@ -94,10 +164,34 @@ export const SegmentList = memo(function SegmentList({
   onSegmentClick,
   onWaypointSegmentClick,
   onTabChange,
+  totalDistanceKm = 0,
+  waypoints = [],
+  onAddWaypoint,
+  onEditWaypoint,
+  onRemoveWaypoint,
+  cutoffEstimates = [],
+  onUpdateWaypointMeta,
 }: SegmentListProps) {
   const { t, locale } = useI18n()
-  const { user, can } = useEntitlements()
+  const { user, can, limits } = useEntitlements()
   const hasProTips = can("segment_pro_tips")
+  const canManageWaypoints = Boolean(onAddWaypoint && can("waypoint_management"))
+  const hasCutoffAccess = can("cutoff_estimator")
+  const isPro = user?.plan === "pro"
+  const maxCustom = limits.maxCustomWaypoints
+
+  const sortedWaypoints = useMemo(
+    () => [...waypoints].sort((a, b) => a.distance - b.distance),
+    [waypoints]
+  )
+
+  const customWaypointsCount = useMemo(
+    () => waypoints.filter((wp) => wp.isFromGpx === false).length,
+    [waypoints]
+  )
+  const isLimitReached =
+    !isPro && maxCustom !== null && customWaypointsCount >= maxCustom
+
   const hasWaypoints = waypointSegments.length > 0
   const [selectedTab, setTab] = useState<SegmentTabType | null>(null)
   const rawTab = activeTab ?? selectedTab
@@ -106,8 +200,16 @@ export const SegmentList = memo(function SegmentList({
 
   const [localExpandedId, setLocalExpandedId] = useState<number | null>(null)
   const [showGradeGuide, setShowGradeGuide] = useState(false)
-  const [dismissedOnceScope, setDismissedOnceScope] = useState<string | null>(null)
-  const [dbHiddenByUserId, setDbHiddenByUserId] = useState<Record<string, boolean>>({})
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [addName, setAddName] = useState("")
+  const [addDistanceStr, setAddDistanceStr] = useState("")
+  const [addError, setAddError] = useState("")
+  const [dismissedOnceScope, setDismissedOnceScope] = useState<string | null>(
+    null
+  )
+  const [dbHiddenByUserId, setDbHiddenByUserId] = useState<
+    Record<string, boolean>
+  >({})
   const currentUserScope = user?.id ?? "guest"
 
   useEffect(() => {
@@ -210,18 +312,92 @@ export const SegmentList = memo(function SegmentList({
     [segments, trackPoints, tipLocale]
   )
 
+  // Map active intermediate COP numbers (COP 1, COP 2, ...) sequentially
+  const copNumberByWaypointId = useMemo(() => {
+    const map = new Map<string, number>()
+    let count = 0
+    for (const est of cutoffEstimates) {
+      if (!est.isFinish && est.isCop && est.waypointId) {
+        count += 1
+        map.set(est.waypointId, count)
+      }
+    }
+    return map
+  }, [cutoffEstimates])
+
+  const estimateByWaypointId = useMemo(() => {
+    const map = new Map<string, CheckpointEstimate>()
+    for (const est of cutoffEstimates) {
+      if (est.waypointId) map.set(est.waypointId, est)
+    }
+    return map
+  }, [cutoffEstimates])
+
+  const finishCutoffEstimate = useMemo(
+    () => cutoffEstimates.find((est) => est.isFinish) ?? null,
+    [cutoffEstimates]
+  )
+
+  const handleAddSubmit = () => {
+    if (!onAddWaypoint || !canManageWaypoints) return
+    if (isLimitReached) {
+      setAddError(t("waypointPanel.limitError", { max: maxCustom ?? 3 }))
+      return
+    }
+    const result = validateWaypointInput({
+      name: addName,
+      distanceStr: addDistanceStr,
+      totalDistanceKm,
+      waypoints,
+      t,
+    })
+    if (!result.ok) {
+      setAddError(result.error)
+      return
+    }
+    onAddWaypoint(result.name, result.km)
+    trackEvent("waypoint_added", { source: "segment_list" })
+    setAddName("")
+    setAddDistanceStr("")
+    setAddError("")
+    setShowAddForm(false)
+  }
+
+  const isAddFormVisible =
+    canManageWaypoints && tab === "waypoints" && (showAddForm || !hasWaypoints)
+
   return (
     <section aria-label={t("segments.title")} className="py-1">
       {/* Editorial Section Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 className="text-xl font-bold tracking-tight text-foreground">
-            {t("segments.title")}
-          </h3>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-xl font-bold tracking-tight text-foreground">
+              {t("segments.title")}
+            </h3>
+            {canManageWaypoints && tab === "waypoints" && (
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  isPro
+                    ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300"
+                    : "bg-secondary text-primary"
+                }`}
+              >
+                {isPro
+                  ? t("waypointPanel.proBadge")
+                  : t("waypointPanel.freeBadge", {
+                      used: customWaypointsCount,
+                      max: maxCustom ?? 3,
+                    })}
+              </span>
+            )}
+          </div>
           <div className="mt-0.5 flex items-center gap-1.5">
             <p className="text-xs font-medium text-muted-foreground">
               {tab === "waypoints"
-                ? t("segments.subtitleWaypoints", { count: waypointSegments.length })
+                ? t("segments.subtitleWaypoints", {
+                    count: waypointSegments.length,
+                  })
                 : t("segments.subtitleGradient", { count: segments.length })}
             </p>
             {tab === "gradient" && (
@@ -243,11 +419,31 @@ export const SegmentList = memo(function SegmentList({
           )}
         </div>
 
+        {/* Add Waypoint Toggle Button (when waypoints already exist) */}
+        {canManageWaypoints && tab === "waypoints" && hasWaypoints && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowAddForm((prev) => !prev)
+              setAddError("")
+            }}
+            aria-expanded={showAddForm}
+            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-2xs transition hover:border-primary hover:bg-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {showAddForm ? (
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{t("segments.addWaypointBtn")}</span>
+          </button>
+        )}
+
         {/* Mode Switcher (AllTrails-style rounded pills) */}
         <div
           role="tablist"
           aria-label={t("segments.modeAria")}
-          className="w-full inline-flex rounded-full border border-border bg-muted p-1"
+          className="inline-flex w-full rounded-full border border-border bg-muted p-1"
         >
           <button
             type="button"
@@ -290,30 +486,149 @@ export const SegmentList = memo(function SegmentList({
         </div>
       </div>
 
+      {/* Collapsible Inline Add Waypoint Form */}
+      {isAddFormVisible && (
+        <div className="mt-3 rounded-xl border border-border bg-secondary/50 p-3">
+          {isLimitReached && (
+            <div className="mb-2.5 flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-amber-800/60 dark:bg-amber-950/50">
+              <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-200">
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <span>
+                  {t("waypointPanel.limitReached", { max: maxCustom ?? 3 })}
+                </span>
+              </div>
+              <Link
+                href="/pricing"
+                className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground transition hover:opacity-90"
+              >
+                {t("pricing.upgradeCtaShort")}
+              </Link>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+            <input
+              type="text"
+              value={addName}
+              onChange={(e) => {
+                setAddName(e.target.value)
+                setAddError("")
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleAddSubmit()
+                if (e.key === "Escape" && hasWaypoints) setShowAddForm(false)
+              }}
+              disabled={isLimitReached}
+              aria-label={t("waypointPanel.nameAria")}
+              placeholder={
+                isLimitReached
+                  ? t("waypointPanel.namePlaceholderLimit", {
+                      max: maxCustom ?? 3,
+                    })
+                  : t("waypointPanel.namePlaceholder")
+              }
+              className="min-h-10 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 py-1.5 text-sm text-foreground placeholder-muted-foreground transition focus:border-primary focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+            />
+            <div className="relative w-28 shrink-0">
+              <input
+                type="text"
+                inputMode="decimal"
+                value={addDistanceStr}
+                onChange={(e) => {
+                  setAddDistanceStr(e.target.value)
+                  setAddError("")
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleAddSubmit()
+                  if (e.key === "Escape" && hasWaypoints) setShowAddForm(false)
+                }}
+                disabled={isLimitReached}
+                aria-label={t("waypointPanel.distanceAria")}
+                placeholder="0.0"
+                className="min-h-10 w-full rounded-xl border border-input bg-card px-3 py-1.5 pr-8 text-sm font-medium text-foreground tabular-nums placeholder-muted-foreground transition focus:border-primary focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                km
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddSubmit}
+              disabled={isLimitReached}
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              title={
+                isLimitReached
+                  ? t("waypointPanel.addTitleLimit", { max: maxCustom ?? 3 })
+                  : t("waypointPanel.addTitle")
+              }
+              aria-label={t("waypointPanel.addBtnAria")}
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
+          {addError && (
+            <p
+              role="alert"
+              className="mt-2 flex items-center gap-1.5 text-xs font-medium text-destructive"
+            >
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>{addError}</span>
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Single-row segment list (flat without card box) */}
       <div className="mt-3 divide-y divide-border">
         {tab === "waypoints" ? (
           hasWaypoints ? (
-            waypointSegments.map((seg, idx) => (
-              <WaypointSegmentRow
-                key={seg.id}
-                segment={seg}
-                expanded={expandedId === seg.id}
-                tip={isProTipHidden ? undefined : waypointTips[idx]}
-                canViewTip={hasProTips || idx === 0}
-                isPreview={!hasProTips && idx === 0}
-                isAuthenticated={!!user}
-                canDismissTip={!hasProTips}
-                onDismissTipOnce={() => setDismissedOnceScope(currentUserScope)}
-                onDismissTipForever={handleDismissTipForever}
-                onToggle={() =>
-                  setLocalExpandedId(expandedId === seg.id ? null : seg.id)
-                }
-                onClick={() => onWaypointSegmentClick?.(seg)}
-              />
-            ))
+            waypointSegments.map((seg, idx) => {
+              const targetWaypoint =
+                idx < sortedWaypoints.length ? sortedWaypoints[idx] : undefined
+              const isFinishLeg = idx === waypointSegments.length - 1 && !targetWaypoint
+              const cutoffEst = targetWaypoint?.id
+                ? estimateByWaypointId.get(targetWaypoint.id)
+                : isFinishLeg
+                  ? finishCutoffEstimate
+                  : undefined
+              const copNumber = targetWaypoint?.id
+                ? (copNumberByWaypointId.get(targetWaypoint.id) ?? null)
+                : null
+
+              return (
+                <WaypointSegmentRow
+                  key={seg.id}
+                  segment={seg}
+                  expanded={expandedId === seg.id}
+                  tip={isProTipHidden ? undefined : waypointTips[idx]}
+                  canViewTip={hasProTips || idx === 0}
+                  isPreview={!hasProTips && idx === 0}
+                  isAuthenticated={!!user}
+                  canDismissTip={!hasProTips}
+                  onDismissTipOnce={() =>
+                    setDismissedOnceScope(currentUserScope)
+                  }
+                  onDismissTipForever={handleDismissTipForever}
+                  onToggle={() =>
+                    setLocalExpandedId(expandedId === seg.id ? null : seg.id)
+                  }
+                  onClick={() => onWaypointSegmentClick?.(seg)}
+                  targetWaypoint={targetWaypoint}
+                  waypoints={waypoints}
+                  totalDistanceKm={totalDistanceKm}
+                  canManageWaypoints={canManageWaypoints}
+                  onEditWaypoint={onEditWaypoint}
+                  onRemoveWaypoint={onRemoveWaypoint}
+                  cutoffEstimate={cutoffEst}
+                  copNumber={copNumber}
+                  hasCutoffAccess={hasCutoffAccess}
+                  onUpdateWaypointMeta={onUpdateWaypointMeta}
+                />
+              )
+            })
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-secondary/50 px-5 py-8 text-center">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-secondary/50 px-5 py-7 text-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <MapPin className="h-5 w-5" aria-hidden="true" />
               </div>
@@ -325,20 +640,7 @@ export const SegmentList = memo(function SegmentList({
                   ? t("segments.emptyWaypointsDescLoggedIn")
                   : t("segments.emptyWaypointsDescGuest")}
               </p>
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    document
-                      .getElementById("waypoint-management")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                  }}
-                  className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("segments.emptyWaypointsAddCta")}</span>
-                </button>
-              ) : (
+              {!user && (
                 <Link
                   href="/login"
                   className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -532,13 +834,16 @@ function SegmentProTipBox({
         </div>
       </div>
 
-      <p className="mt-2 text-xs font-bold leading-snug text-white">
+      <p className="mt-2 text-xs leading-snug font-bold text-white">
         {tip.headline}
       </p>
       <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-[#FAF6F1]/90">
         {tip.bullets.map((b, i) => (
           <li key={i} className="flex items-start gap-1.5">
-            <span aria-hidden="true" className="mt-1 h-1 w-1 shrink-0 rounded-full bg-amber-300" />
+            <span
+              aria-hidden="true"
+              className="mt-1 h-1 w-1 shrink-0 rounded-full bg-amber-300"
+            />
             <span>{b}</span>
           </li>
         ))}
@@ -559,6 +864,16 @@ function WaypointSegmentRow({
   onDismissTipForever,
   onToggle,
   onClick,
+  targetWaypoint,
+  waypoints,
+  totalDistanceKm,
+  canManageWaypoints,
+  onEditWaypoint,
+  onRemoveWaypoint,
+  cutoffEstimate,
+  copNumber,
+  hasCutoffAccess,
+  onUpdateWaypointMeta,
 }: {
   segment: WaypointSegment
   expanded: boolean
@@ -571,8 +886,69 @@ function WaypointSegmentRow({
   onDismissTipForever: () => void
   onToggle: () => void
   onClick: () => void
+  targetWaypoint?: Waypoint
+  waypoints: Waypoint[]
+  totalDistanceKm: number
+  canManageWaypoints: boolean
+  onEditWaypoint?: (id: string, name: string, distanceKm: number) => void
+  onRemoveWaypoint?: (id: string) => void
+  cutoffEstimate?: CheckpointEstimate | null
+  copNumber: number | null
+  hasCutoffAccess: boolean
+  onUpdateWaypointMeta?: (
+    id: string,
+    meta: { isCop?: boolean; cutoffTime?: string; stopMinutes?: number }
+  ) => void
 }) {
   const { t } = useI18n()
+  const cutoffHourUnit = t("cutoff.hoursUnit")
+  const cutoffMinUnit = t("cutoff.minUnit")
+
+  const [showInlineControls, setShowInlineControls] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editName, setEditName] = useState("")
+  const [editDistanceStr, setEditDistanceStr] = useState("")
+  const [editError, setEditError] = useState("")
+
+  const handleStartEdit = () => {
+    if (!targetWaypoint?.id) return
+    setEditName(targetWaypoint.name)
+    setEditDistanceStr(formatKm(targetWaypoint.distance, 2))
+    setEditError("")
+    setIsEditing(true)
+  }
+
+  const handleSaveEdit = () => {
+    if (!targetWaypoint?.id || !onEditWaypoint) return
+    const result = validateWaypointInput({
+      name: editName,
+      distanceStr: editDistanceStr,
+      totalDistanceKm,
+      waypoints,
+      editingId: targetWaypoint.id,
+      t,
+    })
+    if (!result.ok) {
+      setEditError(result.error)
+      return
+    }
+    onEditWaypoint(targetWaypoint.id, result.name, result.km)
+    trackEvent("waypoint_edited", { source: "segment_list" })
+    setIsEditing(false)
+    setEditError("")
+  }
+
+  const isCopActive = cutoffEstimate
+    ? !cutoffEstimate.isFinish && cutoffEstimate.isCop
+    : Boolean(
+        targetWaypoint &&
+          targetWaypoint.isCop !== false &&
+          (targetWaypoint.isCop || targetWaypoint.cutoffTime)
+      )
+
+  const showControls =
+    Boolean(targetWaypoint?.id) &&
+    (canManageWaypoints || (hasCutoffAccess && Boolean(onUpdateWaypointMeta)))
 
   return (
     <div>
@@ -583,11 +959,19 @@ function WaypointSegmentRow({
           onClick()
         }}
         aria-expanded={expanded}
-        className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+        className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-2.5 px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-4 ${
           expanded ? "bg-[#1B4332] text-[#FAF6F1]" : "hover:bg-secondary/70"
         }`}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+          {cutoffEstimate?.isFinish && (
+            <Flag
+              className={`h-3.5 w-3.5 shrink-0 ${
+                expanded ? "text-amber-300" : "text-primary"
+              }`}
+              aria-hidden="true"
+            />
+          )}
           <p
             className={`truncate text-sm font-semibold ${
               expanded ? "text-[#FAF6F1]" : "text-foreground"
@@ -595,26 +979,82 @@ function WaypointSegmentRow({
           >
             {segment.name}
           </p>
+          {targetWaypoint?.isFromGpx && (
+            <span
+              className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                expanded
+                  ? "bg-white/20 text-[#FAF6F1]"
+                  : "bg-secondary text-primary"
+              }`}
+            >
+              GPX
+            </span>
+          )}
+          {isCopActive && (
+            <span
+              className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                expanded
+                  ? "bg-amber-300/20 text-amber-200"
+                  : "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200"
+              }`}
+            >
+              {t("cutoff.copBadgeLabel")}
+              {copNumber ? ` ${copNumber}` : ""}
+            </span>
+          )}
+          {cutoffEstimate?.isNight && (
+            <Moon
+              className={`h-3 w-3 shrink-0 ${
+                expanded
+                  ? "text-indigo-200"
+                  : "text-indigo-700 dark:text-indigo-300"
+              }`}
+              aria-label={t("cutoff.nightBadge")}
+            />
+          )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-3 tabular-nums">
+        <div className="flex shrink-0 items-center gap-2 tabular-nums sm:gap-3">
           <span
-            className={`text-xs font-medium ${
-              expanded ? "text-[#FAF6F1]/85" : "text-muted-foreground"
+            className={`hidden text-xs font-medium sm:inline ${
+              expanded ? "text-[#FAF6F1]/80" : "text-muted-foreground"
             }`}
           >
-            {t("segments.kmRange", {
-              start: segment.startKm.toFixed(1),
-              end: segment.endKm.toFixed(1),
-            })}
+            +{segment.elevationGain}m
           </span>
           <span
-            className={`text-sm font-bold ${
+            className={`text-xs font-bold sm:text-sm ${
               expanded ? "text-[#FAF6F1]" : "text-foreground"
             }`}
           >
-            {formatKmLabel(segment.distance, 2)}
+            {formatKmLabel(segment.distance, 1)}
           </span>
+
+          {cutoffEstimate && (
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`text-xs font-extrabold sm:text-sm ${
+                  expanded ? "text-amber-200" : "text-primary"
+                }`}
+              >
+                {cutoffEstimate.projectedClockTime}
+                {cutoffEstimate.dayOffset > 0 && (
+                  <span className="ml-0.5 text-[10px] font-bold opacity-85">
+                    +{cutoffEstimate.dayOffset}d
+                  </span>
+                )}
+              </span>
+              {!expanded && (
+                <CutoffStatusBadge
+                  status={cutoffEstimate.status}
+                  bufferMinutes={cutoffEstimate.bufferMinutes}
+                  hourUnit={cutoffHourUnit}
+                  minUnit={cutoffMinUnit}
+                />
+              )}
+            </div>
+          )}
+
           {expanded ? (
             <ChevronDown className="h-4 w-4 shrink-0" />
           ) : (
@@ -634,6 +1074,13 @@ function WaypointSegmentRow({
           >
             <div className="grid grid-cols-2 gap-3 px-4 pt-1 pb-4 sm:grid-cols-3">
               <StatCell
+                label={t("segments.kmRange", {
+                  start: segment.startKm.toFixed(1),
+                  end: segment.endKm.toFixed(1),
+                })}
+                value={formatKmLabel(segment.distance, 2)}
+              />
+              <StatCell
                 label={t("segments.startElev")}
                 value={`${segment.startElevation} m`}
               />
@@ -649,13 +1096,265 @@ function WaypointSegmentRow({
               <StatCell
                 label={t("segments.lossLabel")}
                 value={`-${segment.elevationLoss} m`}
-                color="text-amber-200"
+                color="text-red-500"
               />
               <StatCell
                 label={t("segments.avgGradientLabel")}
                 value={`${segment.avgGradient}%`}
               />
+              {cutoffEstimate && (
+                <>
+                  <StatCell
+                    label={t("segments.legDurationLabel")}
+                    value={formatDurationCompact(
+                      cutoffEstimate.legDurationMinutes,
+                      cutoffHourUnit,
+                      cutoffMinUnit
+                    )}
+                  />
+                  <StatCell
+                    label={t("segments.etaLabel")}
+                    value={`${cutoffEstimate.projectedClockTime}${
+                      cutoffEstimate.dayOffset > 0
+                        ? ` (+${cutoffEstimate.dayOffset}d)`
+                        : ""
+                    }`}
+                    color="text-amber-200"
+                  />
+                </>
+              )}
             </div>
+
+            {/* Finish official COT pill */}
+            {cutoffEstimate?.isFinish &&
+              cutoffEstimate.officialCutoffClockTime && (
+                <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs text-[#FAF6F1]">
+                  <span className="font-semibold">
+                    {t("cutoff.cotBadgeLabel")} {cutoffEstimate.officialCutoffClockTime}
+                  </span>
+                  <CutoffStatusBadge
+                    status={cutoffEstimate.status}
+                    bufferMinutes={cutoffEstimate.bufferMinutes}
+                    hourUnit={cutoffHourUnit}
+                    minUnit={cutoffMinUnit}
+                  />
+                </div>
+              )}
+
+            {/* Inline Waypoint & Pro COP Controls */}
+            {showControls && targetWaypoint?.id && (
+              <div className="mx-4 mb-3">
+                <button
+                  type="button"
+                  onClick={() => setShowInlineControls((prev) => !prev)}
+                  aria-expanded={showInlineControls}
+                  className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F1]/90 transition hover:bg-white/15"
+                >
+                  <SlidersHorizontal
+                    className="h-3 w-3 text-amber-200"
+                    aria-hidden="true"
+                  />
+                  <span>{t("segments.manageCheckpointBtn")}</span>
+                  {showInlineControls ? (
+                    <ChevronDown
+                      className="h-3 w-3 text-white/70"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ChevronRight
+                      className="h-3 w-3 text-white/70"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+
+                {showInlineControls && (
+                  <div className="mt-2 rounded-xl border border-white/15 bg-white/10 p-3 text-[#FAF6F1]">
+                {isEditing ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                      <input
+                        type="text"
+                        value={editName}
+                        onChange={(e) => {
+                          setEditName(e.target.value)
+                          setEditError("")
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleSaveEdit()
+                          if (e.key === "Escape") setIsEditing(false)
+                        }}
+                        aria-label={t("waypointPanel.nameAria")}
+                        className="min-h-9 min-w-0 flex-1 rounded-lg border border-white/25 bg-white/10 px-2.5 py-1 text-xs text-white placeholder-white/60 focus:border-amber-300 focus:outline-none"
+                      />
+                      <div className="relative w-24 shrink-0">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={editDistanceStr}
+                          onChange={(e) => {
+                            setEditDistanceStr(e.target.value)
+                            setEditError("")
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleSaveEdit()
+                            if (e.key === "Escape") setIsEditing(false)
+                          }}
+                          aria-label={t("waypointPanel.distanceAria")}
+                          className="min-h-9 w-full rounded-lg border border-white/25 bg-white/10 px-2.5 py-1 pr-7 text-xs font-semibold text-white tabular-nums focus:border-amber-300 focus:outline-none"
+                        />
+                        <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[10px] text-white/70">
+                          km
+                        </span>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleSaveEdit}
+                          aria-label={t("waypointPanel.saveBtnAria")}
+                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-amber-300 text-[#1B4332] transition hover:bg-amber-200"
+                        >
+                          <Check className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditing(false)}
+                          aria-label={t("waypointPanel.cancelBtnAria")}
+                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                    {editError && (
+                      <p className="flex items-center gap-1 text-[11px] font-medium text-amber-200">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{editError}</span>
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                    {hasCutoffAccess && onUpdateWaypointMeta && cutoffEstimate && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <label className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-medium text-[#FAF6F1]">
+                          <Coffee
+                            className="h-3 w-3 text-amber-200"
+                            aria-hidden="true"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            max={120}
+                            aria-label={t("cutoff.stopInputAria", {
+                              name: targetWaypoint.name,
+                            })}
+                            value={cutoffEstimate.stopMinutes}
+                            onChange={(e) => {
+                              const parsed = parseInt(e.target.value, 10)
+                              onUpdateWaypointMeta(targetWaypoint.id!, {
+                                stopMinutes: Number.isNaN(parsed)
+                                  ? 0
+                                  : Math.min(120, Math.max(0, parsed)),
+                              })
+                            }}
+                            className="w-7 bg-transparent text-center font-bold text-white tabular-nums focus:outline-none"
+                          />
+                          <span className="text-[10px] text-white/75">
+                            {cutoffMinUnit}
+                          </span>
+                        </label>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={cutoffEstimate.isCop}
+                          aria-label={t("cutoff.copToggleAria", {
+                            name: targetWaypoint.name,
+                          })}
+                          onClick={() =>
+                            onUpdateWaypointMeta(targetWaypoint.id!, {
+                              isCop: !cutoffEstimate.isCop,
+                            })
+                          }
+                          className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                            cutoffEstimate.isCop
+                              ? "border-amber-300/60 bg-amber-300/20 text-amber-200"
+                              : "border-white/20 bg-white/5 text-white/80 hover:bg-white/15"
+                          }`}
+                        >
+                          <span>{t("cutoff.copBadgeLabel")}</span>
+                        </button>
+
+                        {cutoffEstimate.isCop && (
+                          <label className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-amber-300/50 bg-white/10 px-2 py-1 text-[11px] font-medium text-white">
+                            <Clock
+                              className="h-3 w-3 text-amber-200"
+                              aria-hidden="true"
+                            />
+                            <input
+                              type="time"
+                              aria-label={t("cutoff.cutoffInputAria", {
+                                name: targetWaypoint.name,
+                              })}
+                              value={
+                                cutoffEstimate.officialCutoffClockTime ?? ""
+                              }
+                              onChange={(e) =>
+                                onUpdateWaypointMeta(targetWaypoint.id!, {
+                                  isCop: true,
+                                  cutoffTime: e.target.value || undefined,
+                                })
+                              }
+                              className="bg-transparent text-xs font-bold text-white tabular-nums focus:outline-none"
+                            />
+                          </label>
+                        )}
+
+                        <CutoffStatusBadge
+                          status={cutoffEstimate.status}
+                          bufferMinutes={cutoffEstimate.bufferMinutes}
+                          hourUnit={cutoffHourUnit}
+                          minUnit={cutoffMinUnit}
+                        />
+                      </div>
+                    )}
+
+                    {canManageWaypoints && onEditWaypoint && onRemoveWaypoint && (
+                      <div
+                        className={`grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center sm:gap-1.5 ${
+                          hasCutoffAccess && onUpdateWaypointMeta && cutoffEstimate
+                            ? "border-t border-white/10 pt-2.5 sm:border-t-0 sm:pt-0"
+                            : ""
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={handleStartEdit}
+                          className="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F1] transition hover:bg-white/20"
+                        >
+                          <Pencil className="h-3 w-3" aria-hidden="true" />
+                          <span>{t("segments.editWaypointBtn")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveWaypoint(targetWaypoint.id!)}
+                          aria-label={t("waypointPanel.deleteAria", {
+                            name: targetWaypoint.name,
+                          })}
+                          className="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1 rounded-lg border border-red-300/30 bg-red-500/20 px-2.5 py-1 text-[11px] font-semibold text-red-100 transition hover:bg-red-500/35"
+                        >
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
+                          <span>{t("segments.deleteWaypointBtn")}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                  </div>
+                )}
+              </div>
+            )}
 
             <SegmentProTipBox
               tip={tip}
@@ -777,7 +1476,7 @@ function GradientSegmentRow({
               <StatCell
                 label={t("segments.lossLabel")}
                 value={`-${segment.elevationLoss} m`}
-                color="text-amber-200"
+                color="text-red-500"
               />
               <StatCell
                 label={t("segments.avgGradientLabel")}

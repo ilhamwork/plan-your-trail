@@ -8,18 +8,17 @@ import { motion } from "framer-motion"
 import {
   Download,
   Trash2,
-  CloudCheck,
   Pencil,
   Check,
-  Loader2,
-  FileDown,
-  Link2,
+  Share2,
+  MoreHorizontal,
 } from "lucide-react"
 
 import type { GPXData, TrackPoint, Segment, WaypointSegment } from "@/lib/types"
 import type { RouteDetailsData } from "@/components/trail/ModalFormInfo"
 import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
 import { calculateHeartRateGuidance } from "@/lib/pace/finish-time"
+import { calculateCutoffSchedule } from "@/lib/pace/cutoff"
 import { downloadRacePlanPdf } from "@/lib/pdf/race-plan-pdf"
 import { useEntitlements } from "@/lib/entitlements"
 import { useHighlightRange } from "@/lib/use-highlight-range"
@@ -28,8 +27,14 @@ import { useWaypoints } from "@/components/trail/hooks/useWaypoints"
 import { useRunnerEstimatorPrefs } from "@/components/trail/hooks/useRunnerEstimatorPrefs"
 import { useSegmentNavigation } from "@/components/trail/hooks/useSegmentNavigation"
 import { HeaderInfo } from "@/components/trail/HeaderInfo"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { SegmentList, type SegmentTabType } from "@/components/trail/SegmentList"
-import { WaypointPanel } from "@/components/trail/WaypointPanel"
 import { UnsavedChangesBar } from "@/components/trail/UnsavedChangesBar"
 import { deleteRouteAction, updateRouteAction } from "@/app/actions/routes"
 import { DeleteRouteModal } from "./DeleteRouteModal"
@@ -121,7 +126,6 @@ export function RouteDetailView({
   startTime: initialStartTime,
   cutoffHours: initialCutoffHours,
   runnerName,
-  createdAt,
 }: RouteDetailViewProps) {
   const router = useRouter()
   const { t, locale } = useI18n()
@@ -292,6 +296,41 @@ export function RouteDetailView({
   const effectiveSegmentTab: SegmentTabType =
     segmentTab ?? (hasWaypointSegments ? "waypoints" : "gradient")
 
+  const hasCutoffAccess = can("cutoff_estimator")
+  const cutoffEstimates = useMemo(() => {
+    if (!hasCutoffAccess || gpxData.trackPoints.length === 0) return []
+    return calculateCutoffSchedule({
+      waypoints: sortedWaypoints,
+      trackPoints: gpxData.trackPoints,
+      basePaceMinPerKm: 7.5,
+      runnerProfile: { runnerLevel, effortLevel },
+      raceCotMinutes: effectiveCotMinutes,
+      startTimeStr: effectiveStartTime,
+      defaultStopMinutes,
+      raceDate: routeDetails.raceDate || undefined,
+      useKmEffort: true,
+      finishLabel: t("cutoff.finishLabel"),
+    })
+  }, [
+    hasCutoffAccess,
+    gpxData.trackPoints,
+    sortedWaypoints,
+    runnerLevel,
+    effortLevel,
+    effectiveCotMinutes,
+    effectiveStartTime,
+    defaultStopMinutes,
+    routeDetails.raceDate,
+    t,
+  ])
+
+  const handleViewCheckpoints = useCallback(() => {
+    setSegmentTab("waypoints")
+    document
+      .getElementById("waypoint-management")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [])
+
   // Determine current active segments list based on the selected SegmentList tab
   const activeSegmentsList = useMemo(() => {
     if (effectiveSegmentTab === "waypoints") {
@@ -386,16 +425,19 @@ export function RouteDetailView({
       bounds: gpxData.bounds,
       stats: gpxData.stats,
       routeName: routeDetails.raceName || routeName,
+      raceDate: routeDetails.raceDate,
+      startTime: effectiveStartTime,
+      cutoffHours: routeDetails.cutoffHours,
     }
-  }, [gpxData, sortedWaypoints, routeDetails.raceName, routeName])
-
-  const formattedDate = createdAt
-    ? new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(new Date(createdAt))
-    : ""
+  }, [
+    gpxData,
+    sortedWaypoints,
+    routeDetails.raceName,
+    routeDetails.raceDate,
+    routeDetails.cutoffHours,
+    effectiveStartTime,
+    routeName,
+  ])
 
   return (
     <div>
@@ -456,14 +498,7 @@ export function RouteDetailView({
                 stats={gpxData.stats}
                 waypointCount={sortedWaypoints.length}
                 actionSlot={
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {formattedDate && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-primary">
-                        <CloudCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                        <span>{t("routeDetail.savedBadge", { date: formattedDate })}</span>
-                      </span>
-                    )}
-
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -475,86 +510,62 @@ export function RouteDetailView({
                         trackEvent("gpx_downloaded", { source: "route_detail" })
                       }}
                       disabled={gpxData.trackPoints.length === 0}
-                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
                       title={t("routeDetail.downloadTitle")}
+                      aria-label={t("routeDetail.downloadGpx")}
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t("routeDetail.downloadGpx")}</span>
+                      <span>GPX</span>
                     </button>
-
-                    {canExportPdf && (
-                      <button
-                        type="button"
-                        onClick={handleExportPdf}
-                        disabled={gpxData.trackPoints.length === 0 || isExportingPdf}
-                        className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
-                        title={t("raceBrief.exportBtn")}
-                      >
-                        {isExportingPdf ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        )}
-                        <span>
-                          {isExportingPdf
-                            ? t("raceBrief.exportingBtn")
-                            : t("raceBrief.exportBtn")}
-                        </span>
-                      </button>
-                    )}
 
                     <button
                       type="button"
                       onClick={() => setShowShareModal(true)}
                       className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
                       title={t("shareLink.title")}
+                      aria-label={t("shareLink.actionBtn")}
                     >
-                      <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t("shareLink.actionBtn")}</span>
+                      <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Share</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingDetails(true)}
-                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
-                      title={t("routeDetail.editDetailsAria")}
-                      aria-label={t("routeDetail.editDetailsAria")}
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t("routeDetail.editBtn")}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowDeleteModal(true)}
-                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 text-xs font-semibold text-[#B91C1C] shadow-[0_1px_2px_rgba(185,28,28,0.06)] transition hover:border-[#B91C1C] hover:bg-[#B91C1C] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B91C1C] active:translate-y-px dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-700 dark:hover:text-white"
-                      title={t("routeDetail.deleteRouteAria")}
-                      aria-label={t("routeDetail.deleteRouteAria")}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t("routeDetail.deleteBtn")}</span>
-                    </button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition hover:border-primary hover:bg-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
+                          aria-label={t("routeDetail.moreActionsAria")}
+                          title={t("routeDetail.moreActionsAria")}
+                        >
+                          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="min-w-44">
+                        <DropdownMenuItem
+                          onSelect={() => setIsEditingDetails(true)}
+                          className="cursor-pointer py-2 text-xs font-medium"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t("routeDetail.editBtn")}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onSelect={() => setShowDeleteModal(true)}
+                          className="cursor-pointer py-2 text-xs font-medium"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t("routeDetail.deleteBtn")}</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 }
               />
             </div>
 
-            {/* 3. Waypoint Management (placed right before Segment Breakdown) */}
+            {/* 3. Unified Waypoints, Segments & COP Schedule */}
             <div id="waypoint-management" className="border-t border-border py-6 sm:py-8">
-              <WaypointPanel
-                totalDistanceKm={gpxData.stats.totalDistance / 1000}
-                waypoints={waypoints}
-                trackPoints={gpxData.trackPoints}
-                fileName={routeDetails.raceName}
-                hideDownload
-                onAdd={handleAddWaypoint}
-                onEdit={handleEditWaypoint}
-                onRemove={handleRemoveWaypoint}
-              />
-            </div>
-
-            {/* 4. Segment Breakdown */}
-            <div className="border-t border-border py-6 sm:py-8">
               <SegmentList
                 key={routeId}
                 segments={gpxData.segments}
@@ -565,6 +576,13 @@ export function RouteDetailView({
                 onSegmentClick={handleSegmentClick}
                 onWaypointSegmentClick={handleWaypointSegmentClick}
                 onTabChange={handleSegmentTabChange}
+                totalDistanceKm={gpxData.stats.totalDistance / 1000}
+                waypoints={waypoints}
+                onAddWaypoint={handleAddWaypoint}
+                onEditWaypoint={handleEditWaypoint}
+                onRemoveWaypoint={handleRemoveWaypoint}
+                cutoffEstimates={cutoffEstimates}
+                onUpdateWaypointMeta={handleUpdateWaypointMeta}
               />
             </div>
 
@@ -592,7 +610,7 @@ export function RouteDetailView({
                 startTime={effectiveStartTime}
                 defaultStopMinutes={defaultStopMinutes}
                 onDefaultStopMinutesChange={setDefaultStopMinutes}
-                onUpdateWaypointMeta={handleUpdateWaypointMeta}
+                onViewCheckpoints={handleViewCheckpoints}
                 onExportPdf={handleExportPdf}
                 isExportingPdf={isExportingPdf}
               />
