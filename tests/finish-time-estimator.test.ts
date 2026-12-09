@@ -371,4 +371,48 @@ describe("Unified Trail Finish Time & Heart Rate Estimator (3 Levels x 3 Efforts
     const win = computeRaceWeatherWindow("2026-11-30", "22:00", null, waypoints)
     expect(win.dates).toEqual(["2026-11-30", "2026-12-01"])
   })
+
+  it("keeps beginner + low effort within a 15h COT on a Rinjani 36K-class mountain course (2800m D+)", () => {
+    const rinjani36kStats: RouteStats = {
+      totalDistance: 36000,
+      elevationGain: 2800,
+      elevationLoss: 2800,
+      highestPoint: 3680,
+      lowestPoint: 1160,
+      averageElevation: 2280,
+      waypointCount: 2,
+    }
+    const rinjani36kTrack: TrackPoint[] = [
+      { lat: -8.36, lon: 116.41, ele: 1160, distance: 0, gradient: 0 },
+      { lat: -8.38, lon: 116.42, ele: 1550, distance: 5000, gradient: 7.8 },
+      { lat: -8.4, lon: 116.43, ele: 2650, distance: 12000, gradient: 15.7 },
+      { lat: -8.41, lon: 116.44, ele: 3680, distance: 16500, gradient: 22.9 },
+      { lat: -8.42, lon: 116.45, ele: 3960 - 2000, distance: 26500, gradient: -17.2 },
+      { lat: -8.43, lon: 116.46, ele: 1160, distance: 36000, gradient: -8.4 },
+    ]
+
+    const beginnerLow = estimateFinishTime({
+      trackPoints: rinjani36kTrack,
+      stats: rinjani36kStats,
+      runnerLevel: "beginner",
+      effortLevel: "low",
+      raceCotMinutes: 15 * 60, // 900 min
+    })
+
+    expect(beginnerLow.totalMinutes).toBeLessThanOrEqual(900)
+    expect(beginnerLow.cotComparison?.bufferMinutes).toBeGreaterThanOrEqual(0)
+    expect(beginnerLow.cotComparison?.status).not.toBe("missed")
+
+    const competitiveHigh = estimateFinishTime({
+      trackPoints: rinjani36kTrack,
+      stats: rinjani36kStats,
+      runnerLevel: "competitive",
+      effortLevel: "high",
+      raceCotMinutes: 15 * 60,
+    })
+
+    // Calibrated against Rinjani 36K winners (5:48 - 6:11 in 2023-2026)
+    expect(competitiveHigh.totalMinutes).toBeGreaterThanOrEqual(300)
+    expect(competitiveHigh.totalMinutes).toBeLessThanOrEqual(390)
+  })
 })

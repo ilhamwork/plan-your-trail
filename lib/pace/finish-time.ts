@@ -36,19 +36,19 @@ interface RunnerLevelConfig {
 
 const RUNNER_LEVEL_CONFIGS: Record<RunnerLevel, RunnerLevelConfig> = {
   beginner: {
-    ref10kPaceMinPerKm: 7.1,
-    riegelExponent: 1.11,
-    steepDescentBraking: 1.25,
+    ref10kPaceMinPerKm: 6.95,
+    riegelExponent: 1.1,
+    steepDescentBraking: 1.15,
   },
   intermediate: {
-    ref10kPaceMinPerKm: 5.65,
-    riegelExponent: 1.09,
-    steepDescentBraking: 0.9,
+    ref10kPaceMinPerKm: 5.45,
+    riegelExponent: 1.085,
+    steepDescentBraking: 0.85,
   },
   competitive: {
-    ref10kPaceMinPerKm: 4.2,
-    riegelExponent: 1.065,
-    steepDescentBraking: 0.65,
+    ref10kPaceMinPerKm: 3.75,
+    riegelExponent: 1.055,
+    steepDescentBraking: 0.5,
   },
 }
 
@@ -69,7 +69,7 @@ interface EffortConfig {
 const EFFORT_CONFIGS: Record<EffortLevel, EffortConfig> = {
   low: {
     zoneCode: "Z2",
-    paceMultiplier: 1.09,
+    paceMultiplier: 1.07,
     fatigueOnsetRatio: 0.55,
     baseMaxSlowdownRatio: 0.06,
     ultraExtraSlowdownRatio: 0.02,
