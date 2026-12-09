@@ -31,6 +31,8 @@ export type AnalyticsEventName =
   | "checkout_started"
   | "waypoint_added"
   | "waypoint_edited"
+  | "flyover_started"
+  | "flyover_video_exported"
 
 export interface AnalyticsEventPayloads {
   upload_started: {
@@ -93,6 +95,18 @@ export interface AnalyticsEventPayloads {
   }
   waypoint_edited: {
     source?: string
+  }
+  flyover_started: {
+    source?: string
+    scope?: "full" | "segment"
+    hasTimestamps?: boolean
+    pointCount?: number
+  }
+  flyover_video_exported: {
+    source?: string
+    scope?: "full" | "segment"
+    aspectRatio?: "16:9" | "9:16"
+    format?: string
   }
 }
 

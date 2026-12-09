@@ -18,6 +18,7 @@ export type Feature =
   | "compare_routes"
   | "elevation_gradient_chart"
   | "segment_pro_tips"
+  | "flyover_3d"
 
 let proLaunchedOverride: boolean | null = null
 
@@ -67,6 +68,7 @@ export function can(user: SessionUser | null, feature: Feature): boolean {
     case "compare_routes":
     case "elevation_gradient_chart":
     case "segment_pro_tips":
+    case "flyover_3d":
       return proLaunched && isPro
 
     default:

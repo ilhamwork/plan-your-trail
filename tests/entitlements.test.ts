@@ -18,6 +18,7 @@ const ALL_FEATURES: Feature[] = [
   "compare_routes",
   "elevation_gradient_chart",
   "segment_pro_tips",
+  "flyover_3d",
 ]
 
 const freeUser: SessionUser = {
@@ -76,6 +77,7 @@ describe("E3: Entitlements Access Decision Matrix (AGENTS.md Section 5)", () => 
         "compare_routes",
         "elevation_gradient_chart",
         "segment_pro_tips",
+        "flyover_3d",
       ]
 
       for (const feature of proOnlyFeatures) {
@@ -112,6 +114,7 @@ describe("E3: Entitlements Access Decision Matrix (AGENTS.md Section 5)", () => 
       expect(can(freeUser, "export_pdf")).toBe(false)
       expect(can(freeUser, "elevation_gradient_chart")).toBe(false)
       expect(can(freeUser, "segment_pro_tips")).toBe(false)
+      expect(can(freeUser, "flyover_3d")).toBe(false)
     })
   })
 
@@ -132,6 +135,7 @@ describe("E3: Entitlements Access Decision Matrix (AGENTS.md Section 5)", () => 
       expect(can(proUser, "weather_hourly")).toBe(false)
       expect(can(proUser, "export_pdf")).toBe(false)
       expect(can(proUser, "cutoff_estimator")).toBe(false)
+      expect(can(proUser, "flyover_3d")).toBe(false)
     })
 
     it("returns pro limits (20MB, null maxSavedRoutes, null maxCustomWaypoints)", () => {
