@@ -476,7 +476,7 @@ const idMessages = {
     stopInputAria: "Durasi stop di {name} (menit)",
     cutoffInputAria: "Jam batas COP resmi untuk {name}",
     maxPaceHint: "maks {pace}/km",
-    noWaypointsHint: "Tambahkan waypoint di panel Pos untuk mengisi jam COP tiap pos (COT Finish tetap dihitung otomatis).",
+    noWaypointsHint: "Tambahkan pos & atur jam COP per pos di bagian Analisis Segmen.",
     exportPdfBtn: "PDF",
     viewCheckpointsCta: "Lihat jadwal & atur COP per checkpoint",
   },

@@ -478,7 +478,7 @@ const enMessages: TranslationSchema = {
     stopInputAria: "Stop duration at {name} (minutes)",
     cutoffInputAria: "Official COP cutoff time for {name}",
     maxPaceHint: "max {pace}/km",
-    noWaypointsHint: "Add checkpoints in the Waypoints panel to set per-station COP times (Finish COT is calculated automatically).",
+    noWaypointsHint: "Add checkpoints and set per-station COP times in Segment Analysis.",
     exportPdfBtn: "PDF",
     viewCheckpointsCta: "View checkpoint schedule & COP",
   },

@@ -10,9 +10,8 @@ import {
   MinusCircle,
   FileDown,
   Loader2,
-  Clock,
   Moon,
-  ArrowDownLeft,
+  MapPin,
 } from "lucide-react"
 
 import { useEntitlements } from "@/lib/entitlements"
@@ -28,7 +27,6 @@ import {
   calculateCutoffSchedule,
   formatDurationCompact,
   formatSignedBuffer,
-  summarizeCutoffSchedule,
 } from "@/lib/pace/cutoff"
 
 export interface FinishTimeEstimatorProps {
@@ -119,7 +117,6 @@ export function FinishTimeEstimator({
   raceDate,
   startTime = "06:00",
   defaultStopMinutes: controlledDefaultStop,
-  onDefaultStopMinutesChange,
   onViewCheckpoints,
   onExportPdf,
   isExportingPdf = false,
@@ -140,12 +137,11 @@ export function FinishTimeEstimator({
     maxHr: null,
     restingHr: null,
   })
-  const [localDefaultStop, setLocalDefaultStop] = useState(5)
 
   const runnerLevel = controlledLevel ?? localLevel
   const effortLevel = controlledEffort ?? localEffort
   const hrInput = controlledHr ?? localHr
-  const defaultStopMinutes = controlledDefaultStop ?? localDefaultStop
+  const defaultStopMinutes = controlledDefaultStop ?? 5
 
   const setRunnerLevel = (next: RunnerLevel) => {
     if (onRunnerLevelChange) onRunnerLevelChange(next)
@@ -161,12 +157,6 @@ export function FinishTimeEstimator({
     const next = { ...hrInput, [field]: value }
     if (onHrInputChange) onHrInputChange(next)
     else setLocalHr(next)
-  }
-
-  const setDefaultStop = (mins: number) => {
-    const clamped = Math.min(60, Math.max(0, mins))
-    if (onDefaultStopMinutesChange) onDefaultStopMinutesChange(clamped)
-    else setLocalDefaultStop(clamped)
   }
 
   const estimate = useMemo(
@@ -219,11 +209,6 @@ export function FinishTimeEstimator({
     raceDate,
     t,
   ])
-
-  const cutoffSummary = useMemo(
-    () => summarizeCutoffSchedule(cutoffEstimates),
-    [cutoffEstimates]
-  )
 
   // Pro-only feature: Guest sees only Free-unlockable features in authWall;
   // logged-in Free users see the unified ProFeaturesTeaser instead of a duplicate locked card.
@@ -712,6 +697,50 @@ export function FinishTimeEstimator({
             )}
           </div>
 
+          {/* Projected Finish Clock strip */}
+          {hasCutoffAccess && finishEstimate && (
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-primary/15 pt-3">
+              <div>
+                <p className="text-xs font-semibold text-foreground">
+                  {t("cutoff.totalFinish")}
+                </p>
+                <p className="text-[11px] text-muted-foreground tabular-nums">
+                  {formatDurationCompact(
+                    finishEstimate.projectedElapsedTimeMinutes,
+                    cutoffHourUnit,
+                    cutoffMinUnit
+                  )}
+                  {totalStopMinutes > 0 &&
+                    ` · ${t("cutoff.totalStopSummary", { mins: totalStopMinutes })}`}
+                </p>
+              </div>
+              <div className="text-right tabular-nums">
+                <div className="flex items-center justify-end gap-1.5">
+                  {finishEstimate.isNight && (
+                    <Moon
+                      className="h-3.5 w-3.5 text-indigo-700 dark:text-indigo-300"
+                      aria-label={t("cutoff.nightBadge")}
+                    />
+                  )}
+                  <span className="text-lg font-extrabold text-primary">
+                    {finishEstimate.projectedClockTime}
+                  </span>
+                  {finishEstimate.dayOffset > 0 && (
+                    <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">
+                      +{finishEstimate.dayOffset}d
+                    </span>
+                  )}
+                </div>
+                {hasAnyNight && (
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-indigo-800 dark:text-indigo-300">
+                    <Moon className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span>{t("cutoff.nightBadge")}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* High effort ultra warning */}
           {estimate.highEffortLongRouteWarning && (
             <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-2 text-[11px] leading-relaxed font-medium text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200">
@@ -724,179 +753,21 @@ export function FinishTimeEstimator({
           )}
         </div>
 
-        {/* 5. Pro COP & COT Schedule */}
-        {hasCutoffAccess && trackPoints.length > 0 && (
-          <div className="border-t border-border pt-5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <Clock
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <h4 className="text-sm font-bold tracking-tight text-foreground">
-                    {t("cutoff.title")}
-                  </h4>
-                </div>
-                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                  {t("cutoff.subtitle")}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-3 divide-y divide-border">
-              {/* Default Stop WS */}
-              <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0 flex-1">
-                  <label
-                    htmlFor="cutoff-default-stop"
-                    className="block text-xs font-semibold text-foreground"
-                  >
-                    {t("cutoff.defaultStopLabel")}
-                  </label>
-                  <p className="text-[11px] text-muted-foreground">
-                    {t("cutoff.defaultStopHelper")}
-                  </p>
-                </div>
-
-                <div className="flex min-h-11 w-24 shrink-0 items-center rounded-xl border border-input bg-card px-3 focus-within:border-primary focus-within:outline-2 focus-within:outline-ring">
-                  <input
-                    id="cutoff-default-stop"
-                    type="number"
-                    min={0}
-                    max={60}
-                    value={defaultStopMinutes}
-                    onChange={(e) =>
-                      setDefaultStop(parseInt(e.target.value, 10) || 0)
-                    }
-                    className="w-full bg-transparent text-center text-sm font-bold text-foreground tabular-nums focus:outline-none"
-                  />
-                  <span className="shrink-0 text-xs font-semibold text-muted-foreground">
-                    {cutoffMinUnit}
-                  </span>
-                </div>
-              </div>
-
-              {/* Finish Clock Strip */}
-              {finishEstimate && (
-                <div className="flex items-center justify-between gap-3 py-3">
-                  <div>
-                    <p className="text-xs font-semibold text-foreground">
-                      {t("cutoff.totalFinish")}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground tabular-nums">
-                      {formatDurationCompact(
-                        finishEstimate.projectedElapsedTimeMinutes,
-                        cutoffHourUnit,
-                        cutoffMinUnit
-                      )}
-                      {totalStopMinutes > 0 &&
-                        ` · ${t("cutoff.totalStopSummary", { mins: totalStopMinutes })}`}
-                    </p>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <div className="flex items-center justify-end gap-1.5">
-                      {finishEstimate.isNight && (
-                        <Moon
-                          className="h-3.5 w-3.5 text-indigo-700 dark:text-indigo-300"
-                          aria-label={t("cutoff.nightBadge")}
-                        />
-                      )}
-                      <span className="text-lg font-extrabold text-primary">
-                        {finishEstimate.projectedClockTime}
-                      </span>
-                      {finishEstimate.dayOffset > 0 && (
-                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">
-                          +{finishEstimate.dayOffset}d
-                        </span>
-                      )}
-                    </div>
-                    {hasAnyNight && (
-                      <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-indigo-800 dark:text-indigo-300">
-                        <Moon className="h-2.5 w-2.5" aria-hidden="true" />
-                        <span>{t("cutoff.nightBadge")}</span>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* COP / COT Tightest-Buffer Summary Banner */}
-            {cutoffSummary.tightestPoint && (
-              <div
-                className={`mt-2.5 flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed font-semibold tabular-nums ${
-                  cutoffSummary.missedCount > 0
-                    ? "border-red-200 bg-red-50/80 text-red-900 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200"
-                    : cutoffSummary.warningCount > 0
-                      ? "border-amber-200 bg-amber-50/80 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
-                      : "border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
-                }`}
-              >
-                {cutoffSummary.missedCount > 0 ? (
-                  <MinusCircle
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700 dark:text-red-400"
-                    aria-hidden="true"
-                  />
-                ) : cutoffSummary.warningCount > 0 ? (
-                  <AlertTriangle
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <CheckCircle2
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>
-                  {cutoffSummary.missedCount > 0
-                    ? t("cutoff.summaryMissed", {
-                        count: cutoffSummary.missedCount,
-                        name: cutoffSummary.tightestPoint.name,
-                        buffer: formatSignedBuffer(
-                          cutoffSummary.tightestPoint.bufferMinutes,
-                          cutoffHourUnit,
-                          cutoffMinUnit
-                        ),
-                      })
-                    : cutoffSummary.warningCount > 0
-                      ? t("cutoff.summaryWarning", {
-                          name: cutoffSummary.tightestPoint.name,
-                          buffer: formatSignedBuffer(
-                            cutoffSummary.tightestPoint.bufferMinutes,
-                            cutoffHourUnit,
-                            cutoffMinUnit
-                          ),
-                        })
-                      : t("cutoff.summaryAllSafe", {
-                          count: cutoffSummary.configuredCount,
-                          name: cutoffSummary.tightestPoint.name,
-                          buffer: formatSignedBuffer(
-                            cutoffSummary.tightestPoint.bufferMinutes,
-                            cutoffHourUnit,
-                            cutoffMinUnit
-                          ),
-                        })}
-                </span>
-              </div>
-            )}
-
-            {/* Hint when user has not added checkpoints yet */}
+        {/* Checkpoint & COP awareness note + scroll CTA to Segment Analysis */}
+        {hasCutoffAccess && trackPoints.length > 0 && (waypoints.length === 0 || onViewCheckpoints) && (
+          <div className="space-y-2.5 pt-1">
             {waypoints.length === 0 && (
-              <p className="mt-2 rounded-xl border border-dashed border-border bg-secondary/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="rounded-xl border border-dashed border-border bg-secondary/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
                 {t("cutoff.noWaypointsHint")}
               </p>
             )}
-
-            {/* Jump CTA to unified Checkpoint & Segment table in left column */}
-            {onViewCheckpoints && cutoffEstimates.length > 0 && (
+            {onViewCheckpoints && (
               <button
                 type="button"
                 onClick={onViewCheckpoints}
-                className="mt-3 flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary/70 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary/70 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("cutoff.viewCheckpointsCta")}</span>
               </button>
             )}
