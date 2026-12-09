@@ -147,10 +147,18 @@ export function ShareModal({
             className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
-              <h3 className="heading-3 flex items-center gap-2 text-primary">
-                <Link2 className="h-5 w-5 text-[#2A9D8F]" aria-hidden="true" />
-                {t("shareLink.title")}
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="heading-3 flex items-center gap-2 text-primary">
+                  <Link2 className="h-5 w-5 text-[#2A9D8F]" aria-hidden="true" />
+                  {t("shareLink.title")}
+                </h3>
+                {!canShareLink && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
+                    <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                    PRO
+                  </span>
+                )}
+              </div>
               <button
                 onClick={onClose}
                 aria-label={t("common.close")}
@@ -164,19 +172,7 @@ export function ShareModal({
               <div className="space-y-6">
                 {/* Public Share Link Section (Pro) */}
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-                      <Link2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                      <span>{t("shareLink.title")}</span>
-                    </div>
-                    {!canShareLink && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
-                        <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                        PRO
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {t("shareLink.desc")}
                   </p>
 
