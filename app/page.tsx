@@ -4,7 +4,6 @@ import { useState, useCallback, useMemo } from "react"
 import dynamic from "next/dynamic"
 import { motion, AnimatePresence } from "framer-motion"
 
-import { WaypointPanel } from "@/components/trail/WaypointPanel"
 import type { TrackPoint, Segment, WaypointSegment } from "@/lib/types"
 import { calculateHeartRateGuidance } from "@/lib/pace/finish-time"
 import { calculateCutoffSchedule } from "@/lib/pace/cutoff"
@@ -791,19 +790,6 @@ export default function Home() {
                         />
                       </div>
 
-                      {/* Waypoint Management when anonymous (stays in locked group with login CTA) */}
-                      {!user && (
-                        <WaypointPanel
-                          totalDistanceKm={gpxData.stats.totalDistance / 1000}
-                          waypoints={waypoints}
-                          trackPoints={gpxData.trackPoints}
-                          fileName={fileName}
-                          onAdd={handleAddWaypoint}
-                          onEdit={handleEditWaypoint}
-                          onRemove={handleRemoveWaypoint}
-                        />
-                      )}
-
                       <div
                         data-tour={user ? "weather-forecast" : undefined}
                         className={
@@ -847,11 +833,11 @@ export default function Home() {
                       )}
                     </div>
 
-                    {/* Pro Features Teaser (Finish Time + Cutoff Estimator + Hourly Weather) — only when logged in */}
-                    {user && (
+                    {/* Pro Features Teaser (shown to both Guest and Free users; returns null for Pro) */}
+                    {!canPaceBasic && (
                       <div
-                        data-tour={!canPaceBasic ? "pro-features-teaser" : undefined}
-                        className="border-t border-border pt-6 lg:border-t-0 lg:pt-0"
+                        data-tour="pro-features-teaser"
+                        className="order-7 border-t border-border pt-6 lg:order-none lg:border-t-0 lg:pt-0"
                       >
                         <ProFeaturesTeaser waypoints={sortedWaypoints} />
                       </div>
