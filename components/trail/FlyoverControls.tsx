@@ -43,7 +43,6 @@ import {
 } from "./map/map-constants"
 import type {
   FlyoverAspectRatio,
-  FlyoverScope,
   FlyoverSpeed,
 } from "./hooks/useFlyoverPlayback"
 
@@ -250,9 +249,7 @@ interface FlyoverControlsProps {
   isPlaying: boolean
   speed: FlyoverSpeed
   aspectRatio: FlyoverAspectRatio
-  scope: FlyoverScope
   showMarkers: boolean
-  hasValidSegment: boolean
   isRecording: boolean
   canExportVideo: boolean
   statusMessage?: string | null
@@ -275,7 +272,6 @@ interface FlyoverControlsProps {
   onSpeedChange: (speed: FlyoverSpeed) => void
   onAspectRatioChange: (ratio: FlyoverAspectRatio) => void
   onToggleMarkers: () => void
-  onScopeChange: (scope: FlyoverScope) => void
   onStartExport: () => void
   onCancelExport: () => void
   onExit: () => void
@@ -338,9 +334,7 @@ export function FlyoverControls({
   isPlaying,
   speed,
   aspectRatio,
-  scope,
   showMarkers,
-  hasValidSegment,
   isRecording,
   canExportVideo,
   statusMessage,
@@ -363,7 +357,6 @@ export function FlyoverControls({
   onSpeedChange,
   onAspectRatioChange,
   onToggleMarkers,
-  onScopeChange,
   onStartExport,
   onCancelExport,
   onExit,
@@ -796,23 +789,6 @@ export function FlyoverControls({
             >
               <Palette className="h-3.5 w-3.5" />
             </button>
-
-            {/* Route vs Active Segment Scope Toggle */}
-            {hasValidSegment && (
-              <button
-                type="button"
-                disabled={isRecording}
-                onClick={() =>
-                  onScopeChange(scope === "segment" ? "full" : "segment")
-                }
-                aria-label={t("flyover.scopeAria")}
-                className={`${ACTION_BTN_BASE} px-3.5`}
-              >
-                {scope === "segment"
-                  ? t("flyover.scopeSegment")
-                  : t("flyover.scopeFull")}
-              </button>
-            )}
           </div>
 
           {/* Right Actions: Export Video & Close */}

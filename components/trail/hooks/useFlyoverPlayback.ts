@@ -75,7 +75,6 @@ export function useFlyoverPlayback({
   const [speed, setSpeed] = useState<FlyoverSpeed>(1)
   const [cameraMode, setCameraMode] = useState<FlyoverCameraMode>("follow")
   const [aspectRatio, setAspectRatio] = useState<FlyoverAspectRatio>("16:9")
-  const [scope, setScopeState] = useState<FlyoverScope>("full")
   const [envMode, setEnvMode] = useState<FlyoverEnvMode>("auto")
   const [timelineProgress, setTimelineProgress] = useState(0)
   const [currentState, setCurrentState] =
@@ -83,30 +82,11 @@ export function useFlyoverPlayback({
   const [currentEnvironment, setCurrentEnvironment] =
     useState<FlyoverEnvironmentState | null>(null)
 
-  const hasValidSegment = Boolean(
-    highlightRange &&
-      highlightRange.endIndex > highlightRange.startIndex &&
-      highlightRange.startIndex >= 0 &&
-      highlightRange.endIndex < trackPoints.length
-  )
-
-  const effectiveScope: FlyoverScope =
-    scope === "segment" && hasValidSegment ? "segment" : "full"
+  const effectiveScope: FlyoverScope = "full"
 
   const profile: FlyoverProfile = useMemo(() => {
-    const activePoints =
-      effectiveScope === "segment" && highlightRange
-        ? trackPoints.slice(
-            highlightRange.startIndex,
-            highlightRange.endIndex + 1
-          )
-        : trackPoints
-
-    return buildFlyoverProfile(
-      activePoints,
-      effectiveScope === "full" ? totalElevationGain : undefined
-    )
-  }, [trackPoints, highlightRange, effectiveScope, totalElevationGain])
+    return buildFlyoverProfile(trackPoints, totalElevationGain)
+  }, [trackPoints, totalElevationGain])
 
   const cameraPlan = useMemo(
     () => analyzeFlyoverCameraPlan(profile, aspectRatio, cameraMode),
@@ -375,12 +355,9 @@ export function useFlyoverPlayback({
   }, [waitForMapIdle])
 
   const startFlyover = useCallback(
-    (requestedScope?: FlyoverScope, source = "map_controls") => {
+    (_requestedScope?: FlyoverScope, source = "map_controls") => {
       if (trackPoints.length < 2) return
       is3DBeforeFlyoverRef.current = is3D
-      const nextScope: FlyoverScope =
-        requestedScope ?? (hasValidSegment ? "segment" : "full")
-      setScopeState(nextScope)
       progressRef.current = 0
       lastTimestampRef.current = null
       lastUiSyncRef.current = 0
@@ -390,13 +367,12 @@ export function useFlyoverPlayback({
 
       trackEvent("flyover_started", {
         source,
-        scope: nextScope === "segment" && hasValidSegment ? "segment" : "full",
+        scope: "full",
         hasTimestamps: profile.hasRealTimestamps,
         pointCount: trackPoints.length,
       })
     },
     [
-      hasValidSegment,
       is3D,
       profile.hasRealTimestamps,
       trackPoints.length,
@@ -473,18 +449,6 @@ export function useFlyoverPlayback({
     setIsPlaying(true)
   }, [applyProgressFrame, isActive])
 
-  const setScope = useCallback(
-    (nextScope: FlyoverScope) => {
-      setScopeState(nextScope)
-      progressRef.current = 0
-      lastTimestampRef.current = null
-      lastUiSyncRef.current = 0
-      setTimelineProgress(0)
-      warmupAndAutoplay()
-    },
-    [warmupAndAutoplay]
-  )
-
   return {
     isActive,
     isPlaying,
@@ -498,8 +462,6 @@ export function useFlyoverPlayback({
     envMode,
     setEnvMode,
     scope: effectiveScope,
-    setScope,
-    hasValidSegment,
     profile,
     timelineProgress,
     currentState,

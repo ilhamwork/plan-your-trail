@@ -246,7 +246,6 @@ export function MapView({
     [routeName, t]
   )
 
-  const flyoverScopeRef = useRef<"full" | "segment">("full")
   const flyoverRatioRef = useRef<"16:9" | "9:16">("16:9")
 
   const flyover = useFlyoverPlayback({
@@ -267,19 +266,12 @@ export function MapView({
       recorderRef.current?.renderFrame(state, environment)
     },
     onPlaybackEnded: () => {
-      void finishRecordingIfActive(
-        flyoverScopeRef.current,
-        flyoverRatioRef.current
-      )
+      void finishRecordingIfActive("full", flyoverRatioRef.current)
     },
   })
-  flyoverScopeRef.current = flyover.scope
   flyoverRatioRef.current = flyover.aspectRatio
 
-  const flyoverTitle =
-    flyover.scope === "segment" && currentSegmentLabel
-      ? `${routeName ? `${routeName} · ` : ""}${currentSegmentLabel}`
-      : routeName || ""
+  const flyoverTitle = routeName || ""
 
   useEffect(() => {
     setIsFlyoverActiveFlag(flyover.isActive)
@@ -873,9 +865,7 @@ export function MapView({
             isPlaying={flyover.isPlaying}
             speed={flyover.speed}
             aspectRatio={flyover.aspectRatio}
-            scope={flyover.scope}
             showMarkers={showFlyoverMarkers}
-            hasValidSegment={flyover.hasValidSegment}
             isRecording={isRecordingVideo}
             canExportVideo={mounted && isFlyoverVideoSupported()}
             statusMessage={
@@ -903,7 +893,6 @@ export function MapView({
             onSpeedChange={flyover.setSpeed}
             onAspectRatioChange={flyover.setAspectRatio}
             onToggleMarkers={() => setShowFlyoverMarkers((prev) => !prev)}
-            onScopeChange={flyover.setScope}
             onStartExport={() => {
               void handleStartVideoExport()
             }}
