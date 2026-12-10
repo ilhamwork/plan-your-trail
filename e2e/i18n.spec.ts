@@ -14,25 +14,18 @@ test.describe("i18n Multi-language Switcher (ID & EN)", () => {
     await page.getByPlaceholder("cth: Kilian Jornet").fill("Tester i18n")
     await guestButton.click()
 
-    // Check language switcher exists
-    const switcher = page.getByRole("group", { name: "Language selection" })
+    // Check language switcher exists and defaults to ID
+    const switcher = page.locator("header [data-testid='language-switcher']")
     await expect(switcher).toBeVisible()
-
-    const btnId = switcher.getByRole("button", { name: "ID" })
-    const btnEn = switcher.getByRole("button", { name: "EN" })
-
-    // Verify default active is ID
-    await expect(btnId).toHaveAttribute("aria-pressed", "true")
-    await expect(btnEn).toHaveAttribute("aria-pressed", "false")
+    await expect(switcher).toHaveAttribute("data-locale", "id")
 
     // Verify default Indonesian copy on Header
     await expect(page.locator('header a[href="/login"]')).toContainText("Masuk")
     await expect(page.locator('header a[href="/register"]')).toContainText("Daftar")
 
     // Switch to English
-    await btnEn.click()
-    await expect(btnEn).toHaveAttribute("aria-pressed", "true")
-    await expect(btnId).toHaveAttribute("aria-pressed", "false")
+    await switcher.click()
+    await expect(switcher).toHaveAttribute("data-locale", "en")
 
     // Verify English copy on Header
     await expect(page.locator('header a[href="/login"]')).toContainText("Log In")
@@ -40,16 +33,13 @@ test.describe("i18n Multi-language Switcher (ID & EN)", () => {
 
     // Reload page and ensure English is persisted via NEXT_LOCALE cookie
     await page.reload()
-    const reloadedSwitcher = page.getByRole("group", { name: "Language selection" })
-    const reloadedEn = reloadedSwitcher.getByRole("button", { name: "EN" })
-    const reloadedId = reloadedSwitcher.getByRole("button", { name: "ID" })
-
-    await expect(reloadedEn).toHaveAttribute("aria-pressed", "true")
+    const reloadedSwitcher = page.locator("header [data-testid='language-switcher']")
+    await expect(reloadedSwitcher).toHaveAttribute("data-locale", "en")
     await expect(page.locator('header a[href="/login"]')).toContainText("Log In")
 
     // Switch back to Indonesian
-    await reloadedId.click()
-    await expect(reloadedId).toHaveAttribute("aria-pressed", "true")
+    await reloadedSwitcher.click()
+    await expect(reloadedSwitcher).toHaveAttribute("data-locale", "id")
     await expect(page.locator('header a[href="/login"]')).toContainText("Masuk")
   })
 })
