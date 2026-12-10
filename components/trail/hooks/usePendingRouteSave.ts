@@ -221,6 +221,15 @@ export function usePendingRouteSave(options?: UsePendingRouteSaveOptions) {
     }
   }, [user, savedRouteId, t])
 
+  const clearSavedRoute = useCallback(
+    (showDeleteMessage = false) => {
+      setSavedRouteId(null)
+      setSaveError(null)
+      setSaveMessage(showDeleteMessage ? t("pendingSave.deleteSuccess") : null)
+    },
+    [t]
+  )
+
   return {
     isSaving,
     savedRouteId,
@@ -230,5 +239,6 @@ export function usePendingRouteSave(options?: UsePendingRouteSaveOptions) {
     setSaveMessage,
     saveRoute,
     unsaveRoute,
+    clearSavedRoute,
   }
 }
