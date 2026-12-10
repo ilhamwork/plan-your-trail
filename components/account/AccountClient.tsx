@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   CloudSun,
   MapPin,
@@ -9,10 +10,14 @@ import {
   Compass,
   Route as RouteIcon,
   ShieldCheck,
+  ChevronDown,
   ChevronRight,
   CheckCircle2,
   KeyRound,
   Laptop,
+  Smartphone,
+  Tablet,
+  LogOut,
   RotateCcw,
   Trash2,
   AlertTriangle,
@@ -28,6 +33,43 @@ import {
   resetGuidesAction,
   updateDisplayNameAction,
 } from "@/app/actions/account"
+
+import type { ActiveSessionItem } from "@/lib/db/queries/account"
+
+function parseUserAgent(ua: string | null, unknownLabel: string): {
+  deviceType: "mobile" | "tablet" | "desktop"
+  label: string
+} {
+  if (!ua) return { deviceType: "desktop", label: unknownLabel }
+
+  let deviceType: "mobile" | "tablet" | "desktop" = "desktop"
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+    deviceType = "tablet"
+  } else if (/Mobile|iPhone|iPod|Android.*Mobile|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+    deviceType = "mobile"
+  }
+
+  let browser = ""
+  if (/Edg\//i.test(ua)) browser = "Edge"
+  else if (/OPR\/|Opera/i.test(ua)) browser = "Opera"
+  else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = "Chrome"
+  else if (/Firefox\//i.test(ua)) browser = "Firefox"
+  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Safari"
+
+  let os = ""
+  if (/iPhone/i.test(ua)) os = "iPhone"
+  else if (/iPad/i.test(ua)) os = "iPad"
+  else if (/Android/i.test(ua)) os = "Android"
+  else if (/Windows/i.test(ua)) os = "Windows"
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS"
+  else if (/Linux/i.test(ua)) os = "Linux"
+
+  const parts = [browser, os].filter(Boolean)
+  return {
+    deviceType,
+    label: parts.length > 0 ? parts.join(" · ") : unknownLabel,
+  }
+}
 
 export interface AccountClientProps {
   user: {
@@ -52,6 +94,8 @@ export interface AccountClientProps {
     providers: string[]
     hasPassword: boolean
     activeSessionsCount: number
+    activeSessions: ActiveSessionItem[]
+    currentSessionId: string | null
   }
   preferences: {
     hasCompletedGuides: boolean
@@ -69,6 +113,7 @@ export function AccountClient({
   preferences,
   subscription,
 }: AccountClientProps) {
+  const router = useRouter()
   const { t, locale } = useI18n()
   const numLocale = locale === "id" ? "id-ID" : "en-US"
 
@@ -97,9 +142,11 @@ export function AccountClient({
   } | null>(null)
 
   // Sessions state
-  const [sessionsCount, setSessionsCount] = useState(
-    security.activeSessionsCount
+  const [isSessionsOpen, setIsSessionsOpen] = useState(false)
+  const [sessions, setSessions] = useState<ActiveSessionItem[]>(
+    security.activeSessions
   )
+  const [revokingToken, setRevokingToken] = useState<string | null>(null)
   const [revokingSessions, setRevokingSessions] = useState(false)
   const [sessionsFeedback, setSessionsFeedback] = useState<{
     type: "success" | "error"
@@ -221,6 +268,42 @@ export function AccountClient({
     }
   }
 
+  async function handleRevokeSession(sessionItem: ActiveSessionItem) {
+    setSessionsFeedback(null)
+    setRevokingToken(sessionItem.token)
+    const isCurrent = sessionItem.id === security.currentSessionId
+
+    try {
+      const res = await authClient.revokeSession({ token: sessionItem.token })
+      if (res.error) {
+        setSessionsFeedback({
+          type: "error",
+          message: res.error.message || t("account.revokeSessionError"),
+        })
+        return
+      }
+
+      if (isCurrent) {
+        router.push("/login")
+        router.refresh()
+        return
+      }
+
+      setSessions((prev) => prev.filter((s) => s.token !== sessionItem.token))
+      setSessionsFeedback({
+        type: "success",
+        message: t("account.revokeSessionSuccess"),
+      })
+    } catch {
+      setSessionsFeedback({
+        type: "error",
+        message: t("account.revokeSessionError"),
+      })
+    } finally {
+      setRevokingToken(null)
+    }
+  }
+
   async function handleRevokeOtherSessions() {
     setSessionsFeedback(null)
     setRevokingSessions(true)
@@ -233,7 +316,11 @@ export function AccountClient({
         })
         return
       }
-      setSessionsCount(1)
+      setSessions((prev) =>
+        security.currentSessionId
+          ? prev.filter((s) => s.id === security.currentSessionId)
+          : prev.slice(0, 1)
+      )
       setSessionsFeedback({
         type: "success",
         message: t("account.revokeOtherSessionsSuccess"),
@@ -733,7 +820,12 @@ export function AccountClient({
 
             {/* Active Device Sessions */}
             <div className="py-5">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+              <button
+                type="button"
+                aria-expanded={isSessionsOpen}
+                onClick={() => setIsSessionsOpen((prev) => !prev)}
+                className="flex w-full cursor-pointer items-center justify-between gap-4 text-left"
+              >
                 <div className="flex items-start gap-3">
                   <Laptop
                     className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
@@ -745,25 +837,111 @@ export function AccountClient({
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {t("account.sessionsCountText", {
-                        count: sessionsCount,
+                        count: sessions.length || security.activeSessionsCount,
                       })}
                     </p>
                   </div>
                 </div>
 
-                {sessionsCount > 1 && (
-                  <button
-                    type="button"
-                    disabled={revokingSessions}
-                    onClick={handleRevokeOtherSessions}
-                    className="cursor-pointer rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {revokingSessions
-                      ? t("account.revokingSessionsBtn")
-                      : t("account.revokeOtherSessionsBtn")}
-                  </button>
-                )}
-              </div>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
+                    isSessionsOpen ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isSessionsOpen && (
+                <div className="mt-4 space-y-3">
+                  {sessions.length > 0 && (
+                    <ul className="space-y-2.5">
+                      {sessions.map((s) => {
+                        const isCurrent = s.id === security.currentSessionId
+                        const isRevokingThis = revokingToken === s.token
+                        const { deviceType, label } = parseUserAgent(
+                          s.userAgent,
+                          t("account.unknownDevice")
+                        )
+                        const DeviceIcon =
+                          deviceType === "mobile"
+                            ? Smartphone
+                            : deviceType === "tablet"
+                              ? Tablet
+                              : Laptop
+                        const lastActive = new Intl.DateTimeFormat(numLocale, {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }).format(new Date(s.updatedAtIso))
+
+                        return (
+                          <li
+                            key={s.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-3"
+                          >
+                            <div className="flex min-w-0 items-start gap-3">
+                              <DeviceIcon
+                                className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="truncate text-xs font-semibold text-foreground">
+                                    {label}
+                                  </p>
+                                  {isCurrent && (
+                                    <span className="rounded-full bg-[#2A9D8F]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2A9D8F]">
+                                      {t("account.currentSessionBadge")}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                  {t("account.sessionLastActive", {
+                                    date: lastActive,
+                                  })}
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={
+                                revokingSessions || revokingToken !== null
+                              }
+                              onClick={() => handleRevokeSession(s)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-[11px] font-semibold text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <LogOut className="h-3 w-3" aria-hidden="true" />
+                              <span>
+                                {isRevokingThis
+                                  ? t("account.revokingSessionsBtn")
+                                  : t("account.revokeSessionBtn")}
+                              </span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+
+                  {sessions.length > 1 && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={revokingSessions || revokingToken !== null}
+                        onClick={handleRevokeOtherSessions}
+                        className="cursor-pointer rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {revokingSessions
+                          ? t("account.revokingSessionsBtn")
+                          : t("account.revokeOtherSessionsBtn")}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {sessionsFeedback && (
                 <p
@@ -798,7 +976,7 @@ export function AccountClient({
                   {t("theme.label")}
                 </p>
               </div>
-              <ThemeToggle variant="light" />
+              <ThemeToggle variant="light" mode="toggle" />
             </div>
 
             {/* Language */}
@@ -806,12 +984,9 @@ export function AccountClient({
               <div>
                 <p className="text-sm font-semibold text-foreground">
                   {t("account.languageLabel")}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {t("account.languageDesc")}
-                </p>
+                </p>  
               </div>
-              <LanguageSwitcher variant="light" />
+              <LanguageSwitcher variant="light" mode="toggle" />
             </div>
 
             {/* Reset Guides & Tips */}

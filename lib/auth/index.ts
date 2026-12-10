@@ -67,6 +67,24 @@ export async function getSession(): Promise<{ user: SessionUser } | null> {
 }
 
 /**
+ * Retrieves the current session record ID (if authenticated).
+ */
+export async function getCurrentSessionId(): Promise<string | null> {
+  if (testSession !== null) {
+    return null
+  }
+  try {
+    const headerList = await headers()
+    const session = await auth.api.getSession({
+      headers: headerList,
+    })
+    return session?.session?.id ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Requires an authenticated user session.
  * Redirects to /login or throws if unauthenticated.
  */

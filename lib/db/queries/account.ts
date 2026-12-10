@@ -1,6 +1,16 @@
-import { and, count, eq, gt } from "drizzle-orm"
+import { and, desc, eq, gt } from "drizzle-orm"
 import { db } from "../client"
 import { account, profile, route, session, user } from "../schema"
+
+export interface ActiveSessionItem {
+  id: string
+  token: string
+  ipAddress: string | null
+  userAgent: string | null
+  createdAtIso: string
+  updatedAtIso: string
+  expiresAtIso: string
+}
 
 export interface AccountDetails {
   id: string
@@ -12,6 +22,7 @@ export interface AccountDetails {
   providers: string[]
   hasPassword: boolean
   activeSessionsCount: number
+  activeSessions: ActiveSessionItem[]
   savedRoutesCount: number
   totalDistanceKm: number
   totalElevationGainM: number
@@ -77,9 +88,18 @@ export async function getAccountDetails(
       .from(account)
       .where(eq(account.userId, userId)),
     db
-      .select({ total: count() })
+      .select({
+        id: session.id,
+        token: session.token,
+        ipAddress: session.ipAddress,
+        userAgent: session.userAgent,
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        expiresAt: session.expiresAt,
+      })
       .from(session)
-      .where(and(eq(session.userId, userId), gt(session.expiresAt, now))),
+      .where(and(eq(session.userId, userId), gt(session.expiresAt, now)))
+      .orderBy(desc(session.updatedAt)),
     db
       .select({
         metrics: route.metrics,
@@ -119,6 +139,16 @@ export async function getAccountDetails(
 
   const prof = profileRows[0]
 
+  const activeSessions: ActiveSessionItem[] = sessionRows.map((s) => ({
+    id: s.id,
+    token: s.token,
+    ipAddress: s.ipAddress ?? null,
+    userAgent: s.userAgent ?? null,
+    createdAtIso: s.createdAt.toISOString(),
+    updatedAtIso: s.updatedAt.toISOString(),
+    expiresAtIso: s.expiresAt.toISOString(),
+  }))
+
   return {
     id: userRow.id,
     name: userRow.name,
@@ -128,7 +158,8 @@ export async function getAccountDetails(
     createdAt: userRow.createdAt,
     providers,
     hasPassword,
-    activeSessionsCount: sessionRows[0]?.total ?? 1,
+    activeSessionsCount: activeSessions.length,
+    activeSessions,
     savedRoutesCount: userRoutes.length,
     totalDistanceKm: Math.round(totalDistanceKm * 10) / 10,
     totalElevationGainM: Math.round(totalElevationGainM),

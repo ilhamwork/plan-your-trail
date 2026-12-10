@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth"
+import { getCurrentSessionId, requireUser } from "@/lib/auth"
 import { limits } from "@/lib/entitlements"
 import { getAccountDetails } from "@/lib/db/queries/account"
 import { getActiveSubscription } from "@/lib/db/queries/subscriptions"
@@ -15,9 +15,10 @@ export default async function AccountPage() {
     requireUser(),
   ])
 
-  const [details, activeSub] = await Promise.all([
+  const [details, activeSub, currentSessionId] = await Promise.all([
     getAccountDetails(user.id),
     getActiveSubscription(user.id),
+    getCurrentSessionId(),
   ])
 
   const userLimits = limits(user)
@@ -60,6 +61,8 @@ export default async function AccountPage() {
             providers: details?.providers ?? [],
             hasPassword: details?.hasPassword ?? false,
             activeSessionsCount: details?.activeSessionsCount ?? 1,
+            activeSessions: details?.activeSessions ?? [],
+            currentSessionId,
           }}
           preferences={{
             hasCompletedGuides: details?.hasCompletedGuides ?? false,
