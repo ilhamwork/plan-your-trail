@@ -47,11 +47,10 @@ import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
 import {
   FlyoverRecorderError,
   isFlyoverVideoSupported,
-  startFlyoverRecorder,
   triggerVideoDownload,
-  type FlyoverRecorderSession,
   type FlyoverVideoMarker,
 } from "./map/flyover-recorder"
+import { exportFlyoverVideo } from "./map/flyover-exporter"
 import { useFlyoverPlayback } from "./hooks/useFlyoverPlayback"
 import { useEntitlements } from "@/lib/entitlements"
 import { useI18n } from "@/lib/i18n/context"
@@ -153,9 +152,10 @@ export function MapView({
   const [flyoverHourlyWeather, setFlyoverHourlyWeather] =
     useState<HourlyWeatherData | null>(null)
   const [isRecordingVideo, setIsRecordingVideo] = useState(false)
+  const [exportProgress, setExportProgress] = useState<number | null>(null)
   const [flyoverStatusMsg, setFlyoverStatusMsg] = useState<string | null>(null)
   const [flyoverErrorMsg, setFlyoverErrorMsg] = useState<string | null>(null)
-  const recorderRef = useRef<FlyoverRecorderSession | null>(null)
+  const exportAbortRef = useRef<AbortController | null>(null)
   const envCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const wasFullscreenBeforeFlyoverRef = useRef(false)
   const wasChartVisibleBeforeFlyoverRef = useRef(false)
@@ -191,8 +191,6 @@ export function MapView({
     resetView,
     setFlyoverFrame,
     clearFlyover,
-    getMapCanvas,
-    projectLngLat,
     waitForMapIdle,
   } = useMaplibreMap({
     containerRef: mapContainerRef,
@@ -210,43 +208,30 @@ export function MapView({
     flyoverWaypointStyles,
   })
 
-  const finishRecordingIfActive = useCallback(
-    async (
-      activeScope: "full" | "segment",
-      activeRatio: "16:9" | "9:16"
-    ) => {
-      const session = recorderRef.current
-      if (!session) return
-      recorderRef.current = null
-      try {
-        const { blob, extension } = await session.finish()
-        const baseSlug = (routeName || "trail-flyover")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "")
-        const ratioSlug = activeRatio === "9:16" ? "9x16" : "16x9"
-        triggerVideoDownload(
-          blob,
-          `${baseSlug || "trail"}-flyover-${ratioSlug}.${extension}`
-        )
-        setFlyoverStatusMsg(t("flyover.exportReady"))
-        setTimeout(() => setFlyoverStatusMsg(null), 4500)
-        trackEvent("flyover_video_exported", {
-          source: "map_flyover",
-          scope: activeScope,
-          aspectRatio: activeRatio,
-          format: extension,
-        })
-      } catch {
-        setFlyoverErrorMsg(t("flyover.exportFailed"))
-      } finally {
-        setIsRecordingVideo(false)
-      }
-    },
-    [routeName, t]
-  )
-
+  const [flyoverStageSize, setFlyoverStageSize] = useState<
+    { width: number; height: number } | undefined
+  >(undefined)
   const flyoverRatioRef = useRef<"16:9" | "9:16">("16:9")
+
+  useEffect(() => {
+    const el = mapContainerRef.current
+    if (!el) return
+    const update = () => {
+      const width = el.clientWidth
+      const height = el.clientHeight
+      if (width > 0 && height > 0) {
+        setFlyoverStageSize((prev) =>
+          prev && prev.width === width && prev.height === height
+            ? prev
+            : { width, height }
+        )
+      }
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   const flyover = useFlyoverPlayback({
     trackPoints,
@@ -259,15 +244,10 @@ export function MapView({
     envEnabled: flyoverEnvEnabled,
     mapReady,
     is3D,
+    stageSize: flyoverStageSize,
     setFlyoverFrame,
     clearFlyover,
     waitForMapIdle,
-    onFrameRendered: (state, environment) => {
-      recorderRef.current?.renderFrame(state, environment)
-    },
-    onPlaybackEnded: () => {
-      void finishRecordingIfActive("full", flyoverRatioRef.current)
-    },
   })
   flyoverRatioRef.current = flyover.aspectRatio
 
@@ -391,17 +371,17 @@ export function MapView({
   }, [trackPoints.length, waypoints])
 
   const cancelVideoRecording = useCallback(() => {
-    if (recorderRef.current) {
-      recorderRef.current.cancel()
-      recorderRef.current = null
+    if (exportAbortRef.current) {
+      exportAbortRef.current.abort()
+      exportAbortRef.current = null
     }
     setIsRecordingVideo(false)
+    setExportProgress(null)
   }, [])
 
   const handleCancelVideoExport = useCallback(() => {
     cancelVideoRecording()
-    flyover.snapToStartAndPause()
-  }, [cancelVideoRecording, flyover])
+  }, [cancelVideoRecording])
 
   const handleExitFlyover = useCallback(() => {
     cancelVideoRecording()
@@ -435,19 +415,19 @@ export function MapView({
   const handleStartVideoExport = useCallback(async () => {
     setFlyoverErrorMsg(null)
     setFlyoverStatusMsg(null)
-    const canvas = getMapCanvas()
-    if (!canvas || !isFlyoverVideoSupported()) {
+    if (!isFlyoverVideoSupported()) {
       setFlyoverErrorMsg(t("flyover.exportUnsupported"))
       return
     }
 
-    try {
-      // Snap to initial flat-lay frame and wait for all 3D Satellite + DEM tiles to load before recording
-      flyover.snapToStartAndPause()
-      setFlyoverStatusMsg(t("flyover.preparingMap"))
-      await waitForMapIdle(4500)
-      setFlyoverStatusMsg(null)
+    flyover.pausePlayback()
 
+    const controller = new AbortController()
+    exportAbortRef.current = controller
+    setIsRecordingVideo(true)
+    setExportProgress(null)
+
+    try {
       const videoMarkers: FlyoverVideoMarker[] = []
       if (trackPoints.length > 0) {
         const startStyle = flyoverWaypointStyles["start"]
@@ -486,9 +466,17 @@ export function MapView({
         })
       })
 
-      const session = await startFlyoverRecorder(
-        canvas,
-        {
+      const activeRatio = flyover.aspectRatio
+      const activeScope = flyover.scope
+
+      const { blob, extension } = await exportFlyoverVideo({
+        profile: flyover.profile,
+        scope: activeScope,
+        aspectRatio: activeRatio,
+        cameraMode: flyover.cameraMode,
+        speed: flyover.speed,
+        lineColor: flyoverLineColor,
+        labels: {
           title: flyoverTitle,
           statDistance: t("flyover.statDistance"),
           statElevation: t("flyover.statElevation"),
@@ -498,19 +486,43 @@ export function MapView({
           statPace: t("flyover.statPace"),
           simulatedBadge: t("flyover.statSimulatedBadge"),
         },
-        flyover.aspectRatio,
-        flyover.currentState,
-        {
-          enabled: showFlyoverMarkers,
-          markers: videoMarkers,
-          projectLngLat,
+        markers: videoMarkers,
+        showMarkers: showFlyoverMarkers,
+        envOptions: {
+          enabled: flyoverEnvEnabled,
+          mode: flyover.envMode,
+          raceDate,
+          startTime: flyoverStartTime,
+          cutoffHours: flyoverCutoffHours,
+          hourlyWeather: flyoverHourlyWeather,
         },
-        flyover.currentEnvironment
+        onProgress: (percent) => {
+          setExportProgress(percent)
+        },
+        signal: controller.signal,
+      })
+
+      const baseSlug = (routeName || "trail-flyover")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+      const ratioSlug = activeRatio === "9:16" ? "9x16" : "16x9"
+      triggerVideoDownload(
+        blob,
+        `${baseSlug || "trail"}-flyover-${ratioSlug}.${extension}`
       )
-      recorderRef.current = session
-      setIsRecordingVideo(true)
-      flyover.restartAndPlay()
+      setFlyoverStatusMsg(t("flyover.exportReady"))
+      setTimeout(() => setFlyoverStatusMsg(null), 4500)
+      trackEvent("flyover_video_exported", {
+        source: "map_flyover",
+        scope: activeScope,
+        aspectRatio: activeRatio,
+        format: extension,
+      })
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return
+      }
       if (err instanceof FlyoverRecorderError) {
         if (err.code === "CORS_TAINTED") {
           setFlyoverErrorMsg(t("flyover.exportCorsError"))
@@ -522,26 +534,36 @@ export function MapView({
         }
       }
       setFlyoverErrorMsg(t("flyover.exportFailed"))
+    } finally {
+      if (exportAbortRef.current === controller) {
+        exportAbortRef.current = null
+      }
+      setIsRecordingVideo(false)
+      setExportProgress(null)
     }
   }, [
     flyover,
+    flyoverCutoffHours,
+    flyoverEnvEnabled,
+    flyoverHourlyWeather,
+    flyoverLineColor,
+    flyoverStartTime,
     flyoverTitle,
     flyoverWaypointStyles,
-    getMapCanvas,
-    projectLngLat,
+    raceDate,
+    routeName,
     showFlyoverMarkers,
     t,
     trackPoints,
-    waitForMapIdle,
     waypoints,
   ])
 
-  // Clean up active recorder on unmount
+  // Clean up active export on unmount
   useEffect(() => {
     return () => {
-      if (recorderRef.current) {
-        recorderRef.current.cancel()
-        recorderRef.current = null
+      if (exportAbortRef.current) {
+        exportAbortRef.current.abort()
+        exportAbortRef.current = null
       }
     }
   }, [])
@@ -675,6 +697,36 @@ export function MapView({
               title={flyoverTitle}
               aspectRatio={flyover.aspectRatio}
             />
+          )}
+
+          {/* Video Export Loading Overlay with Progress % */}
+          {flyover.isActive && isRecordingVideo && (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="flyover-export-overlay"
+              className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/75 px-6 text-center text-white backdrop-blur-sm"
+            >
+              <Loader2 className="h-8 w-8 animate-spin text-white" aria-hidden="true" />
+              <p className="mt-3 text-sm font-semibold">
+                {exportProgress === null
+                  ? t("flyover.exportPreparing")
+                  : t("flyover.exportingProgress", { percent: exportProgress })}
+              </p>
+              <div className="mt-3 h-2 w-full max-w-56 overflow-hidden rounded-full bg-white/20">
+                <div
+                  className="h-full rounded-full bg-[#FC4C02] transition-[width] duration-150"
+                  style={{ width: `${exportProgress ?? 0}%` }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleCancelVideoExport}
+                className="mt-4 cursor-pointer rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+              >
+                {t("flyover.cancelExportBtn")}
+              </button>
+            </div>
           )}
 
           {/* Floating Top Overlay (shown in normal map mode) */}

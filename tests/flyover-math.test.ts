@@ -332,4 +332,28 @@ describe("3D Flyover: GPX Timestamp Extraction & Playback Math", () => {
     // Mid-route camera rail filters out the ±0.0005° zig-zag down to near 110.4000
     expect(Math.abs(mid.cameraCenter[0] - 110.4)).toBeLessThan(0.0001)
   })
+
+  it("scales 16:9 flat-lay and flight zoom down for mobile viewport dimensions", () => {
+    // ~20 km mountain loop
+    const points: TrackPoint[] = Array.from({ length: 21 }, (_, i) => ({
+      lat: -7.9 + Math.sin((i / 20) * Math.PI) * 0.08,
+      lon: 112.9 + (i / 20) * 0.12,
+      ele: 1600 + Math.sin((i / 20) * Math.PI) * 900,
+      distance: i * 1000,
+      gradient: 5,
+    }))
+    const profile = buildFlyoverProfile(points)
+
+    const desktopPlan = analyzeFlyoverCameraPlan(profile, "16:9", "follow", {
+      width: 1280,
+      height: 720,
+    })
+    const mobilePlan = analyzeFlyoverCameraPlan(profile, "16:9", "follow", {
+      width: 390,
+      height: 219,
+    })
+
+    expect(mobilePlan.flatLayZoom).toBeLessThan(desktopPlan.flatLayZoom)
+    expect(mobilePlan.flightBaseZoom).toBeLessThan(desktopPlan.flightBaseZoom)
+  })
 })

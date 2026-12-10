@@ -23,6 +23,7 @@ import {
   resolveFlyoverTimeline,
   type FlyoverProfile,
   type InterpolatedFlyoverState,
+  type FlyoverViewportSize,
 } from "../map/flyover-math"
 import { trackEvent } from "@/lib/analytics/events"
 
@@ -42,6 +43,7 @@ interface UseFlyoverPlaybackOptions {
   envEnabled?: boolean
   mapReady: boolean
   is3D: boolean
+  stageSize?: FlyoverViewportSize
   setFlyoverFrame: (frame: FlyoverFramePayload) => void
   clearFlyover: (restoreIs3D: boolean) => void
   waitForMapIdle?: (timeoutMs?: number) => Promise<void>
@@ -63,6 +65,7 @@ export function useFlyoverPlayback({
   envEnabled = false,
   mapReady,
   is3D,
+  stageSize,
   setFlyoverFrame,
   clearFlyover,
   waitForMapIdle,
@@ -89,8 +92,8 @@ export function useFlyoverPlayback({
   }, [trackPoints, totalElevationGain])
 
   const cameraPlan = useMemo(
-    () => analyzeFlyoverCameraPlan(profile, aspectRatio, cameraMode),
-    [profile, aspectRatio, cameraMode]
+    () => analyzeFlyoverCameraPlan(profile, aspectRatio, cameraMode, stageSize),
+    [profile, aspectRatio, cameraMode, stageSize]
   )
 
   const progressRef = useRef(0)
@@ -191,7 +194,7 @@ export function useFlyoverPlayback({
       const localAltGainKm =
         Math.max(0, state.cameraEle - cameraPlan.metrics.minEle) / 1000
       const targetFlightZoom = Math.max(
-        9.5,
+        7.8,
         cameraPlan.flightBaseZoom -
           localAltGainKm * cameraPlan.elevationZoomFactor
       )
@@ -380,12 +383,12 @@ export function useFlyoverPlayback({
     ]
   )
 
-  // Snap initial camera frame right when Flyover activates, scope changes, or aspect ratio toggles
+  // Snap initial camera frame right when Flyover activates, scope changes, aspect ratio toggles, or stage resizes
   useEffect(() => {
     if (!isActive || !mapReady) return
     applyProgressFrame(progressRef.current, 0, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, effectiveScope, aspectRatio, mapReady])
+  }, [isActive, effectiveScope, aspectRatio, mapReady, stageSize])
 
   const stopFlyover = useCallback(() => {
     warmupSessionIdRef.current++
@@ -405,6 +408,12 @@ export function useFlyoverPlayback({
     lastTimestampRef.current = null
     clearFlyover(is3DBeforeFlyoverRef.current)
   }, [clearFlyover])
+
+  const pausePlayback = useCallback(() => {
+    warmupSessionIdRef.current++
+    setIsPreparing(false)
+    setIsPlaying(false)
+  }, [])
 
   const togglePlay = useCallback(() => {
     if (!isActive) return
@@ -468,6 +477,7 @@ export function useFlyoverPlayback({
     currentEnvironment,
     startFlyover,
     stopFlyover,
+    pausePlayback,
     togglePlay,
     seekProgress,
     snapToStartAndPause,

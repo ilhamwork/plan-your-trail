@@ -569,13 +569,19 @@ function mercatorY(latDeg: number): number {
   return 0.5 - Math.log(Math.tan(Math.PI / 4 + rad / 2)) / (2 * Math.PI)
 }
 
+export interface FlyoverViewportSize {
+  width: number
+  height: number
+}
+
 /**
  * Computes a top-down flat-lay camera center and zoom that fits all points of the active route/segment
  * cleanly inside either a 16:9 or 9:16 viewport with margin for the logo and bottom stats.
  */
 export function computeFlatLayOverview(
   points: TrackPoint[],
-  aspectRatio: "16:9" | "9:16"
+  aspectRatio: "16:9" | "9:16",
+  viewportSize?: FlyoverViewportSize
 ): FlatLayOverview {
   if (points.length === 0) {
     return { center: [0, 0], zoom: 11 }
@@ -601,12 +607,18 @@ export function computeFlatLayOverview(
   // Per-aspect frame size + safe margins (logo/title at the top, stats at the bottom).
   // Horizontal has a wide frame with a single stats row; vertical is narrow with a wrapped title
   // and a 2-row stats grid, so it reserves more vertical and horizontal margin.
-  const frame =
+  // When actual container pixel dimensions are provided, scale zoom to the real viewport
+  // so mobile 16:9 (e.g. 390x219) does not over-zoom using desktop dimensions.
+  const defaultFrame =
     aspectRatio === "9:16"
       ? { w: 324, h: 576, marginX: 0.1, marginTop: 0.15, marginBottom: 0.2 }
       : { w: 896, h: 504, marginX: 0.07, marginTop: 0.14, marginBottom: 0.16 }
-  const usableW = frame.w * (1 - frame.marginX * 2)
-  const usableH = frame.h * (1 - frame.marginTop - frame.marginBottom)
+  const frameW =
+    viewportSize && viewportSize.width > 0 ? viewportSize.width : defaultFrame.w
+  const frameH =
+    viewportSize && viewportSize.height > 0 ? viewportSize.height : defaultFrame.h
+  const usableW = frameW * (1 - defaultFrame.marginX * 2)
+  const usableH = frameH * (1 - defaultFrame.marginTop - defaultFrame.marginBottom)
 
   const dx = Math.max(1e-6, (maxLon - minLon) / 360)
   const dy = Math.max(1e-6, Math.abs(mercatorY(minLat) - mercatorY(maxLat)))
@@ -625,10 +637,11 @@ export function computeFlatLayOverview(
 export function analyzeFlyoverCameraPlan(
   profile: FlyoverProfile,
   aspectRatio: "16:9" | "9:16",
-  cameraMode: "follow" | "orbit"
+  cameraMode: "follow" | "orbit",
+  viewportSize?: FlyoverViewportSize
 ): FlyoverCameraPlan {
   const { points, totalDistance } = profile
-  const overview = computeFlatLayOverview(points, aspectRatio)
+  const overview = computeFlatLayOverview(points, aspectRatio, viewportSize)
 
   if (points.length === 0) {
     return {
@@ -686,7 +699,7 @@ export function analyzeFlyoverCameraPlan(
   const flightBaseZoom = Math.min(
     maxFlightZoom,
     Math.max(
-      9.8,
+      8.0,
       overview.zoom +
         zoomDeltaFromOverview -
         reliefPullback +

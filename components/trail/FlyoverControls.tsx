@@ -129,23 +129,35 @@ export function FlyoverViewportOverlay({
     { label: t("flyover.statGrade"), value: gradeStr, unit: "" },
   ]
 
-  const renderStatsRow = (gapClass: string) => (
+  const renderStatsRow = (gapClass: string, compactMobile = false) => (
     <div className={`flex flex-wrap items-start justify-center ${gapClass}`}>
       {statsItems.map((item) => (
         <div key={item.label} className="flex flex-col items-center">
           <div
-            className="text-[8px] leading-none font-bold tracking-wider text-slate-100 uppercase sm:text-[9px]"
+            className={`${
+              compactMobile
+                ? "text-[7px] sm:text-[9px]"
+                : "text-[8px] sm:text-[9px]"
+            } leading-none font-bold tracking-wider text-slate-100 uppercase`}
             style={OUTLINED_LABEL_STYLE}
           >
             {item.label}
           </div>
           <div
-            className="mt-0.5 text-base leading-tight font-extrabold tracking-tight text-white tabular-nums sm:text-lg"
+            className={`mt-0.5 leading-tight font-extrabold tracking-tight text-white tabular-nums ${
+              compactMobile ? "text-xs sm:text-lg" : "text-base sm:text-lg"
+            }`}
             style={OUTLINED_VALUE_STYLE}
           >
             {item.value}
             {item.unit && (
-              <span className="ml-0.5 text-[12px] font-bold sm:text-[13.5px]">
+              <span
+                className={`ml-0.5 font-bold ${
+                  compactMobile
+                    ? "text-[9px] sm:text-[13.5px]"
+                    : "text-[12px] sm:text-[13.5px]"
+                }`}
+              >
                 {item.unit}
               </span>
             )}
@@ -198,7 +210,7 @@ export function FlyoverViewportOverlay({
   return (
     <div
       data-testid="flyover-viewport-overlay"
-      className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-between px-4 pt-3.5 pb-16 sm:px-6 sm:pt-4 sm:pb-18"
+      className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-between px-3 pt-2.5 pb-3 sm:px-6 sm:pt-4 sm:pb-18"
     >
       {/* Landscape Top-Center: Logo + Clock/Weather */}
       <div className="flex flex-col items-center">
@@ -206,12 +218,12 @@ export function FlyoverViewportOverlay({
         <img
           src="/text-logo-white.png"
           alt="PlanYourTrail"
-          className="h-6 w-auto select-none sm:h-7"
+          className="h-4 w-auto select-none sm:h-7"
           style={LOGO_DROP_SHADOW_STYLE}
         />
         {envBadge && (
           <div
-            className="mt-1 text-center text-[10px] leading-tight font-bold text-slate-200 sm:text-[11px]"
+            className="mt-0.5 text-center text-[8px] leading-tight font-bold text-slate-200 sm:mt-1 sm:text-[11px]"
             style={OUTLINED_LABEL_STYLE}
           >
             {envBadge}
@@ -223,13 +235,15 @@ export function FlyoverViewportOverlay({
       <div className="flex max-w-full flex-col items-center text-center">
         {title && (
           <div
-            className="line-clamp-1 max-w-xl text-base leading-tight font-extrabold tracking-tight text-white sm:text-lg"
+            className="line-clamp-1 max-w-xl text-xs leading-tight font-extrabold tracking-tight text-white sm:text-lg"
             style={OUTLINED_TITLE_STYLE}
           >
             {title}
           </div>
         )}
-        <div className="mt-1.5">{renderStatsRow("gap-x-6 gap-y-1.5 sm:gap-x-9")}</div>
+        <div className="mt-1 sm:mt-1.5">
+          {renderStatsRow("gap-x-4 gap-y-1 sm:gap-x-9", true)}
+        </div>
       </div>
     </div>
   )
@@ -809,7 +823,6 @@ export function FlyoverControls({
                   className={`${ACTION_BTN_RED} px-3`}
                 >
                   <Square className="h-3.5 w-3.5 fill-current" />
-                  <span>{recordingPct}%</span>
                 </button>
               ) : (
                 <button
