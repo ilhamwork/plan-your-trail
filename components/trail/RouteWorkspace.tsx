@@ -104,6 +104,14 @@ const ShareModal = dynamic(
   { ssr: false }
 )
 
+const WallpaperExportModal = dynamic(
+  () =>
+    import("@/components/trail/WallpaperExportModal").then(
+      (mod) => mod.WallpaperExportModal
+    ),
+  { ssr: false }
+)
+
 const Footer = dynamic(
   () => import("@/components/trail/Footer").then((mod) => mod.Footer),
   { ssr: false }
@@ -185,6 +193,7 @@ export function RouteWorkspace({
   const [hoveredPoint, setHoveredPoint] = useState<TrackPoint | null>(null)
   const [showShareModal, setShowShareModalState] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [showWallpaperModal, setShowWallpaperModal] = useState(false)
   const [isExportingPdf, setIsExportingPdf] = useState(false)
   const [isSavingChanges, setIsSavingChanges] = useState(false)
   const [internalSaveMessage, setInternalSaveMessage] = useState<string | null>(null)
@@ -820,6 +829,9 @@ export function RouteWorkspace({
                   onViewCheckpoints={handleViewCheckpoints}
                   onExportPdf={handleExportPdf}
                   isExportingPdf={isExportingPdf}
+                  onExportWallpaper={
+                    canExportPdf ? () => setShowWallpaperModal(true) : undefined
+                  }
                 />
               </div>
 
@@ -902,6 +914,29 @@ export function RouteWorkspace({
         userName={runnerName || "Anonymous"}
         raceDate={routeDetails.raceDate}
       />
+
+      {canExportPdf && (
+        <WallpaperExportModal
+          open={showWallpaperModal}
+          onClose={() => setShowWallpaperModal(false)}
+          options={{
+            gpxData,
+            waypoints: sortedWaypoints,
+            raceName: resolvedRouteName,
+            runnerName: runnerName || undefined,
+            raceDate: routeDetails.raceDate || undefined,
+            startTime: effectiveStartTime,
+            runnerProfile: { runnerLevel, effortLevel },
+            hrGuidance: calculateHeartRateGuidance(effortLevel, hrInput),
+            raceCotMinutes: effectiveCotMinutes,
+            defaultStopMinutes,
+            locale: locale === "en" ? "en" : "id",
+          }}
+          onDownloaded={(theme) =>
+            trackEvent("wallpaper_exported", { source, theme })
+          }
+        />
+      )}
     </motion.div>
   )
 }

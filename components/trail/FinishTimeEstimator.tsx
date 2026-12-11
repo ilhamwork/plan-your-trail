@@ -12,6 +12,7 @@ import {
   Loader2,
   Moon,
   MapPin,
+  Smartphone,
 } from "lucide-react"
 
 import { useEntitlements } from "@/lib/entitlements"
@@ -48,6 +49,7 @@ export interface FinishTimeEstimatorProps {
   onViewCheckpoints?: () => void
   onExportPdf?: () => void
   isExportingPdf?: boolean
+  onExportWallpaper?: () => void
 }
 
 /**
@@ -120,6 +122,7 @@ export function FinishTimeEstimator({
   onViewCheckpoints,
   onExportPdf,
   isExportingPdf = false,
+  onExportWallpaper,
 }: FinishTimeEstimatorProps) {
   const { can, isLoading: authLoading } = useEntitlements()
   const { t } = useI18n()
@@ -288,24 +291,38 @@ export function FinishTimeEstimator({
           </p>
         </div>
 
-        {canExportPdf && onExportPdf && trackPoints.length > 0 && (
-          <button
-            type="button"
-            onClick={onExportPdf}
-            disabled={isExportingPdf}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-2xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isExportingPdf ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+        {canExportPdf && (onExportPdf || onExportWallpaper) && trackPoints.length > 0 && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onExportWallpaper && (
+              <button
+                type="button"
+                onClick={onExportWallpaper}
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("cutoff.exportWallpaperBtn")}</span>
+              </button>
             )}
-            <span>
-              {isExportingPdf
-                ? t("raceBrief.exportingBtn")
-                : t("cutoff.exportPdfBtn")}
-            </span>
-          </button>
+            {onExportPdf && (
+              <button
+                type="button"
+                onClick={onExportPdf}
+                disabled={isExportingPdf}
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-2xs transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isExportingPdf ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {isExportingPdf
+                    ? t("raceBrief.exportingBtn")
+                    : t("cutoff.exportPdfBtn")}
+                </span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
