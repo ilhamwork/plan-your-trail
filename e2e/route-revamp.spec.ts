@@ -97,7 +97,7 @@ test.describe("Route Analysis Page Revamp (Guest, i18n, Viewports)", () => {
       name: "Lihat penjelasan kategori kemiringan segmen",
     })
     await guideBtn.click()
-    await expect(page.getByText(/Tanjakan Curam \(> \+8%\)/i)).toBeVisible()
+    await expect(page.getByText(/Tanjakan Terjal \(> \+8%\)/i)).toBeVisible()
 
     // 4. Auth wall: 3 Contoh badges, Masuk / Daftar CTA, and secondary Daftar link
     await expect(page.getByText("Contoh", { exact: true })).toHaveCount(3)

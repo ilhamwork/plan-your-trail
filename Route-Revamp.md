@@ -44,7 +44,7 @@ Hal-hal ini sudah diputuskan owner. Jangan "diperbaiki":
   - Pill segmen: `Flat / Uphill / Climb / Descent / Downhill`
   - Section donasi: `SUPPORT DEVELOPMENT`, `Planning your next adventure...`, `Fuel This Tool`, `Built by trail runner, for trail runners.`, `Found a bug or have an idea? Send feedback.`
 - Locale ID harus 100% Indonesia, locale EN harus 100% English.
-- **Label segmen:** baca threshold grade di code untuk tiap tipe segmen, jadi urutan tingkat kecuramannya jelas (mis. Uphill vs Climb mana yang lebih curam). Di ID, terjemahan harus ngikutin urutan itu (draft: Datar, Tanjakan, Tanjakan Curam, Turunan, Turunan Curam, sesuaikan dengan hasil baca code). Tulis mapping final di summary supaya owner bisa konfirmasi.
+- **Label segmen:** baca threshold grade di code untuk tiap tipe segmen, jadi urutan tingkat kecuramannya jelas (mis. Uphill vs Climb mana yang lebih curam). Di ID, terjemahan harus ngikutin urutan itu (draft: Datar, Tanjakan, Tanjakan Terjal, Turunan, Turunan Curam, sesuaikan dengan hasil baca code). Tulis mapping final di summary supaya owner bisa konfirmasi.
 - Tambah penjelasan singkat range grade per tipe segmen (tooltip / info icon / subtitle di header section), diambil dari threshold di code, bukan angka karangan.
 
 ### 1.2 Batas ukuran upload per tier
