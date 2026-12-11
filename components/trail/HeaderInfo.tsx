@@ -5,7 +5,7 @@ import { Calendar, Clock, Timer } from "lucide-react"
 import type { RouteStats } from "@/lib/types"
 import { MetricsPanel } from "./MetricsPanel"
 import { useI18n } from "@/lib/i18n/context"
-import { formatCutoffHoursHhMm } from "@/lib/weather/window"
+import { formatCutoffDuration } from "@/lib/weather/window"
 
 interface HeaderInfoProps {
   raceName: string
@@ -80,7 +80,7 @@ export const HeaderInfo = memo(function HeaderInfo({
                     <Timer className="h-3 w-3 text-primary" aria-hidden="true" />
                     <span>
                       {t("metrics.cotBadge", {
-                        hours: formatCutoffHoursHhMm(cutoffHours),
+                        hours: formatCutoffDuration(cutoffHours, locale),
                       })}
                     </span>
                   </span>

@@ -28,7 +28,7 @@ import type { WeatherData, HourlyWeatherData } from "@/lib/weather"
 import {
   computeHourlyCopBadges,
   computeRaceWeatherWindow,
-  formatCutoffHoursHhMm,
+  formatCutoffDuration,
   isHourSlotInRaceWindow,
 } from "@/lib/weather/window"
 
@@ -484,7 +484,7 @@ export const WeatherForecast = memo(function WeatherForecast({
                   start: window.startTime,
                   end: window.endClockTime,
                   dayOffset: dayOffsetSuffix,
-                  hours: formatCutoffHoursHhMm(window.cutoffHours),
+                  hours: formatCutoffDuration(window.cutoffHours, locale),
                 })
               : t("weatherPanel.startOnlyBadge", { start: window.startTime })}
           </span>

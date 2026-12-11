@@ -16,6 +16,7 @@ import {
   computeHourlyCopBadges,
   computeRaceWeatherWindow,
   formatCutoffHoursHhMm,
+  formatCutoffDuration,
   splitCutoffHoursToHhMm,
 } from "@/lib/weather/window"
 
@@ -313,6 +314,14 @@ describe("Unified Trail Finish Time & Heart Rate Estimator (3 Levels x 3 Efforts
     expect(formatCutoffHoursHhMm(14 + 20 / 60)).toBe("14:20")
     expect(formatCutoffHoursHhMm(36.75)).toBe("36:45")
     expect(splitCutoffHoursToHhMm(null)).toBeNull()
+  })
+
+  it("formats cutoff duration in hours/minutes instead of clock-like HH:MM", () => {
+    expect(formatCutoffDuration(15, "id")).toBe("15 jam")
+    expect(formatCutoffDuration(15.5, "id")).toBe("15 jam 30 mnt")
+    expect(formatCutoffDuration(15, "en")).toBe("15h")
+    expect(formatCutoffDuration(15.5, "en")).toBe("15h 30m")
+    expect(formatCutoffDuration(null, "id")).toBe("0 jam")
   })
 
   it("maps active COP waypoints sequentially (COP 1, COP 2) onto hourly weather slots including overnight", () => {

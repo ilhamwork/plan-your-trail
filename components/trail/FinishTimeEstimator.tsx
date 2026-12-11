@@ -4,7 +4,7 @@ import { useState, useMemo, useRef } from "react"
 import {
   HeartPulse,
   ChevronDown,
-  Mountain,
+  Info,
   AlertTriangle,
   CheckCircle2,
   MinusCircle,
@@ -129,6 +129,7 @@ export function FinishTimeEstimator({
 
   const ageInputRef = useRef<HTMLInputElement>(null)
   const [showHrPanel, setShowHrPanel] = useState(false)
+  const [showEstimateInfo, setShowEstimateInfo] = useState(false)
 
   const [localLevel, setLocalLevel] = useState<RunnerLevel>("intermediate")
   const [localEffort, setLocalEffort] = useState<EffortLevel>("medium")
@@ -510,8 +511,34 @@ export function FinishTimeEstimator({
         {/* 4. Primary Finish Time, COT Buffer & HR Output Card */}
         <div className="rounded-2xl border border-primary/20 bg-secondary p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-xs font-semibold text-muted-foreground">
-              {t("paceCalc.outputLabel")}
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <span>{t("paceCalc.outputLabel")}</span>
+              <span className="group relative inline-flex items-center">
+                <button
+                  type="button"
+                  onClick={() => setShowEstimateInfo((prev) => !prev)}
+                  onBlur={() => setShowEstimateInfo(false)}
+                  aria-label={t("paceCalc.estimateInfoAria")}
+                  aria-expanded={showEstimateInfo}
+                  className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <span
+                  role="tooltip"
+                  className={`pointer-events-none absolute left-0 top-full z-20 mt-1.5 w-52 rounded-xl border border-border bg-popover p-2.5 text-[11px] font-normal leading-relaxed text-popover-foreground shadow-lg transition-opacity ${
+                    showEstimateInfo
+                      ? "opacity-100"
+                      : "opacity-0 group-hover:opacity-100"
+                  }`}
+                >
+                  {estimate.hasAltitudePenalty
+                    ? t("paceCalc.estimateInfoWithAltitude", {
+                        ele: estimate.maxElevationM,
+                      })
+                    : t("paceCalc.estimateInfoBase")}
+                </span>
+              </span>
             </span>
             <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
               {t("paceCalc.kmEffortUnit", { val: estimate.kmEffort.toFixed(1) })}
@@ -562,14 +589,6 @@ export function FinishTimeEstimator({
                   })}
                 </span>
               </>
-            )}
-            {estimate.hasAltitudePenalty && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-card/80 px-2 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-primary/15">
-                <Mountain className="h-3 w-3" aria-hidden="true" />
-                {t("paceCalc.altitudeFactorBadge", {
-                  ele: estimate.maxElevationM,
-                })}
-              </span>
             )}
           </div>
 
@@ -635,7 +654,8 @@ export function FinishTimeEstimator({
                 </span>
               </div>
 
-              {cotComp.status === "caution_range" && (
+              {cotComp.status !== "missed" &&
+                cotComp.worstCaseBufferMinutes < 0 && (
                 <p className="mt-1 text-[11px] leading-relaxed font-medium text-amber-900 tabular-nums dark:text-amber-200">
                   {t("paceCalc.cotCautionDetail", {
                     over: formatSignedBuffer(
@@ -731,12 +751,6 @@ export function FinishTimeEstimator({
                     </span>
                   )}
                 </div>
-                {hasAnyNight && (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-indigo-800 dark:text-indigo-300">
-                    <Moon className="h-2.5 w-2.5" aria-hidden="true" />
-                    <span>{t("cutoff.nightBadge")}</span>
-                  </p>
-                )}
               </div>
             </div>
           )}

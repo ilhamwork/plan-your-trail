@@ -50,6 +50,24 @@ export function formatCutoffHoursHhMm(cutoffHours?: number | null): string {
   return `${String(parts.hours).padStart(2, "0")}:${String(parts.minutes).padStart(2, "0")}`
 }
 
+/**
+ * Format decimal cutoffHours as a human-readable duration (never like clock time),
+ * e.g. 15 -> "15 jam" (id) / "15h" (en), 15.5 -> "15 jam 30 mnt" (id) / "15h 30m" (en).
+ */
+export function formatCutoffDuration(
+  cutoffHours?: number | null,
+  locale: string = "id"
+): string {
+  const parts = splitCutoffHoursToHhMm(cutoffHours)
+  if (!parts) return locale === "id" ? "0 jam" : "0h"
+  if (locale === "id") {
+    return parts.minutes > 0
+      ? `${parts.hours} jam ${parts.minutes} mnt`
+      : `${parts.hours} jam`
+  }
+  return parts.minutes > 0 ? `${parts.hours}h ${parts.minutes}m` : `${parts.hours}h`
+}
+
 function parseStartMinutes(startTime?: string | null): {
   hours: number
   minutes: number
