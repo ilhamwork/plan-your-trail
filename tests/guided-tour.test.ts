@@ -31,20 +31,28 @@ describe("guided tour steps", () => {
 
     // Free registered analysis shows Pro teaser last, after Weather
     const freeIds = freeAnalysis.map((s) => s.id)
-    expect(freeIds).toContain("registered-waypoints")
+    expect(freeIds).toContain("registered-metrics")
+    expect(freeIds).toContain("registered-segments")
+    expect(freeIds).toContain("registered-gradient")
     expect(freeIds).toContain("registered-weather")
     expect(freeIds.at(-1)).toBe("registered-pro-teaser")
     expect(freeIds).not.toContain("registered-finish-time")
+    expect(freeIds).not.toContain("registered-waypoints")
 
     // Pro registered analysis shows FinishTimeEstimator instead of Pro teaser
     const proIds = proAnalysis.map((s) => s.id)
-    expect(proIds).toContain("registered-waypoints")
+    expect(proIds).toContain("registered-metrics")
+    expect(proIds).toContain("registered-segments")
+    expect(proIds).toContain("registered-gradient")
     expect(proIds).toContain("registered-finish-time")
     expect(proIds).not.toContain("registered-pro-teaser")
     expect(proIds).toContain("registered-weather")
+    expect(proIds).not.toContain("registered-waypoints")
 
     // Guest analysis includes locked features summary instead of individual unlocked cards
     const guestIds = guestAnalysis.map((s) => s.id)
+    expect(guestIds).toContain("guest-metrics")
+    expect(guestIds).toContain("guest-gradient")
     expect(guestIds).toContain("guest-locked")
     expect(guestIds).not.toContain("registered-waypoints")
   })

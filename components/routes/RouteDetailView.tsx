@@ -8,6 +8,9 @@ import type { GPXData } from "@/lib/types"
 import type { RouteDetailsData } from "@/components/trail/ModalFormInfo"
 import { DEFAULT_RACE_START_TIME } from "@/lib/weather/window"
 import { RouteWorkspace } from "@/components/trail/RouteWorkspace"
+import { useEntitlements } from "@/lib/entitlements"
+import { useGuidedTour } from "@/components/trail/hooks/useGuidedTour"
+import { GuidedTour } from "@/components/trail/GuidedTour"
 
 const ModalFormInfo = dynamic(
   () =>
@@ -36,7 +39,10 @@ export function RouteDetailView({
   runnerName,
 }: RouteDetailViewProps) {
   const router = useRouter()
+  const { user, can, isLoading: authLoading } = useEntitlements()
+  const canPaceBasic = can("pace_basic")
   const [isEditingDetails, setIsEditingDetails] = useState(false)
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const [routeDetails, setRouteDetails] = useState<RouteDetailsData>({
     raceName: routeName,
     raceDate: raceDate || "",
@@ -66,6 +72,13 @@ export function RouteDetailView({
     }
   }
 
+  const tour = useGuidedTour({
+    audience: user ? "registered" : "guest",
+    phase: "analysis",
+    hasPaceAccess: canPaceBasic,
+    enabled: !authLoading && !isEditingDetails && !isShareModalOpen,
+  })
+
   return (
     <div>
       <RouteWorkspace
@@ -78,6 +91,7 @@ export function RouteDetailView({
         onRouteDetailsChange={setRouteDetails}
         onOpenEditDetails={handleOpenEditDetails}
         onRouteDeleted={() => router.push("/routes")}
+        onShareModalOpenChange={setIsShareModalOpen}
       />
 
       <ModalFormInfo
@@ -86,6 +100,17 @@ export function RouteDetailView({
         onChange={setRouteDetails}
         onSubmit={handleDetailsSubmit}
         onCancel={handleDetailsCancel}
+      />
+
+      <GuidedTour
+        isOpen={tour.isOpen}
+        audience={tour.audience}
+        stepIndex={tour.stepIndex}
+        totalSteps={tour.steps.length}
+        currentStep={tour.currentStep}
+        onNext={tour.nextStep}
+        onPrev={tour.prevStep}
+        onClose={tour.closeTour}
       />
     </div>
   )

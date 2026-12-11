@@ -29,6 +29,13 @@ const GUEST_EMPTY_STEPS: TourStep[] = [
 
 const GUEST_ANALYSIS_STEPS: TourStep[] = [
   {
+    id: "guest-metrics",
+    targetSelector: '[data-tour="route-metrics"]',
+    titleKey: "tour.shared.metrics.title",
+    descriptionKey: "tour.shared.metrics.desc",
+    placement: "bottom",
+  },
+  {
     id: "guest-map",
     targetSelector: '[data-tour="map-view"]',
     titleKey: "tour.shared.map.title",
@@ -45,8 +52,8 @@ const GUEST_ANALYSIS_STEPS: TourStep[] = [
   {
     id: "guest-gradient",
     targetSelector: '[data-tour="gradient-distribution"]',
-    titleKey: "tour.guest.analysis.gradient.title",
-    descriptionKey: "tour.guest.analysis.gradient.desc",
+    titleKey: "tour.shared.gradient.title",
+    descriptionKey: "tour.shared.gradient.desc",
     placement: "top",
   },
   {
@@ -77,6 +84,13 @@ const REGISTERED_EMPTY_STEPS: TourStep[] = [
 
 const REGISTERED_ANALYSIS_BASE_STEPS: TourStep[] = [
   {
+    id: "registered-metrics",
+    targetSelector: '[data-tour="route-metrics"]',
+    titleKey: "tour.shared.metrics.title",
+    descriptionKey: "tour.shared.metrics.desc",
+    placement: "bottom",
+  },
+  {
     id: "registered-map",
     targetSelector: '[data-tour="map-view"]',
     titleKey: "tour.shared.map.title",
@@ -84,17 +98,17 @@ const REGISTERED_ANALYSIS_BASE_STEPS: TourStep[] = [
     placement: "bottom",
   },
   {
-    id: "registered-waypoints",
-    targetSelector: '[data-tour="segment-list"]',
-    titleKey: "tour.registered.analysis.waypoints.title",
-    descriptionKey: "tour.registered.analysis.waypoints.desc",
-    placement: "top",
-  },
-  {
     id: "registered-segments",
     targetSelector: '[data-tour="segment-list"]',
     titleKey: "tour.shared.segments.title",
     descriptionKey: "tour.shared.segments.desc",
+    placement: "top",
+  },
+  {
+    id: "registered-gradient",
+    targetSelector: '[data-tour="gradient-distribution"]',
+    titleKey: "tour.shared.gradient.title",
+    descriptionKey: "tour.shared.gradient.desc",
     placement: "top",
   },
 ]

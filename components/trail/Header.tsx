@@ -4,7 +4,7 @@ import { motion } from "framer-motion"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Map, User, LogIn, UserPlus, HelpCircle, Menu } from "lucide-react"
+import { Map, User, LogIn, UserPlus, HelpCircle, Menu, Crown } from "lucide-react"
 import { MobileBottomNav } from "@/components/trail/MobileBottomNav"
 import { useSession } from "@/lib/auth/client"
 import { SignOutButton } from "@/components/auth/SignOutButton"
@@ -27,6 +27,7 @@ export function Header() {
   const user = sessionData?.user
   const isPro = (user as { plan?: string } | undefined)?.plan === "pro"
   const isHome = pathname === "/"
+  const hasTour = isHome || /^\/routes\/[^/]+$/.test(pathname)
 
   return (
     <>
@@ -48,7 +49,7 @@ export function Header() {
           </Link>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            {isHome && (
+            {hasTour && (
               <button
                 type="button"
                 onClick={dispatchStartTourEvent}
@@ -136,12 +137,13 @@ export function Header() {
                                 : "text-foreground hover:bg-muted"
                             }`}
                           >
+                            <Crown className="h-4 w-4 text-primary" aria-hidden="true" />
                             <span>{t("pricing.navLabel")}</span>
                           </Link>
                         </DropdownMenuItem>
                       )}
 
-                      {isHome && (
+                      {hasTour && (
                         <DropdownMenuItem
                           onClick={dispatchStartTourEvent}
                           className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-foreground hover:bg-muted"
