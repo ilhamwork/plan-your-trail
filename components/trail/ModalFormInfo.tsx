@@ -211,7 +211,7 @@ export function ModalFormInfo({
                 <div>
                   <label
                     htmlFor="modal-race-name"
-                    className="text-overline mb-1.5 block text-muted-foreground"
+                    className="mb-1.5 block text-xs font-semibold tracking-wider text-muted-foreground"
                   >
                     {t("raceModal.raceNameLabel")}{" "}
                     <span className="text-red-500">*</span>
