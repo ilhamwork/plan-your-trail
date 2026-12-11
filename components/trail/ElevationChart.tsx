@@ -3,10 +3,12 @@
 import {
   memo,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
 } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
@@ -57,6 +59,85 @@ interface ElevationChartProps {
 }
 
 const emptySubscribe = () => () => {}
+
+/**
+ * Displays the active segment label centered when it fits, or as a smooth
+ * looping marquee when it overflows the fixed-width pill container.
+ */
+function SegmentLabel({ label }: { label: string }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const textRef = useRef<HTMLSpanElement>(null)
+  const [isOverflowing, setIsOverflowing] = useState(false)
+
+  useEffect(() => {
+    const containerEl = containerRef.current
+    const textEl = textRef.current
+    if (!containerEl || !textEl) return
+
+    const checkOverflow = () => {
+      setIsOverflowing(textEl.scrollWidth > containerEl.clientWidth)
+    }
+
+    checkOverflow()
+
+    const observer = new ResizeObserver(checkOverflow)
+    observer.observe(containerEl)
+    observer.observe(textEl)
+
+    let cancelled = false
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) checkOverflow()
+      })
+    }
+
+    return () => {
+      cancelled = true
+      observer.disconnect()
+    }
+  }, [label])
+
+  const durationSec = Math.max(6, Math.round(label.length * 0.35))
+
+  return (
+    <div
+      ref={containerRef}
+      title={label}
+      className={`relative flex h-8 min-w-0 flex-1 items-center overflow-hidden sm:flex-initial sm:px-2 ${
+        isOverflowing
+          ? "[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+          : "justify-center"
+      }`}
+    >
+      {isOverflowing ? (
+        <div
+          className="animate-segment-marquee inline-flex w-max shrink-0 items-center gap-6 pr-6 hover:[animation-play-state:paused]"
+          style={{ "--marquee-duration": `${durationSec}s` } as CSSProperties}
+        >
+          <span
+            ref={textRef}
+            className="inline-block shrink-0 whitespace-nowrap text-xs font-semibold text-foreground select-none"
+          >
+            {label}
+          </span>
+          <span
+            aria-hidden="true"
+            className="inline-block shrink-0 whitespace-nowrap text-xs font-semibold text-foreground select-none"
+          >
+            {label}
+          </span>
+        </div>
+      ) : (
+        <span
+          ref={textRef}
+          className="inline-block shrink-0 whitespace-nowrap text-xs font-semibold text-foreground select-none"
+        >
+          {label}
+        </span>
+      )}
+    </div>
+  )
+}
 
 export const ElevationChart = memo(function ElevationChart({
   trackPoints,
@@ -317,8 +398,8 @@ export const ElevationChart = memo(function ElevationChart({
           )}
 
           {/* Primary Dual Telemetry Readout */}
-          <div className="grid grid-cols-3 gap-4">
-            <div>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-4">
+            <div className="min-w-0">
               <p className="body-sm-medium text-muted-foreground">{distanceLabel}</p>
               <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-foreground tabular-nums sm:text-3xl">
                 {distanceValue}
@@ -327,30 +408,25 @@ export const ElevationChart = memo(function ElevationChart({
 
             {showSubHeader && (
               <div className="mt-3 flex items-center justify-center">
-                <div className="inline-flex items-center gap-1 rounded-full border border-border bg-card p-0.5 shadow-2xs">
+                <div className="inline-flex w-[136px] items-center gap-0.5 rounded-full border border-border bg-card p-0.5 shadow-2xs sm:w-auto sm:gap-1">
                   <button
                     type="button"
                     onClick={onPrevSegment}
                     disabled={!hasPrevSegment}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-foreground transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-ring"
+                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-ring"
                     title={t("routeChart.prevSegment")}
                     aria-label={t("routeChart.prevSegment")}
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
 
-                  <span
-                    className="inline-flex h-8 max-w-[140px] items-center truncate px-2 text-xs font-semibold text-foreground select-none sm:max-w-[200px]"
-                    title={currentSegmentLabel ?? t("routeChart.allRoute")}
-                  >
-                    {currentSegmentLabel ?? t("routeChart.allRoute")}
-                  </span>
+                  <SegmentLabel label={currentSegmentLabel ?? t("routeChart.allRoute")} />
 
                   <button
                     type="button"
                     onClick={onNextSegment}
                     disabled={!hasNextSegment}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-foreground transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-ring"
+                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-ring"
                     title={t("routeChart.nextSegment")}
                     aria-label={t("routeChart.nextSegment")}
                   >
@@ -360,7 +436,7 @@ export const ElevationChart = memo(function ElevationChart({
               </div>
             )}
 
-            <div className="text-right">
+            <div className="min-w-0 text-right">
               <p className="body-sm-medium text-muted-foreground">{elevationLabel}</p>
               <div className="mt-0.5 flex items-baseline justify-end gap-2">
                 <p className="text-2xl font-extrabold tracking-tight text-primary tabular-nums sm:text-3xl">

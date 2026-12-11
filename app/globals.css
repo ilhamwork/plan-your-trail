@@ -540,3 +540,17 @@
         page-break-inside: avoid;
     }
 }
+
+@keyframes segment-marquee {
+    0% {
+        transform: translateX(0%);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.animate-segment-marquee {
+    animation: segment-marquee var(--marquee-duration, 8s) linear infinite;
+    will-change: transform;
+}
