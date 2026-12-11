@@ -21,7 +21,7 @@ import type { WaypointIconType } from "@/lib/types"
 
 export const ROUTE_LINE_COLORS = {
   default: "#1B4332",
-  dark: "#52B788",
+  dark: "#FC4C02",
   satellite: "#E76F51",
 } as const
 

@@ -139,19 +139,6 @@ export function useMaplibreMap({
               maxzoom: 19,
               attribution: ATTRIBUTIONS.osm,
             },
-            "osm-dark": {
-              type: "raster" as const,
-              tiles: [TILE_URLS.osmDark],
-              tileSize: 256,
-              maxzoom: 16,
-              attribution: ATTRIBUTIONS.osmDark,
-            },
-            "osm-dark-labels": {
-              type: "raster" as const,
-              tiles: [TILE_URLS.osmDarkLabels],
-              tileSize: 256,
-              maxzoom: 16,
-            },
             satellite: {
               type: "raster" as const,
               tiles: [TILE_URLS.satellite],
@@ -183,26 +170,26 @@ export function useMaplibreMap({
               type: "raster" as const,
               source: "osm",
               layout: {
-                visibility:
-                  !startInSatellite && !startInDark ? "visible" : "none",
+                visibility: !startInSatellite ? "visible" : "none",
+              },
+              paint: {
+                "raster-brightness-max": startInDark ? 0.58 : 1,
+                "raster-saturation": startInDark ? -0.25 : 0,
+                "raster-contrast": startInDark ? 0.15 : 0,
               },
             },
             {
-              id: "osm-dark",
-              type: "raster" as const,
-              source: "osm-dark",
+              id: "terrain-hillshade",
+              type: "hillshade" as const,
+              source: "terrain",
               layout: {
-                visibility:
-                  !startInSatellite && startInDark ? "visible" : "none",
+                visibility: !startInSatellite && startInDark ? "visible" : "none",
               },
-            },
-            {
-              id: "osm-dark-labels",
-              type: "raster" as const,
-              source: "osm-dark-labels",
-              layout: {
-                visibility:
-                  !startInSatellite && startInDark ? "visible" : "none",
+              paint: {
+                "hillshade-shadow-color": "#000000",
+                "hillshade-highlight-color": "#94a3b8",
+                "hillshade-accent-color": "#1e293b",
+                "hillshade-exaggeration": 0.45,
               },
             },
             {
@@ -257,6 +244,19 @@ export function useMaplibreMap({
                 type: "LineString" as const,
                 coordinates: trackPoints.map((p) => [p.lon, p.lat, p.ele]),
               },
+            },
+          })
+
+          map.addLayer({
+            id: "route-line-casing",
+            type: "line",
+            source: "route",
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: {
+              "line-color":
+                startInSatellite || startInDark ? "#091820" : "#FFFFFF",
+              "line-width": 7,
+              "line-opacity": 0.85,
             },
           })
 
@@ -546,19 +546,27 @@ export function useMaplibreMap({
       map.setLayoutProperty(
         "osm",
         "visibility",
-        !isSatellite && !isDark ? "visible" : "none"
+        !isSatellite ? "visible" : "none"
+      )
+      map.setPaintProperty(
+        "osm",
+        "raster-brightness-max",
+        isDark ? 0.58 : 1
+      )
+      map.setPaintProperty(
+        "osm",
+        "raster-saturation",
+        isDark ? -0.25 : 0
+      )
+      map.setPaintProperty(
+        "osm",
+        "raster-contrast",
+        isDark ? 0.15 : 0
       )
     }
-    if (map.getLayer("osm-dark")) {
+    if (map.getLayer("terrain-hillshade")) {
       map.setLayoutProperty(
-        "osm-dark",
-        "visibility",
-        !isSatellite && isDark ? "visible" : "none"
-      )
-    }
-    if (map.getLayer("osm-dark-labels")) {
-      map.setLayoutProperty(
-        "osm-dark-labels",
+        "terrain-hillshade",
         "visibility",
         !isSatellite && isDark ? "visible" : "none"
       )
@@ -568,6 +576,13 @@ export function useMaplibreMap({
         "satellite",
         "visibility",
         isSatellite ? "visible" : "none"
+      )
+    }
+    if (map.getLayer("route-line-casing")) {
+      map.setPaintProperty(
+        "route-line-casing",
+        "line-color",
+        isSatellite || isDark ? "#091820" : "#FFFFFF"
       )
     }
     if (map.getLayer("route-line")) {
@@ -773,6 +788,7 @@ export function useMaplibreMap({
       // Hide pre-drawn route/segment lines so the trail only appears as the dot passes each coordinate
       for (const layerId of [
         "route-line",
+        "route-line-casing",
         "segment-highlight",
         "segment-highlight-casing",
       ]) {
@@ -1021,6 +1037,7 @@ export function useMaplibreMap({
       }
       for (const layerId of [
         "route-line",
+        "route-line-casing",
         "segment-highlight",
         "segment-highlight-casing",
       ]) {
