@@ -130,7 +130,7 @@ describe("AGENTS.md Section 8: Security Checklist Verification", () => {
       expect(() => extractGPX(externalDtdGpx)).toThrow(ERR_XML_ENTITY)
     })
 
-    it("rejects GPX string exceeding GPX_BOUNDS.maxParseBytes (20 MB)", () => {
+    it("rejects GPX string exceeding GPX_BOUNDS.maxParseBytes (50 MB)", () => {
       const oversized =
         `<gpx><trk><trkseg>` +
         "a".repeat(GPX_BOUNDS.maxParseBytes + 100) +

@@ -4,6 +4,8 @@ import { useState } from "react"
 import Link from "next/link"
 import { Check, QrCode, ShieldCheck } from "lucide-react"
 import { QrisCheckoutModal } from "./QrisCheckoutModal"
+import { TierComparisonTable } from "./TierComparisonTable"
+import type { Tier } from "@/lib/entitlements"
 import { PRO_PRICING } from "@/lib/entitlements/config"
 import { useI18n } from "@/lib/i18n/context"
 
@@ -18,6 +20,12 @@ export function PricingClient({
 }: PricingClientProps) {
   const { t } = useI18n()
   const [showCheckout, setShowCheckout] = useState(false)
+
+  const currentTier: Tier = !isAuthenticated
+    ? "anonymous"
+    : currentPlan === "pro"
+      ? "pro"
+      : "free"
 
   const formattedPrice = new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -180,6 +188,9 @@ export function PricingClient({
           </div>
         </div>
       </div>
+
+      {/* Comparison Table: Guest vs Free vs Pro */}
+      <TierComparisonTable currentTier={currentTier} />
 
       {/* Transparency Note */}
       <p className="mx-auto mt-8 max-w-xl text-center text-xs leading-relaxed text-muted-foreground">

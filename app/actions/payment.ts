@@ -173,7 +173,7 @@ export async function createCheckoutAction(
 }
 
 /**
- * Initiates a new Rp 29.900 Midtrans QRIS payment for 30 days of PlanYourTrail Pro.
+ * Initiates a new Rp 29.000 Midtrans QRIS payment for 30 days of PlanYourTrail Pro.
  * Preserved for QrisCheckoutModal compatibility.
  */
 export async function createQrisPaymentAction(): Promise<

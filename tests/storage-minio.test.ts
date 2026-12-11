@@ -72,11 +72,11 @@ describe("P4: MinIO S3 Storage Config, 20MB Pro Limit & Waypoint Limits", () => 
     expect(parsed.S3_BUCKET_NAME).toBe("planyourtrail")
   })
 
-  it("enforces 5MB / 10MB / 20MB upload limits and 0 / 3 / unlimited custom waypoint limits per tier", () => {
+  it("enforces 5MB / 10MB / 50MB upload limits and 0 / 3 / unlimited custom waypoint limits per tier", () => {
     const MB = 1024 * 1024
     expect(TIER_LIMITS.anonymous.maxUploadBytes).toBe(5 * MB)
     expect(TIER_LIMITS.free.maxUploadBytes).toBe(10 * MB)
-    expect(TIER_LIMITS.pro.maxUploadBytes).toBe(20 * MB)
+    expect(TIER_LIMITS.pro.maxUploadBytes).toBe(50 * MB)
 
     expect(limits(null)).toEqual({
       maxUploadBytes: 5 * MB,
@@ -95,7 +95,7 @@ describe("P4: MinIO S3 Storage Config, 20MB Pro Limit & Waypoint Limits", () => 
     expect(
       limits({ id: "u-pro", email: "p@test.com", plan: "pro" })
     ).toEqual({
-      maxUploadBytes: 20 * MB,
+      maxUploadBytes: 50 * MB,
       maxSavedRoutes: null,
       maxCustomWaypoints: null,
     })

@@ -10,7 +10,7 @@ export const PRO_LAUNCHED = true // Activated at Tahap 3 Pro launch (P8-T1)
 export const TIER_LIMITS = {
   anonymous: { maxUploadBytes: 5 * MB, maxSavedRoutes: 0, maxCustomWaypoints: 0 },
   free: { maxUploadBytes: 10 * MB, maxSavedRoutes: 3, maxCustomWaypoints: 3 },
-  pro: { maxUploadBytes: 20 * MB, maxSavedRoutes: null, maxCustomWaypoints: null }, // fair-use cap TBD (PRD 11.2)
+  pro: { maxUploadBytes: 50 * MB, maxSavedRoutes: null, maxCustomWaypoints: null }, // fair-use cap TBD (PRD 11.2)
 } as const
 
 /**
@@ -42,7 +42,7 @@ export const RATE_LIMITS = {
  * Bounded GPX parsing limits (AGENTS.md Section 8: size, point count, no external entity resolution).
  */
 export const GPX_BOUNDS = {
-  maxParseBytes: 20 * MB,
+  maxParseBytes: 50 * MB,
   maxPoints: 100_000,
   maxWaypoints: 1_000,
 } as const
@@ -61,7 +61,7 @@ export const OPS_QUOTAS = {
  * Pro tier flat pricing & QRIS prepaid subscription duration.
  */
 export const PRO_PRICING = {
-  monthlyAmountIdr: 29_900,
+  monthlyAmountIdr: 29_000,
   durationDays: 30,
   currency: "IDR",
   paymentType: "qris",

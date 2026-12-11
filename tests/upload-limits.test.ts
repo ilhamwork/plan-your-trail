@@ -30,13 +30,13 @@ describe("Task E6-T1: Upload limits per tier (Client & Server copy)", () => {
     expect(freeLimits.maxUploadBytes).toBe(10 * 1024 * 1024)
     expect(freeLimits.maxUploadBytes).toBe(TIER_LIMITS.free.maxUploadBytes)
 
-    // Pro: 20 MB
+    // Pro: 50 MB
     const proLimits = limits({
       id: "u-2",
       email: "pro@test.com",
       plan: "pro",
     })
-    expect(proLimits.maxUploadBytes).toBe(20 * 1024 * 1024)
+    expect(proLimits.maxUploadBytes).toBe(50 * 1024 * 1024)
     expect(proLimits.maxUploadBytes).toBe(TIER_LIMITS.pro.maxUploadBytes)
   })
 
@@ -55,17 +55,17 @@ describe("Task E6-T1: Upload limits per tier (Client & Server copy)", () => {
     if (!res.ok) {
       expect(res.error.code).toBe("FILE_TOO_LARGE")
       expect(res.error.message).toBe(
-        "File ini lebih dari 10 MB. Upgrade ke Pro untuk upload sampai 20 MB."
+        "File ini lebih dari 10 MB. Upgrade ke Pro untuk upload sampai 50 MB."
       )
     }
   })
 
-  it("server saveRouteAction rejects Pro tier file > 20MB with exact AGENTS.md Section 7 message", async () => {
+  it("server saveRouteAction rejects Pro tier file > 50MB with exact AGENTS.md Section 7 message", async () => {
     setSessionForTesting({
       user: { id: "user-pro", email: "pro@test.com", plan: "pro" },
     })
 
-    const hugeContent = "x".repeat(20 * 1024 * 1024 + 1)
+    const hugeContent = "x".repeat(50 * 1024 * 1024 + 1)
     const res = await saveRouteAction({
       name: "Over limit route pro",
       gpxContent: hugeContent,
@@ -74,7 +74,7 @@ describe("Task E6-T1: Upload limits per tier (Client & Server copy)", () => {
     expect(res.ok).toBe(false)
     if (!res.ok) {
       expect(res.error.code).toBe("FILE_TOO_LARGE")
-      expect(res.error.message).toBe("File ini melebihi batas upload 20 MB.")
+      expect(res.error.message).toBe("File ini melebihi batas upload 50 MB.")
     }
   })
 })

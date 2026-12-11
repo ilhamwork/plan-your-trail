@@ -41,12 +41,12 @@ export function getQrisRenewalReminderTemplate({
       Masa aktif akun <strong>PlanYourTrail Pro</strong> kamu akan berakhir pada <strong>${endStr}</strong> (${daysRemaining} hari lagi).
     </p>
     <p style="font-size: 14px; line-height: 22px; color: #374151; margin-bottom: 24px;">
-      Karena pembayaran QRIS bersifat prabayar (tidak memotong saldo otomatis), kamu bisa memperpanjang langsung dengan QRIS Rp 29.900 untuk 30 hari ke depan agar akses seluruh rute tersimpan, estimasi cutoff, cuaca per jam, dan fitur Pro lainnya tetap aktif tanpa jeda.
+      Karena pembayaran QRIS bersifat prabayar (tidak memotong saldo otomatis), kamu bisa memperpanjang langsung dengan QRIS Rp 29.000 untuk 30 hari ke depan agar akses seluruh rute tersimpan, estimasi cutoff, cuaca per jam, dan fitur Pro lainnya tetap aktif tanpa jeda.
     </p>
 
     <div style="text-align: center; margin: 28px 0;">
       <a href="${renewUrl}" style="background-color: #1B4332; color: #FAF6F1; padding: 12px 28px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px; display: inline-block;">
-        Perpanjang Pro via QRIS (Rp 29.900)
+        Perpanjang Pro via QRIS (Rp 29.000)
       </a>
     </div>
 
@@ -67,7 +67,7 @@ export function getQrisRenewalReminderTemplate({
 ${greeting}
 
 Masa aktif PlanYourTrail Pro kamu akan berakhir pada ${endStr} (${daysRemaining} hari lagi).
-Perpanjang 30 hari lagi dengan QRIS Rp 29.900 di: ${renewUrl}
+Perpanjang 30 hari lagi dengan QRIS Rp 29.000 di: ${renewUrl}
 
 Jika belum diperpanjang, seluruh rute tersimpan kamu tetap aman (rute di luar 3 terbaru akan diarsipkan sementara hingga kamu upgrade kembali).
 

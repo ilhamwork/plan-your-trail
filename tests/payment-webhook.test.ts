@@ -43,12 +43,12 @@ describe("P5/P7/P8: Midtrans QRIS Webhook, Cron & Lifecycle Retention", () => {
   })
 
   it("verifies valid SHA512 Midtrans signatures and rejects forged ones", () => {
-    const sig = signNotification("PYT-1001", "200", "29900.00", SERVER_KEY)
+    const sig = signNotification("PYT-1001", "200", "29000.00", SERVER_KEY)
     expect(
       verifyMidtransSignature({
         orderId: "PYT-1001",
         statusCode: "200",
-        grossAmount: "29900.00",
+        grossAmount: "29000.00",
         signatureKey: sig,
       })
     ).toBe(true)
@@ -66,7 +66,7 @@ describe("P5/P7/P8: Midtrans QRIS Webhook, Cron & Lifecycle Retention", () => {
       verifyMidtransSignature({
         orderId: "PYT-1001",
         statusCode: "200",
-        grossAmount: "29900.00",
+        grossAmount: "29000.00",
         signatureKey: "deadbeef",
       })
     ).toBe(false)
@@ -79,7 +79,7 @@ describe("P5/P7/P8: Midtrans QRIS Webhook, Cron & Lifecycle Retention", () => {
       body: JSON.stringify({
         order_id: "PYT-BAD-SIG",
         status_code: "200",
-        gross_amount: "29900.00",
+        gross_amount: "29000.00",
         signature_key: "forged-signature",
         transaction_status: "settlement",
       }),
@@ -132,7 +132,7 @@ describe("P5/P7/P8: Midtrans QRIS Webhook, Cron & Lifecycle Retention", () => {
 
   it("activates 30-day Pro subscription and restores hidden routes on QRIS settlement", async () => {
     const orderId = "PYT-SETTLE-1"
-    const grossAmount = "29900.00"
+    const grossAmount = "29000.00"
     const sig = signNotification(orderId, "200", grossAmount, SERVER_KEY)
 
     let selectCount = 0
@@ -211,7 +211,7 @@ describe("P5/P7/P8: Midtrans QRIS Webhook, Cron & Lifecycle Retention", () => {
 
   it("handles duplicate settlement webhooks idempotently without re-activating", async () => {
     const orderId = "PYT-DUP-1"
-    const grossAmount = "29900.00"
+    const grossAmount = "29000.00"
     const sig = signNotification(orderId, "200", grossAmount, SERVER_KEY)
 
     const mockSelect = vi.fn().mockReturnValue({
