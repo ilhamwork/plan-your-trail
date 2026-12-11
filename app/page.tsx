@@ -55,6 +55,7 @@ export default function Home() {
     savedRouteId,
     saveMessage,
     saveError,
+    setSaveMessage,
     setSaveError,
     saveRoute,
     clearSavedRoute,
@@ -167,6 +168,7 @@ export default function Home() {
               onRouteDeleted={() => clearSavedRoute(true)}
               isSavingNewRoute={isSaving}
               externalSaveMessage={saveMessage}
+              onDismissExternalSaveMessage={() => setSaveMessage(null)}
               externalSaveError={saveError}
               onDismissExternalSaveError={() => setSaveError(null)}
               uploadCardProps={{

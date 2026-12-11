@@ -11,6 +11,7 @@ import {
   Check,
   Share2,
   MoreHorizontal,
+  X,
 } from "lucide-react"
 
 import type { GPXData, TrackPoint, Segment, WaypointSegment, Waypoint } from "@/lib/types"
@@ -127,6 +128,7 @@ export interface RouteWorkspaceProps {
   /** Optional external saving/banner state (e.g. from usePendingRouteSave) */
   isSavingNewRoute?: boolean
   externalSaveMessage?: string | null
+  onDismissExternalSaveMessage?: () => void
   externalSaveError?: string | null
   onDismissExternalSaveError?: () => void
   /** Optional GPX switcher card props (analyzer mode) */
@@ -160,6 +162,7 @@ export function RouteWorkspace({
   onRouteDeleted,
   isSavingNewRoute = false,
   externalSaveMessage = null,
+  onDismissExternalSaveMessage,
   externalSaveError = null,
   onDismissExternalSaveError,
   uploadCardProps,
@@ -542,6 +545,11 @@ export function RouteWorkspace({
     }
   }, [routeId, onSaveNewRoute, waypoints, hasUnsavedChanges, handleSaveChanges])
 
+  const handleDismissSaveMessage = useCallback(() => {
+    setInternalSaveMessage(null)
+    onDismissExternalSaveMessage?.()
+  }, [onDismissExternalSaveMessage])
+
   const handleDismissSaveError = useCallback(() => {
     setInternalSaveError(null)
     onDismissExternalSaveError?.()
@@ -582,18 +590,28 @@ export function RouteWorkspace({
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-6 flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm font-medium text-emerald-900 shadow-xs dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+            className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm font-medium text-emerald-900 shadow-xs dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
           >
             <div className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <span>{saveMessage}</span>
             </div>
-            <Link
-              href="/routes"
-              className="inline-flex min-h-10 items-center rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90"
-            >
-              {source === "analyzer" ? t("nav.myRoutes") : t("routeDetail.toMyRoutes")}
-            </Link>
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                href="/routes"
+                className="inline-flex min-h-10 items-center rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90"
+              >
+                {source === "analyzer" ? t("nav.myRoutes") : t("routeDetail.toMyRoutes")}
+              </Link>
+              <button
+                type="button"
+                onClick={handleDismissSaveMessage}
+                aria-label={t("common.close")}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-700/80 transition hover:bg-emerald-100 hover:text-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-900/50 dark:hover:text-emerald-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </motion.div>
         )}
 
