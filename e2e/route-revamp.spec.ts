@@ -29,7 +29,7 @@ test.describe("Route Analysis Page Revamp (Guest, i18n, Viewports)", () => {
       const routeHeading = page.getByRole("heading", { level: 1, name: "Rinjani 36K" })
       await expect(routeHeading).toBeVisible({ timeout: 15000 })
       await expect(page.getByText("Dibuat oleh Ilham")).toBeVisible()
-      await expect(page.getByText(/Tanggal lari:/i)).toBeVisible()
+      await expect(page.getByText(/Tanggal:/i)).toBeVisible()
 
       // Verify Route Title is positioned BELOW the Elevation Chart summary
       const chartSummary = page.getByText("Panjang Rute")
