@@ -49,7 +49,7 @@ export default async function AuthLayout({
           </div>
 
           <div className="relative z-10 max-w-md space-y-6">
-            <h2 className="text-3xl leading-tight font-bold tracking-tight text-[#FAF6F1]">
+            <h2 className="whitespace-pre-line text-3xl leading-tight font-bold tracking-tight text-[#FAF6F1]">
               {t("home.empty.headline")}
             </h2>
 

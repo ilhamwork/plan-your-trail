@@ -121,10 +121,6 @@ export const GradientDistribution = memo(function GradientDistribution({
             className="flex items-center justify-between gap-4 py-3"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${cat.tokens.swatchBg}`}
-                aria-hidden="true"
-              />
               <cat.icon
                 className={`h-4 w-4 shrink-0 ${cat.tokens.text}`}
                 aria-hidden="true"

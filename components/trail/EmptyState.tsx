@@ -6,7 +6,6 @@ import {
   BarChart3,
   Waypoints,
   CloudSun,
-  Lock,
 } from "lucide-react"
 import { UploadCard } from "./UploadCard"
 import { Footer } from "./Footer"
@@ -87,7 +86,7 @@ export function EmptyState({
               {t("home.empty.greeting", { name: sessionRunnerName })}
             </p>
           )}
-          <h1 className="mt-1 text-[22px] leading-snug font-semibold tracking-tight text-foreground sm:text-2xl lg:text-4xl lg:leading-[1.15] lg:font-bold">
+          <h1 className="mt-1 whitespace-pre-line text-[22px] leading-snug font-semibold tracking-tight text-foreground sm:text-2xl lg:text-4xl lg:leading-[1.15] lg:font-bold">
             {t("home.empty.headline")}
           </h1>
         </motion.div>
@@ -105,14 +104,6 @@ export function EmptyState({
               isLoading={isLoading}
               disabled={uploadDisabled}
             />
-          </div>
-
-          {/* Trust Hint */}
-          <div className="mt-4 flex flex-col items-center text-center">
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>{t("home.privacy.hint")}</span>
-            </p>
           </div>
         </div>
 

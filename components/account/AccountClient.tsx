@@ -432,42 +432,8 @@ export function AccountClient({
           )}
         </div>
 
-        {/* Trail Runner Stats Strip (Airbnb Style) */}
-        <div className="my-5 grid grid-cols-3 divide-x divide-border rounded-2xl bg-secondary py-3 text-center">
-          <div className="px-2">
-            <p className="text-base font-bold text-foreground">
-              {stats.savedRoutesCount.toLocaleString(numLocale)}
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              {t("account.statsRoutesLabel")}
-            </p>
-          </div>
-          <div className="px-2">
-            <p className="text-base font-bold text-foreground">
-              {stats.totalDistanceKm.toLocaleString(numLocale)}
-              <span className="ml-0.5 text-[11px] font-medium text-muted-foreground">
-                km
-              </span>
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              {t("account.statsDistanceLabel")}
-            </p>
-          </div>
-          <div className="px-2">
-            <p className="text-base font-bold text-foreground">
-              +{stats.totalElevationGainM.toLocaleString(numLocale)}
-              <span className="ml-0.5 text-[11px] font-medium text-muted-foreground">
-                m
-              </span>
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              {t("account.statsElevationLabel")}
-            </p>
-          </div>
-        </div>
-
         {/* Quota & Limits */}
-        <dl className="space-y-3 text-sm">
+        <dl className="mt-5 space-y-3 text-sm">
           <div>
             <div className="flex items-center justify-between">
               <dt className="text-muted-foreground">{t("account.routesCapacityLabel")}</dt>

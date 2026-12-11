@@ -963,14 +963,6 @@ function WaypointSegmentRow({
         }`}
       >
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
-          {cutoffEstimate?.isFinish && (
-            <Flag
-              className={`h-3.5 w-3.5 shrink-0 ${
-                expanded ? "text-amber-300" : "text-primary"
-              }`}
-              aria-hidden="true"
-            />
-          )}
           <p
             className={`truncate text-sm font-semibold ${
               expanded ? "text-[#FAF6F1]" : "text-foreground"
