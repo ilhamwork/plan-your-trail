@@ -30,8 +30,7 @@ import {
   Trash2,
   Check,
   AlertCircle,
-  Clock,
-  Coffee,
+  Timer,
   Moon,
   Flag,
   SlidersHorizontal,
@@ -1016,44 +1015,12 @@ function WaypointSegmentRow({
 
         <div className="flex shrink-0 items-center gap-2 tabular-nums sm:gap-3">
           <span
-            className={`hidden text-xs font-medium sm:inline ${
-              expanded ? "text-[#FAF6F1]/80" : "text-muted-foreground"
-            }`}
-          >
-            +{segment.elevationGain}m
-          </span>
-          <span
             className={`text-xs font-bold sm:text-sm ${
               expanded ? "text-[#FAF6F1]" : "text-foreground"
             }`}
           >
             {formatKmLabel(segment.distance, 1)}
           </span>
-
-          {cutoffEstimate && (
-            <div className="flex items-center gap-1.5">
-              <span
-                className={`text-xs font-extrabold sm:text-sm ${
-                  expanded ? "text-amber-200" : "text-primary"
-                }`}
-              >
-                {cutoffEstimate.projectedClockTime}
-                {cutoffEstimate.dayOffset > 0 && (
-                  <span className="ml-0.5 text-[10px] font-bold opacity-85">
-                    +{cutoffEstimate.dayOffset}d
-                  </span>
-                )}
-              </span>
-              {!expanded && (
-                <CutoffStatusBadge
-                  status={cutoffEstimate.status}
-                  bufferMinutes={cutoffEstimate.bufferMinutes}
-                  hourUnit={cutoffHourUnit}
-                  minUnit={cutoffMinUnit}
-                />
-              )}
-            </div>
-          )}
 
           {expanded ? (
             <ChevronDown className="h-4 w-4 shrink-0" />
@@ -1236,12 +1203,24 @@ function WaypointSegmentRow({
                 ) : (
                   <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                     {hasCutoffAccess && onUpdateWaypointMeta && cutoffEstimate && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <label className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-medium text-[#FAF6F1]">
-                          <Coffee
-                            className="h-3 w-3 text-amber-200"
+                      <div
+                        className={
+                          cutoffEstimate.isCop
+                            ? "flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5"
+                            : "flex flex-wrap items-center gap-1.5"
+                        }
+                      >
+                        <label
+                          title={t("cutoff.stopInputTitle")}
+                          className="inline-flex min-h-8 w-fit items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-medium text-[#FAF6F1]"
+                        >
+                          <Timer
+                            className="h-3 w-3 shrink-0 text-amber-200"
                             aria-hidden="true"
                           />
+                          <span className="text-white/80">
+                            {t("cutoff.stopLabel")}
+                          </span>
                           <input
                             type="number"
                             min={0}
@@ -1265,58 +1244,58 @@ function WaypointSegmentRow({
                           </span>
                         </label>
 
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={cutoffEstimate.isCop}
-                          aria-label={t("cutoff.copToggleAria", {
-                            name: targetWaypoint.name,
-                          })}
-                          onClick={() =>
-                            onUpdateWaypointMeta(targetWaypoint.id!, {
-                              isCop: !cutoffEstimate.isCop,
-                            })
-                          }
-                          className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
-                            cutoffEstimate.isCop
-                              ? "border-amber-300/60 bg-amber-300/20 text-amber-200"
-                              : "border-white/20 bg-white/5 text-white/80 hover:bg-white/15"
-                          }`}
-                        >
-                          <span>{t("cutoff.copBadgeLabel")}</span>
-                        </button>
-
-                        {cutoffEstimate.isCop && (
-                          <label className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-amber-300/50 bg-white/10 px-2 py-1 text-[11px] font-medium text-white">
-                            <Clock
-                              className="h-3 w-3 text-amber-200"
-                              aria-hidden="true"
-                            />
-                            <input
-                              type="time"
-                              aria-label={t("cutoff.cutoffInputAria", {
+                        <div className="flex items-center justify-between gap-2 sm:justify-start">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={cutoffEstimate.isCop}
+                              aria-label={t("cutoff.copToggleAria", {
                                 name: targetWaypoint.name,
                               })}
-                              value={
-                                cutoffEstimate.officialCutoffClockTime ?? ""
-                              }
-                              onChange={(e) =>
+                              onClick={() =>
                                 onUpdateWaypointMeta(targetWaypoint.id!, {
-                                  isCop: true,
-                                  cutoffTime: e.target.value || undefined,
+                                  isCop: !cutoffEstimate.isCop,
                                 })
                               }
-                              className="bg-transparent text-xs font-bold text-white tabular-nums focus:outline-none"
-                            />
-                          </label>
-                        )}
+                              className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                                cutoffEstimate.isCop
+                                  ? "border-amber-300/60 bg-amber-300/20 text-amber-200"
+                                  : "border-white/20 bg-white/5 text-white/80 hover:bg-white/15"
+                              }`}
+                            >
+                              <span>{t("cutoff.copBadgeLabel")}</span>
+                            </button>
 
-                        <CutoffStatusBadge
-                          status={cutoffEstimate.status}
-                          bufferMinutes={cutoffEstimate.bufferMinutes}
-                          hourUnit={cutoffHourUnit}
-                          minUnit={cutoffMinUnit}
-                        />
+                            {cutoffEstimate.isCop && (
+                              <label className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-amber-300/50 bg-white/10 px-2 py-1 text-[11px] font-medium text-white">
+                                <input
+                                  type="time"
+                                  aria-label={t("cutoff.cutoffInputAria", {
+                                    name: targetWaypoint.name,
+                                  })}
+                                  value={
+                                    cutoffEstimate.officialCutoffClockTime ?? ""
+                                  }
+                                  onChange={(e) =>
+                                    onUpdateWaypointMeta(targetWaypoint.id!, {
+                                      isCop: true,
+                                      cutoffTime: e.target.value || undefined,
+                                    })
+                                  }
+                                  className="bg-transparent text-xs font-bold text-white tabular-nums focus:outline-none"
+                                />
+                              </label>
+                            )}
+                          </div>
+
+                          <CutoffStatusBadge
+                            status={cutoffEstimate.status}
+                            bufferMinutes={cutoffEstimate.bufferMinutes}
+                            hourUnit={cutoffHourUnit}
+                            minUnit={cutoffMinUnit}
+                          />
+                        </div>
                       </div>
                     )}
 
