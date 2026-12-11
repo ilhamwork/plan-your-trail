@@ -28,7 +28,7 @@ test.describe("3D Flyover Pro Gating Flow", () => {
     const lockModal = page.getByTestId("flyover-pro-lock-modal")
     await expect(lockModal).toBeVisible()
     await expect(
-      lockModal.getByText(/Flyover 3D & Ekspor Video Rute|3D Aerial Flyover/i)
+      lockModal.getByText(/Simulasi Rute 3D & Ekspor Video|3D Route Replay/i)
     ).toBeVisible()
 
     // Dismiss with Escape key

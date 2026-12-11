@@ -91,6 +91,14 @@ const ProFeaturesTeaser = dynamic(
   { ssr: false }
 )
 
+const GuestFeaturesTeaser = dynamic(
+  () =>
+    import("@/components/trail/GuestFeaturesTeaser").then(
+      (mod) => mod.GuestFeaturesTeaser
+    ),
+  { ssr: false }
+)
+
 const ShareModal = dynamic(
   () => import("@/components/trail/ShareModal").then((mod) => mod.ShareModal),
   { ssr: false }
@@ -625,7 +633,10 @@ export function RouteWorkspace({
             }
           >
             {/* Route Title, Metadata & Telemetry Summary */}
-            <div className="order-1 pb-5 lg:order-none lg:pb-6">
+            <div
+              data-tour="route-metrics"
+              className="order-1 pb-5 lg:order-none lg:pb-6"
+            >
               <HeaderInfo
                 raceName={routeDetails.raceName}
                 userName={runnerName || ""}
@@ -783,17 +794,6 @@ export function RouteWorkspace({
                   : "flex flex-col gap-5 border-t border-border pt-6 lg:border-t-0 lg:pt-0"
               }
             >
-              {!authLoading && !user && (
-                <div className="mb-1">
-                  <h2 className="text-lg font-bold tracking-tight text-foreground">
-                    {t("authWall.heading")}
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t("authWall.subheading")}
-                  </p>
-                </div>
-              )}
-
               <div
                 data-tour={user && canPaceBasic ? "finish-time-estimator" : undefined}
                 className={
@@ -831,43 +831,30 @@ export function RouteWorkspace({
                     : undefined
                 }
               >
-                <WeatherForecast
-                  center={gpxData.center}
-                  raceDate={routeDetails.raceDate || undefined}
-                  startTime={effectiveStartTime}
-                  cutoffHours={routeDetails.cutoffHours}
-                  waypoints={sortedWaypoints}
-                />
+                {user ? (
+                  <WeatherForecast
+                    center={gpxData.center}
+                    raceDate={routeDetails.raceDate || undefined}
+                    startTime={effectiveStartTime}
+                    cutoffHours={routeDetails.cutoffHours}
+                    waypoints={sortedWaypoints}
+                  />
+                ) : (
+                  !authLoading && (
+                    <GuestFeaturesTeaser
+                      center={gpxData.center}
+                      raceDate={routeDetails.raceDate || undefined}
+                      startTime={effectiveStartTime}
+                      cutoffHours={routeDetails.cutoffHours}
+                      waypoints={sortedWaypoints}
+                    />
+                  )
+                )}
               </div>
-
-              {!authLoading && !user && (
-                <>
-                  <p className="rounded-xl border border-border bg-secondary/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                    {t("authWall.alsoIncluded")}
-                  </p>
-                  <div className="pt-1 text-center">
-                    <Link
-                      href="/login"
-                      className="flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      {t("authWall.ctaPrimary")}
-                    </Link>
-                    <p className="mt-3 text-xs font-medium text-muted-foreground">
-                      {t("authWall.ctaSecondaryPrompt")}{" "}
-                      <Link
-                        href="/register"
-                        className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        {t("authWall.ctaSecondaryLink")}
-                      </Link>
-                    </p>
-                  </div>
-                </>
-              )}
             </div>
 
-            {/* Pro Features Teaser (shown to both Guest and Free users; returns null for Pro) */}
-            {!canPaceBasic && (
+            {/* Pro Features Teaser (shown only to logged-in Free users; hidden for Guest and Pro) */}
+            {user && !canPaceBasic && (
               <div
                 data-tour="pro-features-teaser"
                 className="order-7 border-t border-border pt-6 lg:order-none lg:border-t-0 lg:pt-0"
